@@ -57,7 +57,7 @@ musicians actually practise.**
 | **Reading** | Two-up pages, half-page turns, an optional next-page preview strip, continuous scroll, crop and rotate, D.C./D.S. jump links, rehearsal-mark jumps ("go to letter F"), Bluetooth pedals with a double-turn guard, a Stage Lock that ignores stray taps, and an opt-in Performance mode for setlists that keeps the screen awake, hides messages and shows the next piece on the last page. |
 | **Markings** | Pressure-sensitive pens and highlighter, shapes, text, layers and about 160 stamps (including stacked valve fingerings, mutes and T-K tonguing). Saved the moment the pen lifts. |
 | **Practising** | Practice Spots with a tempo ladder and recorded takes you can compare, a metronome that follows each movement's tempo, drone, tuner, recorder, and a practice log with goals. |
-| **Library** | Real folder paths, aliases (one score in many folders), smart setlists, a duplicate finder, IMSLP search, and import from forScore backups. |
+| **Library** | Real folder paths, aliases (one score in many folders), smart setlists, dated notes on scores and setlists, a duplicate finder, IMSLP search, and import from forScore backups. |
 | **MusicXML** | `.musicxml` and `.mxl` are engraved into pages you can mark up, and re-engraved in one tap for B♭, E♭ or F instruments. PDFs and scans get a guided conversion. |
 | **Your data** | One-file backups that include every PDF, daily restore points, two-way device sync (newest edit wins, undoable), and Shared Hubs from Google Drive, Dropbox or OneDrive folders. |
 | **Privacy** | No account, no ads, no tracking. Nothing leaves the device unless you back up, sync or share. |
@@ -80,7 +80,7 @@ musicians actually practise.**
 - **Security by default.** A strict Content Security Policy (no inline or `eval`'d script), a link opener that only
   allows web addresses and uses `noopener`, sanitised third-party hub data, and OAuth with PKCE for
   Dropbox and OneDrive: tokens live in memory only, and only allowlisted API hosts are contacted.
-- **Tested in a real browser.** 56 tests run in a real browser against a throwaway database, covering import, sync
+- **Tested in a real browser.** 57 tests run in a real browser against a throwaway database, covering import, sync
   rules, every reader layout, pen accuracy, backup and restore, cloud hubs (against simulated APIs) and security
   checks. CI runs them headlessly with Playwright on every pull request.
 - **Decisions backed by measurements.** In-app music recognition was prototyped and then rejected:
