@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Rehearsal-mark jumps**: tap each printed letter once (score menu › Rehearsal Marks), then *Go to* › letter F. Works from inside a bookmark, links can land on a letter, and there's a *Go back* banner. Nothing appears until you set marks up.
 - **Next-page preview**, off by default. In single-page view, a strip under the page shows the first line of the next page, skipping the blank top margin. Turn it on in Settings › Page Turning or the reader's display options.
 - **Performance mode for setlists**, off by default. Start it with **Perform** on a setlist, from the reader's display options, or in Settings › Page Turning. It turns on Stage Lock, keeps the screen awake, hides messages and Practice Spot boxes, and shows a quiet "Next: …" hint on the last page of each piece. Press and hold the page to unlock.
 
