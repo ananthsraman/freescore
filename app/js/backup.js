@@ -1,0 +1,208 @@
+// Backup & restore: one-tap full-library backup (.freescore zip) to iCloud / USB drive / Google Drive /
+// any Files location; streaming zip so big libraries work; merge or replace restore; daily automatic
+// metadata snapshots; folder-structured PDF export; CSV metadata.
+import { state, db, setSetting, notify, loadState, storageEstimate, uid, getTombstones, setTombstones } from './db.js';
+import { h, icon, btn, sheet, toast, confirmDlg, saveFile, fmtBytes, fmtAgo, pickFiles, download } from './util.js';
+import { progressUI, exportCsvMetadata, importCsvMetadata } from './importer.js';
+import { liveScores } from './model.js';
+
+const META_STORES = ['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'sessions'];
+
+// ---------- Build ----------
+export async function buildBackupZip({ scoreIds = null, setlistIds = null, includeSettings = true, title = 'freeScore Backup', onProgress } = {}) {
+  const { Zip, ZipPassThrough, strToU8 } = window.fflate;
+  const chunks = [];
+  let err = null;
+  const zip = new Zip((e, data) => { if (e) err = e; else chunks.push(data); });
+  const scores = scoreIds ? scoreIds.map(id => state.scores.get(id)).filter(Boolean) : Array.from(state.scores.values());
+  const scoreSet = new Set(scores.map(s => s.id));
+  const manifest = {
+    format: 'freescore-backup', version: 1, created: Date.now(), title, tombstones: scoreIds ? {} : await getTombstones(),
+    scores, bookmarks: Array.from(state.bookmarks.values()).filter(b => scoreSet.has(b.scoreId)),
+    setlists: setlistIds ? setlistIds.map(id => state.setlists.get(id)) : (scoreIds ? [] : Array.from(state.setlists.values())),
+    folders: scoreIds ? [] : Array.from(state.folders.values()),
+    hubs: scoreIds ? [] : Array.from(state.hubs.values()),
+    goals: scoreIds ? [] : Array.from(state.goals.values()),
+    sessions: scoreIds ? [] : await db.all('sessions'),
+    annotations: (await db.all('annotations')).filter(a => scoreSet.has(a.scoreId)),
+    settings: includeSettings ? Object.entries(state.settings).filter(([k]) => !['driveClientId', 'driveApiKey', 'dropboxAppKey', 'onedriveClientId', 'lastBackup'].includes(k)).map(([key, value]) => ({ key, value })) : [],
+  };
+  if (includeSettings) { const rec = await db.get('settings', 'recordings'); if (rec) manifest.settings.push(rec); }
+  const fileIds = new Set();
+  for (const s of scores) { if (s.fileId) fileIds.add(s.fileId); if (s.source?.fileId) fileIds.add(s.source.fileId); for (const a of s.audio || []) a.fileId && fileIds.add(a.fileId); }
+  if (includeSettings) for (const r of (await db.get('settings', 'recordings'))?.value || []) fileIds.add(r.fileId);
+  const add = (name, bytes) => { const f = new ZipPassThrough(name); zip.add(f); f.push(bytes, true); };
+  add('freescore.json', strToU8(JSON.stringify(manifest)));
+  let i = 0, total = fileIds.size;
+  for (const id of fileIds) {
+    i++;
+    const rec = await db.get('files', id);
+    if (!rec) continue;
+    onProgress && onProgress(i, total, rec.name);
+    add('files/' + id, new Uint8Array(await rec.blob.arrayBuffer()));
+    if (err) throw err;
+  }
+  zip.end();
+  if (err) throw err;
+  return new Blob(chunks, { type: 'application/zip' });
+}
+
+export async function backupNow(target = 'share') {
+  const ui = progressUI('Backing up');
+  try {
+    const blob = await buildBackupZip({ onProgress: (i, n, name) => ui.set(i, n, `Packing ${i}/${n} · ${name || ''}`) });
+    const name = `freeScore Backup ${new Date().toISOString().slice(0, 10)}.freescore`;
+    ui.done(`Backup ready · ${fmtBytes(blob.size)}`);
+    if (target === 'drive') { const { uploadToDrive } = await import('./drive.js'); await uploadToDrive(blob, name); }
+    else if (target === 'download') download(blob, name);
+    else { const ok = await saveFile(blob, name, 'freeScore Backup'); if (!ok) return; }
+    await setSetting('lastBackup', Date.now());
+    toast('Backup saved ✓');
+  } catch (e) { console.error(e); ui.log(e.message || String(e), 'err'); ui.done('Backup failed'); }
+}
+
+// ---------- Restore (streaming unzip) ----------
+async function readZipStreaming(file, onFile, onProgress) {
+  const { Unzip, UnzipInflate, UnzipPassThrough } = window.fflate;
+  return new Promise(async (resolve, reject) => {
+    const pending = [];
+    const uz = new Unzip(f => {
+      const parts = [];
+      const p = new Promise((res, rej) => {
+        f.ondata = (e, data, final) => { if (e) return rej(e); parts.push(data); if (final) res(); };
+      }).then(() => onFile(f.name, parts));
+      pending.push(p);
+      f.start();
+    });
+    uz.register(UnzipInflate); uz.register(UnzipPassThrough);
+    const reader = file.stream().getReader();
+    let read = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) { uz.push(new Uint8Array(0), true); break; }
+        read += value.length; onProgress && onProgress(read, file.size);
+        uz.push(value);
+      }
+      await Promise.all(pending);
+      resolve();
+    } catch (e) { reject(e); }
+  });
+}
+
+export async function restoreBackup(file) {
+  const mode = await new Promise(res => {
+    const sh = sheet('Restore Backup', h('div', { class: 'dlg' },
+      h('p', {}, `Restore from “${file.name}” (${fmtBytes(file.size)})?`),
+      h('div', { class: 'group' },
+        h('div', { class: 'gi click', onclick: () => { res('sync'); sh.close(); } }, icon('sync'), h('div', { class: 'grow' }, h('b', {}, 'Sync (recommended for your other device)'), h('div', { class: 'small muted' }, 'Combine both libraries item by item — the newest edit of every score, marking, bookmark and setlist wins, and deletions carry over. A restore point is saved first.'))),
+        h('div', { class: 'gi click', onclick: () => { res('merge'); sh.close(); } }, icon('plus'), h('div', { class: 'grow' }, h('b', {}, 'Merge'), h('div', { class: 'small muted' }, 'Add everything from the backup; keep what you have. Items in both are updated to the backup version.'))),
+        h('div', { class: 'gi click', onclick: () => { res('replace'); sh.close(); } }, icon('rotate'), h('div', { class: 'grow' }, h('b', { style: { color: 'var(--danger)' } }, 'Replace'), h('div', { class: 'small muted' }, 'Erase this library first, then restore the backup exactly.'))))), { size: 'small', onClose: () => res(null) });
+  });
+  if (!mode) return;
+  if (mode === 'replace' && !(await confirmDlg('This permanently erases your current library on this device before restoring. Continue?', { ok: 'Erase & Restore', danger: true }))) return;
+  const ui = progressUI('Restoring');
+  try {
+    let manifest = null; const files = [];
+    await readZipStreaming(file, async (name, parts) => {
+      if (name === 'freescore.json') manifest = JSON.parse(new TextDecoder().decode(concat(parts)));
+      else if (name.startsWith('files/')) files.push({ id: name.slice(6), blob: new Blob(parts) });
+    }, (r, n) => ui.set(r, n, `Reading ${fmtBytes(r)} of ${fmtBytes(n)}`));
+    if (!manifest || manifest.format !== 'freescore-backup') throw new Error('Not a freeScore backup');
+    if (mode === 'sync') {
+      const S = await import('./sync.js');
+      const byId = new Map(files.map(f => [f.id, f.blob]));
+      const typeOf = id => manifest.scores.some(s => s.fileId === id) ? 'application/pdf' : '';
+      const stats = await S.mergeManifest(manifest, async id => byId.has(id) ? new Blob([byId.get(id)], { type: typeOf(id) }) : null, (i, n) => ui.set(i, n, `Adding files ${i}/${n}`));
+      ui.done(S.describe(stats)); return;
+    }
+    if (mode === 'replace') for (const s of [...META_STORES, 'files', 'annotations']) await db.clear(s);
+    ui.set(0, 1, 'Writing files…');
+    const typeOf = id => { for (const s of manifest.scores) { if (s.fileId === id) return 'application/pdf'; } return ''; };
+    for (const f of files) {
+      const s = manifest.scores.find(x => x.fileId === f.id);
+      await db.put('files', { id: f.id, blob: new Blob([f.blob], { type: typeOf(f.id) }), name: s ? (s.filename || s.title + '.pdf') : f.id, size: f.blob.size });
+    }
+    for (const st of META_STORES) if (manifest[st]?.length) await db.putMany(st, manifest[st].filter(Boolean));
+    if (manifest.annotations?.length) await db.putMany('annotations', manifest.annotations);
+    // Restoring is an explicit "bring these back": forget any deletion records for them, so a later sync doesn't re-delete
+    { const t = { ...(await getTombstones()) }; const KEYS = { folders: 'path' };
+      for (const st of [...META_STORES, 'annotations']) for (const r of manifest[st] || []) if (r) delete t[st + ':' + (st === 'annotations' ? r.key : r[KEYS[st] || 'id'])];
+      await setTombstones(t); }
+    for (const s of manifest.settings || []) if (mode === 'replace' || !['pins', 'presets', 'customStamps'].includes(s.key) || !state.settings[s.key]?.length) await db.put('settings', s);
+    for (const m of [state.scores, state.bookmarks, state.setlists, state.folders, state.hubs, state.goals]) m.clear();
+    await loadState();
+    ui.done(`Restored ${manifest.scores.length} scores, ${manifest.setlists.length} setlists`);
+    notify('all');
+  } catch (e) { console.error(e); ui.log(e.message || String(e), 'err'); ui.done('Restore failed'); }
+}
+function concat(parts) { const n = parts.reduce((a, p) => a + p.length, 0); const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; }
+
+// ---------- Automatic metadata snapshots (protects against accidental edits/deletes) ----------
+export async function autoSnapshot(force = false, label = '') {
+  const snaps = await db.all('snapshots');
+  const last = snaps.sort((a, b) => b.at - a.at)[0];
+  if (!force && last && Date.now() - last.at < 20 * 3600e3) return;
+  if (!state.scores.size) return;
+  const data = {};
+  for (const s of ['scores', 'bookmarks', 'setlists', 'folders']) data[s] = await db.all(s);
+  data.annotations = await db.all('annotations');
+  await db.put('snapshots', { id: uid('n_'), at: Date.now(), count: data.scores.length, label, data });
+  const old = snaps.sort((a, b) => b.at - a.at).slice(9);
+  if (old.length) await db.delMany('snapshots', old.map(o => o.id));
+}
+async function restoreSnapshot(snap) {
+  if (!(await confirmDlg(`Restore metadata, setlists, bookmarks and annotations to how they were ${fmtAgo(snap.at)}? Your PDFs are untouched.`, { ok: 'Restore' }))) return;
+  // Roll back everything that existed at snapshot time; keep anything created since (e.g. newly imported scores).
+  for (const s of ['scores', 'bookmarks', 'setlists', 'folders', 'annotations']) {
+    const now = Date.now(); const old = (snap.data[s] || []).map(x => ({ ...x, updatedAt: now })); // newer stamp so a later sync keeps the restored version
+    const keyOf = x => x.id ?? x.key ?? x.path;
+    const had = new Set(old.map(keyOf));
+    const newer = s === 'folders' ? [] : (await db.all(s)).filter(x => !had.has(keyOf(x))); // folders restore exactly
+    await db.clear(s); await db.putMany(s, [...old, ...newer]);
+  }
+  for (const m of [state.scores, state.bookmarks, state.setlists, state.folders]) m.clear();
+  await loadState(); notify('all'); toast('Snapshot restored');
+}
+
+// ---------- Page ----------
+export async function renderBackup(content, top) {
+  const L = await import('./library.js');
+  L.topbar(top, { title: 'Backup & Restore' });
+  const est = await storageEstimate();
+  const snaps = (await db.all('snapshots')).sort((a, b) => b.at - a.at);
+  const persisted = navigator.storage?.persisted ? await navigator.storage.persisted() : false;
+  const s = state.settings;
+  const row = (ic, title, sub, fn, cls = '') => h('div', { class: 'gi click ' + cls, onclick: fn }, icon(ic, 24), h('div', { class: 'grow' }, h('b', {}, title), h('div', { class: 'small muted' }, sub)), icon('fwd', 16));
+  content.replaceChildren(
+    h('div', { class: 'stat-row' },
+      h('div', { class: 'stat' }, h('div', { class: 'v' }, String(liveScores().length)), h('div', { class: 'l' }, 'Scores')),
+      h('div', { class: 'stat' }, h('div', { class: 'v' }, est ? fmtBytes(est.usage) : '—'), h('div', { class: 'l' }, 'Storage used')),
+      h('div', { class: 'stat' }, h('div', { class: 'v', style: { fontSize: '20px' } }, fmtAgo(s.lastBackup)), h('div', { class: 'l' }, 'Last backup')),
+      h('div', { class: 'stat' }, h('div', { class: 'v', style: { fontSize: '20px' } }, persisted ? 'Protected' : 'Standard'), h('div', { class: 'l' }, 'Storage mode'))),
+    h('div', { class: 'group-title', style: { marginTop: '18px' } }, 'Back up the whole library'),
+    h('div', { class: 'group' },
+      row('cloud', 'Back Up Now…', 'Every score, annotation, setlist, bookmark, recording and setting in one .freescore file. Choose “Save to Files” and pick iCloud Drive, Google Drive, Dropbox, OneDrive, or a USB drive plugged into your iPad.', () => backupNow('share')),
+      row('drive', 'Back Up to Google Drive (direct)', s.driveClientId ? 'Uploads to a “freeScore Backups” folder in your Drive' : 'Set up Google Drive in Settings first', () => s.driveClientId ? backupNow('drive') : import('./app.js').then(a => a.go({ name: 'settings' }))),
+      row('usb', 'Download Backup File', 'Same file, saved straight to Downloads (handy on a Mac/PC)', () => backupNow('download'))),
+    h('div', { class: 'group-title' }, 'Sync between your devices (iPad ⇄ iPhone ⇄ computer)'),
+    h('div', { class: 'group' },
+      row('sync', 'Sync Now with Google Drive', s.driveClientId ? `Two-way: the newest version of every item wins, deletions carry over, only changed files move. ${s.lastSync ? 'Last synced ' + fmtAgo(s.lastSync) + '.' : ''}` : 'Set up Google Drive in Settings first (free, 5 minutes)', () => s.driveClientId ? import('./drive.js').then(d => d.syncWithDrive()).then(() => renderBackup(content, top)).catch(() => { }) : import('./app.js').then(a => a.go({ name: 'settings' }))),
+      h('div', { class: 'gi small muted' }, 'No Google account? Back up on one device, then on the other choose Restore From Backup › Sync. Either way, a restore point is saved before every sync, so it can always be undone.')),
+    h('div', { class: 'group-title' }, 'Restore'),
+    h('div', { class: 'group' },
+      row('import', 'Restore From Backup…', 'Pick a .freescore file from Files, iCloud, Drive or USB — sync, merge or replace', async () => { const [f] = await pickFiles({ accept: '.freescore,.zip', multiple: false }); if (f) restoreBackup(f); })),
+    h('div', { class: 'group-title' }, 'Automatic safety snapshots'),
+    h('div', { class: 'group' },
+      snaps.length ? snaps.map(sn => h('div', { class: 'gi' }, icon('clock'), h('div', { class: 'grow' }, new Date(sn.at).toLocaleString(), h('div', { class: 'small muted' }, (sn.label ? sn.label + ' · ' : '') + `${sn.count} scores · metadata, setlists, bookmarks & annotations`)), btn('Restore', () => restoreSnapshot(sn), { class: 'sm' })))
+        : h('div', { class: 'gi muted small' }, 'freeScore saves a snapshot of your organization once a day (last 10 kept), so an accidental mass edit or delete can be undone.')),
+    h('div', { class: 'group-title' }, 'Export for other apps'),
+    h('div', { class: 'group' },
+      row('folder', 'Export Library as Folders (.zip)', 'Plain PDFs in your exact folder structure — readable anywhere, perfect for a USB stick', async () => { const m = await import('./export.js'); m.exportScoresZip(liveScores().map(x => x.id), 'freeScore Library'); }),
+      row('list', 'Export Metadata (CSV)', 'Titles, composers, genres, tags, ratings, folders — opens in Excel/Numbers', () => saveFile(exportCsvMetadata(), 'freeScore Metadata.csv')),
+      row('import', 'Import Metadata (CSV)', 'Update scores by filename/title (forScore CSV works too)', async () => { const [f] = await pickFiles({ accept: '.csv,.tsv,text/csv', multiple: false }); if (f) { const n = await importCsvMetadata(await f.text()); toast(`Updated ${n} scores`); } })),
+    h('div', { class: 'group-title' }, 'Reminders'),
+    h('div', { class: 'group' }, h('label', { class: 'gi' }, h('div', { class: 'grow' }, 'Remind me to back up every'),
+      h('select', { style: { width: 'auto' }, onchange: e => setSetting('backupReminderDays', +e.target.value) }, [[0, 'Never'], [7, '7 days'], [14, '14 days'], [30, '30 days']].map(([v, l]) => h('option', { value: v, selected: s.backupReminderDays === v }, l))))),
+    h('p', { class: 'small muted' }, 'Your library lives on this iPad inside freeScore. ' + (persisted ? 'Storage is marked persistent, so iPadOS will not clear it automatically. ' : 'Install freeScore to your Home Screen so iPadOS keeps its storage permanently. ') + 'Regular backups protect you if the iPad is lost or reset.'));
+}
