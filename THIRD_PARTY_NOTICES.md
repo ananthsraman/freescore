@@ -12,5 +12,20 @@ freeScore includes these unmodified, minified third-party libraries in `app/vend
 Each library's copyright notice is kept in its file header. Their licenses apply to those files. The rest of the
 repository is under the MIT License in [LICENSE](LICENSE).
 
-The demo pieces (*Morning Fanfare*, *Flexibility & Tonguing Studies* and the generated demo library) are original
-works written for this project and are under the same MIT License.
+## Demo music
+
+All music in the demo library, the Demo Tour, the screenshots and the demo video is real, public-domain repertoire.
+None of it was composed or generated for this project. Every file comes from the [Mutopia Project](https://www.mutopiaproject.org),
+whose typesetters placed these editions in the public domain. The Mutopia footer and reference number are kept on each PDF.
+
+| File in `app/demo-kit/` | Work | Edition (Mutopia ID) | Licence |
+|---|---|---|---|
+| `arban-first-studies.pdf` | J.-B. Arban, *Method for the Cornet: First Studies* | Fischer, 1893; typeset by Michael Firbank ([Mutopia-2013/06/16-1842](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1842)) | Public Domain |
+| `brandenburg-2-score.pdf`, `brandenburg-2-trumpet.pdf` | J. S. Bach, *Brandenburg Concerto No. 2*, BWV 1047: full score and trumpet part | Bach-Gesellschaft (Rust, 1871); typeset by Andy Vaught (Mutopia-2009/06/13-1680) | Public Domain |
+| `bach-cello-suite-1.pdf` | J. S. Bach, *Cello Suite No. 1*, BWV 1007 | Schirmer, 1916; typeset by Andreas Scherer ([Mutopia-2018/01/19-517](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=517)) | Public Domain |
+| `bach-prelude-c-bwv846.pdf` | J. S. Bach, *Prelude in C major*, BWV 846 (*Well-Tempered Clavier* I) | [Mutopia piece 5](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5) | Public Domain |
+| `tallis-o-nata-lux.pdf` | Thomas Tallis, *O nata lux de lumine* (SATB) | *Cantiones sacrae*, 1575 ([Mutopia-2007/04/03-949](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=949)) | Public Domain |
+| `minuet-in-g-concert.musicxml` | *Minuet in G*, BWV Anh. 114 (attributed to Christian Petzold; long credited to J. S. Bach): melody line | Encoded for freeScore from the LilyPond source of Bach-Gesellschaft-based [Mutopia-2017/01/19-75](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=75), typeset by Allen Garvin. The bass line and nothing else was left out; no notes were added or changed. | Public Domain |
+
+Tests only use tiny label-only PDFs, which contain no music, and the public-domain Minuet above.
+`scripts/check_demo_kit.py` fails CI if a file in `app/demo-kit/` isn't listed in this table.
