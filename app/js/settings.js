@@ -1,0 +1,172 @@
+// Settings page: grouped, searchable, every option explained in plain words.
+import { state, setSetting, DEFAULT_SETTINGS, storageEstimate, requestPersistence, db } from './db.js';
+import { h, icon, btn, toast, fmtBytes, isIOS, isStandalone, confirmDlg, sheet } from './util.js';
+
+const toggle = (key, label, sub) => {
+  const inp = h('input', { type: 'checkbox', class: 'switch', checked: !!state.settings[key], onchange: e => setSetting(key, e.target.checked) });
+  return h('label', { class: 'gi' }, h('div', { class: 'grow' }, h('div', {}, label), sub ? h('div', { class: 'small muted' }, sub) : null), inp);
+};
+const choice = (key, label, opts, sub, num = false) => h('label', { class: 'gi' }, h('div', { class: 'grow' }, h('div', {}, label), sub ? h('div', { class: 'small muted' }, sub) : null),
+  h('select', { style: { width: 'auto' }, onchange: e => setSetting(key, num ? +e.target.value : e.target.value) }, opts.map(([v, l]) => h('option', { value: v, selected: state.settings[key] === v }, l))));
+const text = (key, label, sub, ph = '') => h('label', { class: 'gi', style: { flexWrap: 'wrap' } }, h('div', { class: 'grow' }, h('div', {}, label), sub ? h('div', { class: 'small muted' }, sub) : null),
+  h('input', { value: state.settings[key] || '', placeholder: ph, style: { maxWidth: '360px' }, autocapitalize: 'off', autocorrect: 'off', spellcheck: false, onchange: e => setSetting(key, e.target.value.trim()) }));
+
+export async function renderSettings(content, top) {
+  const L = await import('./library.js');
+  L.topbar(top, { title: 'Settings' });
+  const s = state.settings;
+  const est = await storageEstimate();
+  const persisted = navigator.storage?.persisted ? await navigator.storage.persisted() : false;
+  const find = h('input', { type: 'search', placeholder: 'Find a setting…', style: { maxWidth: '360px', marginBottom: '8px' } });
+  const body = h('div', {},
+    group('Appearance', [
+      choice('theme', 'App theme', [['auto', 'Match iPad'], ['light', 'Light'], ['dark', 'Dark']]),
+      choice('pageTheme', 'Page colour', [['normal', 'White paper'], ['sepia', 'Sepia (easy on eyes)'], ['dim', 'Dimmed'], ['night', 'Night (inverted)'], ['contrast', 'High contrast']], 'Night mode inverts the music so dark stages stay dark'),
+      choice('libraryView', 'Library layout', [['grid', 'Covers'], ['list', 'List']]),
+      toggle('showBookmarksInLibrary', 'Show bookmarks alongside scores', 'Bookmarked pieces inside a book appear in folders and search like real scores'),
+    ]),
+    group('Page Turning', [
+      choice('tapZones', 'Tap zones', [['sides', 'Left half back, right half forward'], ['thirds', 'Left third back, the rest forward'], ['off', 'Off (swipe & pedals only)']]),
+      choice('turnAnimation', 'Turn animation', [['slide', 'Slide'], ['fade', 'Fade'], ['none', 'None (fastest)']]),
+      choice('twoUp', 'Two pages side by side', [['auto', 'In landscape'], ['always', 'Always'], ['never', 'Never']]),
+      toggle('halfPage', 'Half-page turns', 'Turn the top half first so you can always read ahead — great for long systems'),
+      toggle('scrollMode', 'Continuous vertical scrolling', 'Pages flow like a web page instead of turning'),
+      choice('pedalDebounce', 'Double-turn guard (pedals & keys)', [[0, 'Off'], [250, 'Short (¼ s)'], [350, 'Normal (⅓ s)'], [600, 'Long (½ s+)']], 'Stops a bouncy or held pedal from skipping two pages', true),
+      toggle('keepAwake', 'Keep screen awake while reading'),
+      toggle('stageLock', 'Stage lock', 'For performances: page turns still work, but menus, markings, zoom and closing are locked. Press and hold the page to unlock.'),
+      h('div', { class: 'gi click', onclick: pedalSetup }, icon('keyboard', 22), h('div', { class: 'grow' }, h('div', {}, 'Bluetooth pedals & keyboard'), h('div', { class: 'small muted' }, `Next: ${fmtKeys(s.pedalKeys.next)} · Back: ${fmtKeys(s.pedalKeys.prev)}`)), icon('fwd', 16)),
+    ]),
+    group('Annotation', [
+      toggle('pencilOnly', 'Apple Pencil draws, fingers turn pages', 'Once a Pencil is detected, fingers never leave stray marks'),
+      h('div', { class: 'gi click', onclick: async () => { await setSetting('presets', null); toast('Pen presets reset'); } }, icon('pen', 22), h('div', { class: 'grow' }, 'Reset pen presets to defaults')),
+      h('div', { class: 'gi click', onclick: async () => { if (await confirmDlg('Delete all custom stamps?', { danger: true, ok: 'Delete' })) { await setSetting('customStamps', []); toast('Custom stamps removed'); } } }, icon('stamp', 22), h('div', { class: 'grow' }, `Custom stamps (${s.customStamps.length})`, h('div', { class: 'small muted' }, 'Make one by selecting any drawing and tapping “Make Stamp”')), h('span', { class: 'small muted' }, 'Clear')),
+    ]),
+    group('Practice & Tools', [
+      toggle('trackPractice', 'Track practice time', 'Counts time while a score is on screen; powers the Dashboard and goals. Stays on this iPad.'),
+      h('label', { class: 'gi' }, h('div', { class: 'grow' }, 'Reference pitch (A4)'), h('input', { type: 'number', min: 400, max: 480, step: 0.5, value: s.a4, style: { width: '90px' }, onchange: e => setSetting('a4', +e.target.value || 440) }), h('span', { class: 'small muted' }, 'Hz')),
+      choice('transpose', 'Transposing instrument', [[0, 'Concert pitch (C)'], [-2, 'B♭ (clarinet, trumpet, tenor sax)'], [-9, 'E♭ (alto sax)'], [-7, 'F (horn)'], [3, 'E♭ (bari sax, +8va)'], [-14, 'B♭ (tenor sax, 8vb)']], 'The tuner and drone show notes as written for your instrument', true),
+    ]),
+    group('Import', [
+      toggle('autoCropOnImport', 'Trim white margins on import', 'Music appears larger on screen. Non-destructive — undo per page in Crop.'),
+      text('corsProxy', 'Web download helper (optional)', 'Some websites block apps from downloading their files. A CORS proxy prefix such as https://corsproxy.io/? lets “Import from link” reach them. Leave blank if unsure.', 'https://…'),
+    ]),
+    group('Google Drive', [
+      h('div', { class: 'gi', style: { display: 'block' } }, h('div', { class: 'small' },
+        'You never need this to use Drive: in any import or backup sheet choose ', h('b', {}, 'Files › Google Drive'), ' (install the Google Drive app once). ',
+        'Setting up the direct connection below lets freeScore browse your whole Drive, import entire folder trees with their paths, back up straight to Drive and publish Shared Hubs.'),
+        btn('How do I get these? (5 minutes, free)', driveHelp, { class: 'sm', icon: 'info' })),
+      text('driveClientId', 'OAuth Client ID', 'Ends in .apps.googleusercontent.com', 'xxxxxxxx.apps.googleusercontent.com'),
+      text('driveApiKey', 'API key (optional)', 'Lets you subscribe to public shared Drive folders without signing in', 'AIza…'),
+    ]),
+    group('Dropbox & OneDrive (Shared Hubs)', [
+      h('div', { class: 'gi', style: { display: 'block' } }, h('div', { class: 'small' },
+        'Subscribe to a teacher’s or ensemble’s shared Dropbox or OneDrive folder as a Shared Hub: new parts arrive and corrections update automatically, and your markings stay. Each needs a free one-time key (about 5 minutes). Your sign-in is kept only while the app is open, never saved.'),
+        h('div', { class: 'row gap wrap', style: { marginTop: '8px' } }, btn('Dropbox: how do I get this?', dropboxHelp, { class: 'sm', icon: 'info' }), btn('OneDrive: how do I get this?', onedriveHelp, { class: 'sm', icon: 'info' }))),
+      text('dropboxAppKey', 'Dropbox app key', 'From dropbox.com/developers › your app › Settings', 'e.g. a1b2c3d4e5f6g7h'),
+      text('onedriveClientId', 'OneDrive (Microsoft) client ID', 'Application (client) ID from your app registration', 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'),
+    ]),
+    group('Storage', [
+      h('div', { class: 'gi' }, icon('usb', 22), h('div', { class: 'grow' }, `Using ${est ? fmtBytes(est.usage) : '?'}${est?.quota ? ' of ' + fmtBytes(est.quota) + ' available' : ''}`, h('div', { class: 'small muted' }, persisted ? 'Persistent: iPadOS will not evict your library.' : 'Not yet persistent. Add freeScore to your Home Screen, then tap Protect.')),
+        persisted ? null : btn('Protect', async () => { const ok = await requestPersistence(); toast(ok ? 'Storage protected' : 'Install to Home Screen first, then try again'); L.rerender(); }, { class: 'sm' })),
+      h('div', { class: 'gi click', onclick: () => import('./app.js').then(a => a.go({ name: 'backup' })) }, icon('cloud', 22), h('div', { class: 'grow' }, 'Backup & Restore'), icon('fwd', 16)),
+      h('div', { class: 'gi click', onclick: () => import('./dupes.js').then(m => m.duplicatesSheet()) }, icon('copy', 22), h('div', { class: 'grow' }, 'Find duplicate scores', h('div', { class: 'small muted' }, 'Merge identical copies into one score that still appears in every folder'))),
+      h('div', { class: 'gi click', onclick: clearCaches }, icon('sync', 22), h('div', { class: 'grow' }, 'Rebuild thumbnails', h('div', { class: 'small muted' }, 'If covers look wrong after editing pages'))),
+      h('div', { class: 'gi click danger', onclick: eraseAll }, icon('trash', 22), h('div', { class: 'grow' }, 'Erase everything', h('div', { class: 'small muted' }, 'Deletes the whole library from this iPad. Back up first!'))),
+    ]),
+    group('About & Install', [
+      h('div', { class: 'gi', style: { display: 'block' } },
+        h('div', {}, h('b', {}, 'freeScore'), ' — a free, open sheet-music reader for musicians.'),
+        h('div', { class: 'small muted', style: { marginTop: '6px' } }, isStandalone() ? '✓ Installed as an app. It works fully offline.' :
+          isIOS() ? 'To install: tap the Share button in Safari, then “Add to Home Screen”. freeScore then opens full-screen, works offline and keeps its storage.' :
+            'To install on iPad: open this page in Safari › Share › Add to Home Screen.'),
+        h('div', { class: 'small muted', style: { marginTop: '6px' } }, 'Your music never leaves this device unless you back it up, share it, or publish a hub.'),
+        h('div', { class: 'row gap', style: { marginTop: '10px', flexWrap: 'wrap' } },
+          btn('5-minute demo tour', () => import('./tour.js').then(m => m.startTour()), { class: 'sm', icon: 'play' }),
+          btn('Keyboard shortcuts', shortcuts, { class: 'sm', icon: 'keyboard' }),
+          btn('Check for update', async () => { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); toast(r?.waiting ? 'Update ready — reopen freeScore' : 'You have the latest version'); }, { class: 'sm', icon: 'sync' }),
+          btn('Reset all settings', async () => { if (await confirmDlg('Reset every setting to default? Your music, setlists and annotations are not touched.', { ok: 'Reset' })) { for (const k of Object.keys(DEFAULT_SETTINGS)) if (!['pins', 'recent', 'customStamps', 'lastBackup', 'driveClientId', 'driveApiKey', 'recordings'].includes(k)) await setSetting(k, structuredClone(DEFAULT_SETTINGS[k])); toast('Settings reset'); } }, { class: 'sm' })))
+    ]));
+  find.oninput = () => {
+    const q = find.value.toLowerCase();
+    for (const g of body.children) { let any = false; for (const r of g.querySelectorAll('.gi')) { const m = !q || r.textContent.toLowerCase().includes(q); r.style.display = m ? '' : 'none'; any ||= m; } g.style.display = any ? '' : 'none'; }
+  };
+  content.replaceChildren(find, body);
+}
+function group(title, rows) { return h('section', {}, h('div', { class: 'group-title' }, title), h('div', { class: 'group' }, rows)); }
+const fmtKeys = a => a.map(k => k === ' ' ? 'Space' : k.replace('Arrow', '')).join(', ');
+
+function pedalSetup() {
+  const keys = structuredClone(state.settings.pedalKeys);
+  let listening = null;
+  const lists = {};
+  const render = () => { for (const w of ['next', 'prev']) lists[w].replaceChildren(...keys[w].map((k, i) => h('span', { class: 'chip' }, k === ' ' ? 'Space' : k, h('button', { class: 'x', onclick: () => { keys[w].splice(i, 1); render(); } }, '×')))); };
+  const listen = w => { listening = w; status.textContent = `Press the pedal (or key) for “${w === 'next' ? 'Next page' : 'Previous page'}”…`; };
+  const status = h('div', { class: 'small muted' }, 'Most page-turn pedals (AirTurn, PageFlip, Donner, iRig BlueTurn) send arrow keys or Page Up/Down and work out of the box. If yours does something else, tap “Learn” and press it.');
+  const onKey = e => { if (!listening) return; e.preventDefault(); e.stopPropagation(); if (!keys[listening].includes(e.key)) keys[listening].push(e.key); status.textContent = `Added “${e.key === ' ' ? 'Space' : e.key}”.`; listening = null; render(); };
+  window.addEventListener('keydown', onKey, true);
+  lists.next = h('div', { class: 'chips' }); lists.prev = h('div', { class: 'chips' });
+  render();
+  sheet('Pedals & Keyboard', h('div', { class: 'dlg' }, status,
+    h('div', { class: 'row gap' }, h('b', { style: { width: '110px' } }, 'Next page'), lists.next, btn('Learn', () => listen('next'), { class: 'sm' })),
+    h('div', { class: 'row gap' }, h('b', { style: { width: '110px' } }, 'Previous page'), lists.prev, btn('Learn', () => listen('prev'), { class: 'sm' })),
+    h('div', { class: 'row gap end' }, btn('Defaults', () => { Object.assign(keys, structuredClone(DEFAULT_SETTINGS.pedalKeys)); render(); }), btn('Save', async () => { await setSetting('pedalKeys', keys); toast('Pedal keys saved'); import('./util.js').then(u => u.closeTopSheet()); }, { class: 'primary' }))),
+    { size: 'small', onClose: () => window.removeEventListener('keydown', onKey, true) });
+}
+
+function driveHelp() {
+  const origin = location.origin;
+  sheet('Connect Google Drive', h('div', { class: 'dlg small' },
+    h('p', {}, 'Google requires every app that talks to Drive to have its own free “Client ID”. Because freeScore has no server and no company behind it, you create your own — it means your files only ever go between your iPad and your Google account.'),
+    h('ol', {},
+      h('li', {}, 'On a computer, open ', h('b', {}, 'console.cloud.google.com'), ' and create a project (any name, e.g. “freeScore”).'),
+      h('li', {}, 'APIs & Services › Library › enable ', h('b', {}, 'Google Drive API'), '.'),
+      h('li', {}, 'OAuth consent screen › External › fill in the app name and your email › add yourself as a Test user.'),
+      h('li', {}, 'Credentials › Create credentials › ', h('b', {}, 'OAuth client ID'), ' › Web application. Under “Authorised JavaScript origins” add:', h('div', { class: 'code' }, origin)),
+      h('li', {}, 'Copy the Client ID into Settings › Google Drive.'),
+      h('li', {}, 'Optional: Credentials › Create credentials › API key (restrict it to the Drive API) for subscribing to public hub folders.')),
+    h('p', { class: 'muted' }, 'Share the same Client ID with your ensemble so everyone can subscribe to hubs — or have one person set it up and send it round.')), { size: 'medium' });
+}
+
+function redirectCode() { return h('div', { class: 'code' }, location.origin + location.pathname.replace(/[^/]*$/, '')); }
+function dropboxHelp() {
+  sheet('Connect Dropbox', h('div', { class: 'dlg small' },
+    h('p', {}, 'Dropbox asks every app to have its own free “app key”. freeScore has no server, so you make your own; files go only between Dropbox and your device.'),
+    h('ol', {},
+      h('li', {}, 'On a computer, open ', h('b', {}, 'dropbox.com/developers/apps'), ' › ', h('b', {}, 'Create app'), '.'),
+      h('li', {}, 'Choose ', h('b', {}, 'Scoped access'), ' › ', h('b', {}, 'Full Dropbox'), ' (needed to read folders other people share with you), and give it any name, such as “freeScore” plus your initials.'),
+      h('li', {}, h('b', {}, 'Permissions'), ' tab: tick ', h('b', {}, 'files.metadata.read'), ', ', h('b', {}, 'files.content.read'), ' and ', h('b', {}, 'sharing.read'), ', then Submit.'),
+      h('li', {}, h('b', {}, 'Settings'), ' tab: under OAuth 2 › Redirect URIs add this exact address:', redirectCode(), 'and set ', h('b', {}, 'Allow public clients (Implicit Grant & PKCE)'), ' to Allow.'),
+      h('li', {}, 'Copy the ', h('b', {}, 'App key'), ' (not the secret) into Settings › Dropbox app key.')),
+    h('p', { class: 'muted' }, 'Then in Shared Hubs › Subscribe, paste the folder’s normal Dropbox share link. The first sync asks you to sign in to Dropbox. freeScore only reads; it never changes anything in Dropbox.')), { size: 'medium' });
+}
+function onedriveHelp() {
+  sheet('Connect OneDrive', h('div', { class: 'dlg small' },
+    h('p', {}, 'Microsoft now requires a sign-in even for “anyone with the link” folders, so freeScore needs its own free app registration. It’s free with a personal Microsoft account.'),
+    h('ol', {},
+      h('li', {}, 'On a computer, open ', h('b', {}, 'portal.azure.com'), ' › ', h('b', {}, 'Microsoft Entra ID'), ' › ', h('b', {}, 'App registrations'), ' › ', h('b', {}, 'New registration'), '.'),
+      h('li', {}, 'Any name. Supported account types: ', h('b', {}, 'Accounts in any organizational directory and personal Microsoft accounts'), '.'),
+      h('li', {}, 'Redirect URI: platform ', h('b', {}, 'Single-page application (SPA)'), ', address:', redirectCode()),
+      h('li', {}, 'Register, then ', h('b', {}, 'API permissions'), ' › Add › Microsoft Graph › Delegated › ', h('b', {}, 'Files.Read.All'), '.'),
+      h('li', {}, 'Copy the ', h('b', {}, 'Application (client) ID'), ' into Settings › OneDrive client ID.')),
+    h('p', { class: 'muted' }, 'Then in Shared Hubs › Subscribe, paste the folder’s OneDrive share link. The first sync asks you to sign in. freeScore only reads; it never changes anything in OneDrive.')), { size: 'medium' });
+}
+
+function shortcuts() {
+  const rows = [['→ ↓ Space PageDown', 'Next page'], ['← ↑ PageUp', 'Previous page'], ['Home / End', 'First / last page'], ['G', 'Go to page'], ['O', 'Page overview (all pages)'], ['B', 'Bookmark this page'], ['F', 'Flag page / toggle favourite'], ['A', 'Annotate'], ['⌘Z / ⇧⌘Z', 'Undo / redo ink'], ['M', 'Metronome'], ['T', 'Tuner'], ['D', 'Drone'], ['N / P', 'Next / previous piece in setlist'], ['S', 'Quick switcher'], ['H', 'Hide/show bars'], ['⌘K', 'Search everything'], ['Esc', 'Close / back']];
+  sheet('Keyboard Shortcuts', h('table', { class: 'kbd-table' }, rows.map(([k, v]) => h('tr', {}, h('td', {}, h('kbd', {}, k)), h('td', {}, v)))), { size: 'small' });
+}
+
+async function clearCaches() {
+  const { makeThumb } = await import('./pdf.js');
+  const { saveScore } = await import('./db.js');
+  const list = [...state.scores.values()].filter(s => !s.deletedAt);
+  toast(`Rebuilding ${list.length} thumbnails…`);
+  for (const s of list) { try { s.thumb = await makeThumb(s, s.pages?.[0]); await saveScore(s); } catch (e) { console.warn(e); } }
+  toast('Thumbnails rebuilt');
+}
+async function eraseAll() {
+  if (!await confirmDlg('Erase the whole library, setlists, annotations and settings from this iPad? This cannot be undone.', { danger: true, ok: 'Erase Everything', title: 'Erase everything?' })) return;
+  if (!await confirmDlg('Really? Make sure you have a backup.', { danger: true, ok: 'Yes, erase' })) return;
+  for (const st of ['files', 'scores', 'bookmarks', 'setlists', 'folders', 'annotations', 'hubs', 'sessions', 'goals', 'settings', 'snapshots']) await db.clear(st);
+  location.reload();
+}
