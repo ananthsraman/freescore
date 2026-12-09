@@ -1,7 +1,7 @@
 // Google Drive: browse and import files or whole folder trees (keeping paths), back up directly,
 // publish/sync hubs. Uses Google Identity Services (OAuth token) + Drive REST v3.
 // Needs a free OAuth Client ID (and API key for public hubs) — see Settings › Google Drive.
-import { state, setSetting } from './db.js';
+import { state, setSetting, scoreFileIds } from './db.js';
 import { h, icon, btn, toast, sheet, promptDlg, joinPath, cleanPath } from './util.js';
 import { addPdf, importItems, progressUI } from './importer.js';
 
@@ -219,7 +219,7 @@ export async function syncWithDrive() {
     }
     // upload files the cloud doesn't have yet
     const need = new Set();
-    for (const s of state.scores.values()) { if (s.fileId) need.add(s.fileId); if (s.source?.fileId) need.add(s.source.fileId); for (const a of s.audio || []) a.fileId && need.add(a.fileId); }
+    for (const s of state.scores.values()) for (const f of scoreFileIds(s)) need.add(f);
     const up = [...need].filter(id => !remoteFiles.has(id));
     let i = 0;
     for (const id of up) {

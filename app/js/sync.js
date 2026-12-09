@@ -8,7 +8,7 @@
 //      1. Sync file — works everywhere, no accounts: save a .freescore file to iCloud Drive / AirDrop /
 //         USB on one device, open it on the other and choose "Sync". (Any freeScore backup works.)
 //      2. Google Drive — one "Sync Now" button: only changed files are transferred, both ways.
-import { state, db, loadState, notify, setSetting, getTombstones, setTombstones } from './db.js';
+import { state, db, loadState, notify, setSetting, getTombstones, setTombstones, scoreFileIds } from './db.js';
 import { toast, fmtAgo } from './util.js';
 
 const SYNC_STORES = ['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'sessions'];
@@ -52,7 +52,7 @@ export async function mergeManifest(manifest, getFile, onProgress) {
   await setTombstones(localTomb);
   // fetch files we're missing
   const need = new Set();
-  for (const s of await db.all('scores')) { if (s.fileId) need.add(s.fileId); if (s.source?.fileId) need.add(s.source.fileId); for (const a of s.audio || []) a.fileId && need.add(a.fileId); }
+  for (const s of await db.all('scores')) for (const f of scoreFileIds(s)) need.add(f);
   const have = new Set(await db.keys('files'));
   const missing = [...need].filter(id => !have.has(id));
   let i = 0;

@@ -208,6 +208,15 @@ export async function saveGoal(g) {
   notify('goals');
 }
 
+// Every stored file a score owns: the PDF, its MusicXML source, audio tracks and recordings, and Practice Spot takes.
+// Backups, syncs and deletion all use this, so nothing is left behind or orphaned.
+export function scoreFileIds(s) {
+  const out = [];
+  if (s.fileId) out.push(s.fileId); if (s.source?.fileId) out.push(s.source.fileId);
+  for (const a of s.audio || []) if (a.fileId) out.push(a.fileId);
+  for (const sp of s.spots || []) for (const t of sp.takes || []) if (t.fileId) out.push(t.fileId);
+  return out;
+}
 export function uid(prefix = '') {
   const a = new Uint8Array(9); crypto.getRandomValues(a);
   return prefix + Array.from(a, b => b.toString(36).padStart(2, '0')).join('').slice(0, 14);

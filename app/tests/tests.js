@@ -281,6 +281,35 @@ test('Deletions leave dated records (so they sync instead of coming back)', asyn
   state.bookmarks.delete(b.id); await D.db.del('bookmarks', b.id);
   assert((await D.getTombstones())['bookmarks:' + b.id] > 0);
 });
+test('Practice Spot takes: record, play latest, compare with an earlier take; stored and backed up', async () => {
+  const Sp = await import('../js/spots.js'); const sc = state.scores.get(S1.id);
+  // a 0.2 s test tone as a WAV file (no music)
+  const wav = () => { const n = 1600, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.sin(i / 8000 * 2 * Math.PI * 440) * 8000, true); return new Blob([b], { type: 'audio/wav' }); };
+  const sp = { id: D.uid('sp_'), uid: sc.pages[0].uid, x: 0.1, y: 0.1, w: 0.5, h: 0.1, title: 'Test spot', bpm: 60, start: 60, goal: 90, step: 5, createdAt: Date.now(), reps: [] };
+  sc.spots = [...(sc.spots || []), sp]; await D.saveScore(sc);
+  let mic = 0; const orig = navigator.mediaDevices?.getUserMedia; if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { mic++; throw new Error('blocked in test'); };
+  await Sp.openSpot(sc, sp); await sleep(200);
+  eq(mic, 0, 'opening a spot never asks for the microphone');
+  const btns = () => [...document.querySelectorAll('.spot-takes button')].map(b => b.textContent);
+  eq(btns(), ['● Record take'], 'only Record until there are takes');
+  const t1 = await Sp.saveTake(sc, sp, wav(), 0.2); sp.bpm = 70; const t2 = await Sp.saveTake(sc, sp, wav(), 0.2); sp.bpm = 75; const t3 = await Sp.saveTake(sc, sp, wav(), 0.2);
+  eq(sp.takes.map(t => t.bpm), [60, 70, 75], 'each take remembers its tempo');
+  eq(Sp.compareQueue(sp).map(t => t.id), [t3.id, t1.id], 'compare: latest, then the first take');
+  eq(Sp.compareQueue(sp, t2.id).map(t => t.id), [t3.id, t2.id], 'compare: latest, then the chosen take');
+  await Sp.openSpot(sc, sp); await sleep(200);
+  assert(btns().includes('▶ Latest') && btns().includes('⇄ Compare'), 'play and compare offered: ' + btns());
+  eq([...document.querySelectorAll('.spot-takes option')].length, 2, 'earlier takes listed to compare with');
+  assert(await D.getFileBlob(t1.fileId), 'take stored on the device');
+  assert(D.scoreFileIds(sc).includes(t2.fileId), 'takes count as the score\'s files (backup, sync, delete)');
+  const B = await import('../js/backup.js'); const z = window.fflate.unzipSync(new Uint8Array(await (await B.buildBackupZip()).arrayBuffer()));
+  assert(Object.keys(z).some(k => k.includes(t3.fileId)), 'takes go into backups');
+  await Sp.deleteTake(sc, sp, t1); eq(sp.takes.length, 2); eq(await D.getFileBlob(t1.fileId), null, 'deleting a take frees its file');
+  if (orig) navigator.mediaDevices.getUserMedia = orig;
+  (await import('../js/tools.js')).closePanel('spot');
+  sc.spots = sc.spots.filter(x => x.id !== sp.id); await D.saveScore(sc);
+});
 test('Full backup contains PDFs, markings, setlists and bookmarks', async () => {
   const B = await import('../js/backup.js'); const blob = await B.buildBackupZip();
   const files = window.fflate.unzipSync(new Uint8Array(await blob.arrayBuffer()));
