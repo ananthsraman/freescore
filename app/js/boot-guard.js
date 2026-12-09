@@ -1,0 +1,8 @@
+// Startup guard (kept out of index.html so the Content Security Policy can forbid inline scripts).
+// If startup fails (very old iPadOS, or a broken update), say so instead of spinning forever.
+(function () {
+  var msg = function (t) { var b = document.getElementById('boot'); if (b) b.querySelector('.small').textContent = t; };
+  window.addEventListener('error', function (e) { msg('Could not start: ' + (e.message || 'error') + ' — try reloading. freeScore needs iPadOS 16.4 or newer.'); });
+  window.addEventListener('unhandledrejection', function (e) { msg('Could not start: ' + ((e.reason && e.reason.message) || e.reason) + ' — try reloading.'); });
+  setTimeout(function () { msg('Still loading… If this does not finish, reload. freeScore needs iPadOS 16.4 or newer.'); }, 10000);
+})();
