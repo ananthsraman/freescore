@@ -141,6 +141,7 @@ export async function show(first = false, dir = 0) {
   const rt = V.annotating ? (V.reserveTop || 0) : 0, rb = V.annotating ? (V.reserveBottom || 0) : 0;
   const W = innerWidth, H = innerHeight - rt - rb;
   const pad = 0;
+  let peekH = 0;
   const specs = [];
   if (mode === 'two') {
     let a = V.page, b = a + 1 <= V.range[1] ? a + 1 : null;
@@ -154,10 +155,12 @@ export async function show(first = false, dir = 0) {
   } else {
     const s = await sizeOf(V.page);
     const widthMode = state.settings.displayMode === 'width';
-    let scale = widthMode ? (W - pad * 2) / s.w : Math.min((W - pad * 2) / s.w, (H - pad * 2) / s.h);
+    // Next-page preview: keep a strip at the bottom for the first line of the next page
+    if (state.settings.nextPreview && mode === 'single' && !V.annotating && V.zoom <= 1 && !widthMode && state.settings.displayMode !== 'zoom' && V.page + 1 <= V.range[1]) peekH = Math.round(clamp(H * 0.15, 70, 170));
+    let scale = widthMode ? (W - pad * 2) / s.w : Math.min((W - pad * 2) / s.w, (H - peekH - pad * 2) / s.h);
     if (state.settings.displayMode === 'zoom') scale = W / s.w * 1.0;
     const w = s.w * scale, hh = s.h * scale;
-    const spec = { idx: V.page, x: (W - w) / 2, y: hh <= H ? (H - hh) / 2 : 0, w, h: hh, scale, tall: hh > H + 1 };
+    const spec = { idx: V.page, x: (W - w) / 2, y: hh <= H - peekH ? (H - peekH - hh) / 2 : 0, w, h: hh, scale, tall: hh > H + 1 };
     if (spec.tall) { V.scrollY = clamp(V.scrollY, 0, hh - H); spec.y = -V.scrollY; } else V.scrollY = 0;
     if (mode === 'half' && V.half === 1 && V.page + 1 <= V.range[1]) {
       const s2 = await sizeOf(V.page + 1);
@@ -169,9 +172,11 @@ export async function show(first = false, dir = 0) {
   if (token !== V.token) return;
   // Build new slots, render, then swap (no flicker)
   const slots = await Promise.all(specs.map(sp => buildSlot(sp)));
+  const peek = peekH ? await buildPeek(V.page + 1, specs[0], H - peekH + rt, peekH).catch(() => null) : null;
   if (token !== V.token) return;
   const old = Array.from(V.layer.children);
   V.layer.replaceChildren(...slots);
+  if (peek) V.layer.append(peek);
   if (mode === 'half' && V.half === 1) V.layer.append(h('div', { class: 'half-divider', style: { top: (specs[0].y + specs[0].h / 2) + 'px', left: specs[0].x + 'px', width: specs[0].w + 'px' } }));
   const anim = state.settings.turnAnimation;
   if (dir && anim !== 'none' && !first) {
@@ -186,6 +191,27 @@ export async function show(first = false, dir = 0) {
   prefetch();
   window.fsCurrentPage = V.page;
   window.dispatchEvent(new CustomEvent('fs:pagechange', { detail: { page: V.page } }));
+}
+
+// The first line of the next page, shown in a strip under the current one. It isn't a page slot, so taps,
+// markings, spots and links ignore it. Blank margin at the top of the next page is skipped.
+async function buildPeek(idx, cur, top, ph) {
+  const e = V.score.pages[idx]; const s = await sizeOf(idx);
+  const w = cur.w, scale = w / s.w, hh = s.h * scale;
+  const src = await renderEntry(V.score, e, scale);
+  const probe = h('canvas', { width: 120, height: Math.max(1, Math.round(120 * src.height / src.width)) }), pc = probe.getContext('2d', { willReadFrequently: true });
+  pc.drawImage(src, 0, 0, probe.width, probe.height);
+  const d = pc.getImageData(0, 0, probe.width, probe.height).data; let first = 0;
+  for (let y = 0; y < probe.height; y++) { let dark = 0; for (let x = 0; x < probe.width; x++) if (d[(y * probe.width + x) * 4] < 160) dark++; if (dark >= 2) { first = y; break; } }
+  const off = clamp(first / probe.height * hh - 6, 0, Math.max(0, hh - ph));
+  const k = src.height / hh;
+  const pg = h('canvas', { class: 'pg', width: src.width, height: Math.round(ph * k) });
+  pg.getContext('2d').drawImage(src, 0, off * k, src.width, ph * k, 0, 0, src.width, Math.round(ph * k));
+  const full = document.createElement('canvas'); await drawAnnotationsOn(full, e, w, hh);
+  const an = h('canvas', { class: 'ann', width: full.width, height: Math.round(ph * full.height / hh) });
+  an.getContext('2d').drawImage(full, 0, off * full.height / hh, full.width, ph * full.height / hh, 0, 0, an.width, an.height);
+  return h('div', { class: 'peek', 'data-next': idx, title: 'Next page', style: { left: cur.x + 'px', top: top + 'px', width: w + 'px', height: ph + 'px' } }, pg, an,
+    h('span', { class: 'peek-tag' }, 'p.' + (idx + 1 + (V.score.pageOffset || 0)) + ' ›'));
 }
 
 async function buildSlot(sp) {
@@ -915,6 +941,7 @@ export function displayOptions() {
       h('div', { class: 'gi' }, h('div', { class: 'grow' }, 'Page fit'), seg('displayMode', [['fit', 'Whole page'], ['width', 'Fit width'], ['zoom', 'Zoomed']])),
       h('div', { class: 'gi' }, h('div', { class: 'grow' }, 'Two pages side by side'), seg('twoUp', [['auto', 'In landscape'], ['always', 'Always'], ['never', 'Never']])),
       tog('halfPage', 'Half-page turns', 'Portrait: turn the top half first so you can see ahead'),
+      tog('nextPreview', 'Next-page preview', 'One page at a time: the first line of the next page sits under the current one'),
       tog('scrollMode', 'Continuous vertical scroll', 'Fly through long scores with a flick; tap bottom/right to scroll a screen')),
     h('div', { class: 'group-title' }, 'Page appearance'),
     h('div', { class: 'group' }, h('div', { class: 'gi' }, seg('pageTheme', [['normal', 'Normal'], ['sepia', 'Sepia'], ['night', 'Night'], ['contrast', 'High contrast'], ['dim', 'Dim']]))),

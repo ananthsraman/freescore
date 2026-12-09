@@ -232,6 +232,14 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 .metro-border { position: absolute; inset: 0; pointer-events: none; border: 0 solid var(--accent); z-index: 6; transition: border-width .05s; }
 .metro-border.on { border-width: 10px; }
 .metro-border.accent { border-color: #ffb020; }
+.peek { position: absolute; overflow: hidden; background: #fff; border-top: 1px dashed rgba(120,120,120,.55); pointer-events: none; box-shadow: 0 -2px 8px rgba(0,0,0,.12); }
+.peek canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.peek-tag { position: absolute; right: 6px; top: 4px; font-size: 11px; color: #666; background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 8px; }
+.page-theme-sepia .peek canvas.pg { filter: sepia(.45) brightness(.98); }
+.page-theme-night .peek canvas.pg, .page-theme-night .peek canvas.ann { filter: invert(.92) hue-rotate(180deg); }
+.page-theme-night .peek { background: #111; }
+.page-theme-contrast .peek canvas.pg { filter: contrast(1.6) brightness(1.05); }
+.page-theme-dim .peek canvas.pg { filter: brightness(.82); }
 .page-theme-sepia .pageslot canvas.pg { filter: sepia(.45) brightness(.98); }
 .page-theme-night .pageslot canvas.pg, .page-theme-night .pageslot canvas.ann { filter: invert(.92) hue-rotate(180deg); }
 .page-theme-night .pageslot { background: #111; }

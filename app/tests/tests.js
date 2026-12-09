@@ -198,6 +198,19 @@ test('Performance mode: off by default, then Stage Lock, quiet, and a next-piece
   Vw.goPage(Vw.V.range[1]); await sleep(400); eq(document.querySelector('.next-hint')?.textContent, 'Last piece');
   await Vw.closeViewer(); await D.setSetting('twoUp', 'auto');
 });
+test('Next-page preview: off by default; when on, the next page\'s first line shows under the current page', async () => {
+  eq(D.DEFAULT_SETTINGS.nextPreview, false, 'off by default');
+  await D.setSetting('twoUp', 'never'); await D.setSetting('halfPage', false);
+  await Vw.openScore(S1.id, { page: 0 }); await sleep(500); assert(!document.querySelector('.peek'), 'nothing unless switched on');
+  await D.setSetting('nextPreview', true); await Vw.show(); await sleep(500);
+  const pk = document.querySelector('.peek'); assert(pk, 'preview shown'); eq(pk.dataset.next, '1');
+  const slot = document.querySelector('.pageslot').getBoundingClientRect(), r = pk.getBoundingClientRect();
+  assert(slot.bottom <= r.top + 1, 'current page sits above the preview, not under it'); assert(r.bottom <= innerHeight + 1, 'preview fits on screen');
+  const c = pk.querySelector('canvas.pg'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let ink = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128) ink++;
+  assert(ink > 0, 'preview shows printed content, not blank margin');
+  await Vw.goPage(Vw.V.range[1]); await sleep(600); eq(Vw.V.page, Vw.V.range[1], 'on the last page'); eq(document.querySelectorAll('.peek').length, 0, 'no preview on the last page');
+  await Vw.closeViewer(); await D.setSetting('nextPreview', false); await D.setSetting('twoUp', 'auto');
+});
 test('Bookmark with its own tempo sets the metronome', async () => {
   const b = { id: D.uid('b_'), scoreId: S1.id, title: 'Slow section', start: 3, end: 4, bpm: 66, createdAt: Date.now() }; await D.saveBookmark(b);
   S1.bpm = 112; await D.saveScore(S1);

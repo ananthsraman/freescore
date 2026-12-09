@@ -31,6 +31,7 @@ export async function renderSettings(content, top) {
       choice('twoUp', 'Two pages side by side', [['auto', 'In landscape'], ['always', 'Always'], ['never', 'Never']]),
       toggle('halfPage', 'Half-page turns', 'Turn the top half first so you can always read ahead — great for long systems'),
       toggle('scrollMode', 'Continuous vertical scrolling', 'Pages flow like a web page instead of turning'),
+      toggle('nextPreview', 'Next-page preview', 'When showing one page at a time, the first line of the next page sits in a strip under the current one, so you can read ahead before turning'),
       choice('pedalDebounce', 'Double-turn guard (pedals & keys)', [[0, 'Off'], [250, 'Short (¼ s)'], [350, 'Normal (⅓ s)'], [600, 'Long (½ s+)']], 'Stops a bouncy or held pedal from skipping two pages', true),
       toggle('keepAwake', 'Keep screen awake while reading'),
       toggle('performanceMode', 'Performance mode for setlists', 'Off by default. When on, playing a setlist turns on Stage Lock, keeps the screen awake, hides messages and practice overlays, and shows the next piece on the last page. You can also use Perform on any setlist.'),
