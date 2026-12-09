@@ -127,6 +127,8 @@ export function btn(label, onclick, opts = {}) {
 
 // ---------- Toast ----------
 export function toast(msg, ms = 2400, action) {
+  // Performance mode (locked reader): no pop-ups of any kind over the music. They come back once unlocked.
+  if (document.querySelector('#viewer.perform.chrome-hidden')) return;
   let host = $('#toasts');
   if (!host) { host = h('div', { id: 'toasts' }); document.body.append(host); }
   const t = h('div', { class: 'toast' }, msg);

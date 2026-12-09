@@ -17,9 +17,11 @@ export async function openScore(id, ctx = {}) {
   if (!score) return toast('Score not found');
   if (V.open) await closeViewer(true);
   ensurePages(score);
+  // Performance mode: only for setlists/lists, only when the user asked for it
+  const perform = !!((ctx.setlist || (ctx.list && ctx.list.length > 1)) && (ctx.perform || state.settings.performanceMode));
   Object.assign(V, {
     open: true, score, ctx, page: 0, half: 0, zoom: 1, panX: 0, panY: 0, scrollY: 0,
-    sizes: new Map(), anns: new Map(), chrome: !state.settings.stageLock, stageUnlocked: false, annotating: false, token: 0, linkReturn: null,
+    sizes: new Map(), anns: new Map(), chrome: !state.settings.stageLock && !perform, perform, stageUnlocked: false, annotating: false, token: 0, linkReturn: null,
     sessionStart: Date.now(), activeMs: 0, lastActive: Date.now(), beatCount: 0, autoscroll: 0,
   });
   // Range (bookmark)
@@ -77,7 +79,7 @@ function onVis() { if (document.hidden) { V.activeMs += Date.now() - V.lastActiv
 let wl = null;
 async function wakeLock(on) {
   try {
-    if (on && state.settings.keepAwake && 'wakeLock' in navigator) { wl = await navigator.wakeLock.request('screen'); }
+    if (on && (state.settings.keepAwake || V.perform) && 'wakeLock' in navigator) { wl = await navigator.wakeLock.request('screen'); }
     else if (!on && wl) { await wl.release(); wl = null; }
   } catch { }
 }
@@ -131,7 +133,8 @@ export async function show(first = false, dir = 0) {
   const mode = layoutMode();
   V.mode = mode;
   V.stage.classList.toggle('scrollmode', mode === 'scroll');
-  V.el.className = 'page-theme-' + (state.settings.pageTheme || 'normal') + (V.chrome ? '' : ' chrome-hidden');
+  V.el.className = 'page-theme-' + (state.settings.pageTheme || 'normal') + (V.chrome ? '' : ' chrome-hidden') + (V.perform ? ' perform' : '');
+  updateNextHint();
   if (mode === 'scroll') return showScroll(first);
   V.stage.onscroll = null;
   // Space kept clear for the annotation toolbar, so it never covers the music
@@ -403,20 +406,20 @@ export async function prev() {
 function maybeAdvanceAtEnd() {
   const st = V.stage;
   if (st.scrollTop + st.clientHeight >= st.scrollHeight - 4) {
-    if (V._endTap) { V._endTap = false; nextItem(); } else { V._endTap = true; if (V.playlist) toast('End of score — turn again for next'); }
+    if (V._endTap) { V._endTap = false; nextItem(); } else { V._endTap = true; if (V.playlist) say('End of score — turn again for next'); }
   } else V._endTap = false;
 }
 async function nextItem() {
   const pl = V.playlist;
   if (!pl) { flashEdge(1); return; }
   let i = pl.index + 1;
-  while (i < pl.items.length && pl.items[i].kind === 'placeholder') { toast('Next: ' + pl.items[i].title, 3000); i++; }
-  if (i >= pl.items.length) { toast('End of ' + pl.title); flashEdge(1); return; }
+  while (i < pl.items.length && pl.items[i].kind === 'placeholder') { say('Next: ' + pl.items[i].title, 3000); i++; }
+  if (i >= pl.items.length) { say('End of ' + pl.title); flashEdge(1); return; }
   const it = pl.items[i];
   const keep = { ...V.ctx, index: i, page: undefined, bookmark: it.bookmarkId, fromStart: true };
   if (pl.setlistId) keep.setlist = pl.setlistId; else keep.list = pl.items.map(x => x.scoreId);
   await openScore(it.scoreId, keep);
-  toast(`${i + 1}/${pl.items.length} · ${it.title}`, 1500);
+  say(`${i + 1}/${pl.items.length} · ${it.title}`, 1500);
 }
 async function prevItem() {
   const pl = V.playlist;
@@ -522,7 +525,24 @@ function zoneOf(x, y) {
   if (x > W * 0.67) return 'next';
   return 'center';
 }
-function stageLocked() { return !!state.settings.stageLock && !V.stageUnlocked; }
+function stageLocked() { return !!(state.settings.stageLock || V.perform) && !V.stageUnlocked; }
+// In performance mode messages stay quiet; the next-piece hint on the last page replaces them.
+function say(...a) { if (!V.perform) toast(...a); }
+// Performance mode: on the last page of a piece, a small corner hint names what comes next (placeholders included).
+export function nextHintText() {
+  const pl = V.playlist; if (!pl) return '';
+  const lastShown = V.mode === 'two' ? V.page + 1 >= V.range[1] : V.page >= V.range[1];
+  if (!lastShown) return '';
+  const rest = pl.items.slice(pl.index + 1); if (!rest.length) return 'Last piece';
+  const k = rest.findIndex(x => x.kind !== 'placeholder');
+  const names = (k < 0 ? rest : rest.slice(0, k + 1)).map(x => x.title);
+  return 'Next: ' + names.join(' → ');
+}
+function updateNextHint() {
+  $('.next-hint', V.el)?.remove();
+  if (!V.perform || V.mode === 'scroll') return;
+  const t = nextHintText(); if (t) V.el.append(h('div', { class: 'next-hint', role: 'status' }, t));
+}
 function stageHint() {
   let el = $('.stage-hint', V.el);
   if (!el) { el = h('div', { class: 'stage-hint' }, icon('lock', 16), 'Stage lock — press and hold to unlock'); V.el.append(el); }
@@ -903,6 +923,8 @@ export function displayOptions() {
       h('div', { class: 'gi' }, h('div', { class: 'grow' }, 'Tap zones'), seg('tapZones', [['sides', 'Left / right'], ['thirds', 'Left / right+bottom']])),
       h('div', { class: 'gi' }, h('div', { class: 'grow' }, 'Animation'), seg('turnAnimation', [['none', 'None'], ['slide', 'Slide'], ['fade', 'Fade']])),
       tog('keepAwake', 'Keep screen awake'),
+      V.playlist ? h('label', { class: 'gi' }, h('div', { class: 'grow' }, 'Performance mode', h('div', { class: 'small muted' }, 'For this setlist: Stage Lock, screen kept awake, no messages or practice overlays, and the next piece shown on the last page.')),
+        h('input', { type: 'checkbox', class: 'switch', checked: !!V.perform, onchange: async e => { V.perform = e.target.checked; V.ctx.perform = V.perform; V.stageUnlocked = false; await setSetting('performanceMode', V.perform); if (V.perform) { wakeLock(true); import('./util.js').then(u => u.closeTopSheet()); setChrome(false); } show(); } })) : null,
       h('label', { class: 'gi' }, h('div', { class: 'grow' }, 'Stage lock', h('div', { class: 'small muted' }, 'For performances: taps, swipes and pedals still turn pages, but menus, markings, zoom and accidental closing are locked. Press and hold the page to unlock.')),
         h('input', { type: 'checkbox', class: 'switch', checked: !!s.stageLock, onchange: async e => { await setSetting('stageLock', e.target.checked); V.stageUnlocked = false; if (e.target.checked) { import('./util.js').then(u => u.closeTopSheet()); setChrome(false); toast('Stage lock on — press and hold to unlock', 2500); } } }))),
     h('p', { class: 'small muted' }, 'Bluetooth page turners (AirTurn, PageFlip, Donner…) work out of the box in keyboard mode (arrow or page keys). Remap keys in Settings › Page Turning.'));

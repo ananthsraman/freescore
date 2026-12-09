@@ -573,13 +573,13 @@ function setlistMenu(anchor, sl) {
     { label: 'Delete Setlist', icon: 'trash', danger: true, fn: async () => { if (await confirmDlg(`Delete setlist “${sl.title}”? Scores are not deleted.`, { ok: 'Delete', danger: true })) { state.setlists.delete(sl.id); await db.del('setlists', sl.id); notify('setlists'); if (app.route.id === sl.id) go({ name: 'setlists' }, { replace: true }); } } },
   ], { title: sl.title });
 }
-export function playSetlist(sl, startIndex = 0) {
+export function playSetlist(sl, startIndex = 0, opts = {}) {
   const entries = M.expandSetlist(sl).filter(e => e.kind !== 'placeholder' || true);
   const playable = entries.map((e, i) => ({ ...e, i }));
   const first = playable.slice(startIndex).find(e => e.kind !== 'placeholder');
   if (!first) return toast('Nothing to play');
   sl.playedAt = Date.now(); saveSetlist(sl);
-  import('./viewer.js').then(v => v.openScore(first.score.id, { setlist: sl.id, index: playable.indexOf(first), bookmark: first.bookmark?.id }));
+  import('./viewer.js').then(v => v.openScore(first.score.id, { setlist: sl.id, index: playable.indexOf(first), bookmark: first.bookmark?.id, perform: !!opts.perform }));
 }
 
 function renderSetlist(content, top, r) {
@@ -588,6 +588,7 @@ function renderSetlist(content, top, r) {
   topbar(top, {
     title: sl.title, actions: [
       btn('Play', () => playSetlist(sl), { icon: 'play', class: 'sm primary' }),
+      btn('Perform', () => playSetlist(sl, 0, { perform: true }), { icon: 'lock', class: 'sm', title: 'Play in performance mode: Stage Lock, screen awake, no messages, next piece shown on the last page' }),
       !sl.smart ? btn('Add', e => menu(e.currentTarget, [
         { label: 'Scores…', icon: 'music', fn: () => pickScores(ids => M.addToSetlist(sl, ids.map(id => ({ type: 'score', id })))) },
         { label: 'Bookmarks…', icon: 'bookmark', fn: () => pickBookmarks(ids => M.addToSetlist(sl, ids.map(id => ({ type: 'bookmark', id })))) },

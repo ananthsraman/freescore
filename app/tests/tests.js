@@ -178,6 +178,26 @@ test('Stage lock blocks menus/markings but still turns pages', async () => {
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await sleep(300); eq(Vw.V.page, 1, 'page turned');
   Vw.closeViewer(); await D.setSetting('stageLock', false); await D.setSetting('twoUp', 'auto');
 });
+test('Performance mode: off by default, then Stage Lock, quiet, and a next-piece hint on the last page', async () => {
+  eq(D.DEFAULT_SETTINGS.performanceMode, false, 'off by default');
+  const L = await import('../js/library.js'); await D.setSetting('twoUp', 'never');
+  const S2 = (await I.addPdf(await makePdf(2, 'Second'), { name: 'Second piece.pdf', path: 'Tests/Perform', dedupe: false })).score;
+  const sl = { id: D.uid('l_'), title: 'Gig', createdAt: Date.now(), sort: 'manual', smart: null, items: [{ type: 'score', id: S1.id }, { type: 'placeholder', title: 'Intermission' }, { type: 'score', id: S2.id }] };
+  await D.saveSetlist(sl);
+  L.playSetlist(sl); await sleep(700); eq(Vw.V.perform, false, 'plain Play is not performance mode'); assert(!document.querySelector('#viewer.perform'));
+  await Vw.closeViewer();
+  L.playSetlist(sl, 0, { perform: true }); await sleep(700);
+  eq(Vw.V.perform, true); assert(document.querySelector('#viewer.perform'), 'viewer marked'); eq(state.settings.stageLock, false, 'user setting untouched');
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })); await sleep(200); assert(!Vw.V.annotating, 'locked like Stage Lock');
+  assert(!document.querySelector('.next-hint'), 'no hint before the last page');
+  const U = await import('../js/util.js'); const nT = document.querySelectorAll('.toast').length; U.toast('Hub: 1 new score'); eq(document.querySelectorAll('.toast').length, nT, 'background messages stay hidden');
+  Vw.goPage(Vw.V.range[1]); await sleep(400);
+  const hint = document.querySelector('.next-hint'); assert(hint, 'hint on the last page'); eq(hint.textContent, 'Next: Intermission → ' + S2.title);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await sleep(900);
+  eq(Vw.V.score.id, S2.id, 'turned on to the next piece'); eq(Vw.V.perform, true, 'stays on for the whole setlist');
+  Vw.goPage(Vw.V.range[1]); await sleep(400); eq(document.querySelector('.next-hint')?.textContent, 'Last piece');
+  await Vw.closeViewer(); await D.setSetting('twoUp', 'auto');
+});
 test('Bookmark with its own tempo sets the metronome', async () => {
   const b = { id: D.uid('b_'), scoreId: S1.id, title: 'Slow section', start: 3, end: 4, bpm: 66, createdAt: Date.now() }; await D.saveBookmark(b);
   S1.bpm = 112; await D.saveScore(S1);
