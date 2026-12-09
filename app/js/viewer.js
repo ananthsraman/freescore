@@ -334,24 +334,36 @@ function drawOverlays() {
     }
   }
 }
-function followLink(L) {
+// Rehearsal marks: letters the user tapped on the page (score.marks). Matching ignores case and a leading "letter"/"go to".
+export function findMark(sc, q) {
+  const k = String(q || '').trim().replace(/^(go\s*to\s*)?(letter|mark|rehearsal(\s*mark)?|reh\.?)\s*/i, '').trim().toLowerCase();
+  return k ? (sc.marks || []).find(m => m.label.toLowerCase() === k && sc.pages.some(p => p.uid === m.uid)) || null : null;
+}
+export function jumpToMark(m) {
+  const sc = V.score; const idx = sc.pages.findIndex(p => p.uid === m.uid); if (idx < 0) return false;
+  // a bookmark or practice loop shouldn't block a jump the user asked for
+  if (idx < V.range[0] || idx > V.range[1]) { V.range = [0, sc.pages.length - 1]; V.bookmark = null; V.bottomBar._built = false; }
+  followLink({ to: { uid: m.uid, x: m.x, y: m.y } }, 'Letter ' + m.label);
+  return true;
+}
+function followLink(L, what) {
   const sc = V.score;
   const toIdx = sc.pages.findIndex(p => p.uid === L.to.uid);
   if (toIdx < 0) return;
   V.linkReturn = { page: V.page, half: V.half };
-  goPage(toIdx, 0).then(() => {
+  return goPage(toIdx, 0).then(() => {
     const slot = slotFor(toIdx); if (!slot) return;
     const c = cropFor(sc, slot._entry);
     // scroll target into view in tall mode
     if (slot._spec.tall) { V.scrollY = clamp(((L.to.y - c.y) / c.h) * slot._spec.h - innerHeight * 0.3, 0, slot._spec.h - innerHeight); show(); }
     setTimeout(() => { const s2 = slotFor(toIdx); s2 && s2.append(h('div', { class: 'link-target', style: { left: ((L.to.x - c.x) / c.w * 100) + '%', top: ((L.to.y - c.y) / c.h * 100) + '%' } })); }, 60);
-    showReturnBanner();
+    showReturnBanner(what);
   });
 }
-function showReturnBanner() {
+function showReturnBanner(what = 'Jumped by link') {
   $('.vbanner', V.el)?.remove();
   if (!V.linkReturn) return;
-  const b = h('div', { class: 'vbanner' }, icon('link', 16), h('span', { class: 'small' }, 'Jumped by link'),
+  const b = h('div', { class: 'vbanner' }, icon('link', 16), h('span', { class: 'small' }, what),
     btn('Go back', () => { const r = V.linkReturn; V.linkReturn = null; b.remove(); goPage(r.page, 0); }, { class: 'sm' }),
     btn('×', () => { V.linkReturn = null; b.remove(); }, { class: 'sm ghost' }));
   V.el.append(b);
@@ -777,8 +789,10 @@ async function switchToRelated(r) {
 }
 
 function goToPageDlg() {
-  promptDlg('Go to page', { placeholder: `1 – ${V.score.pages.length + (V.score.pageOffset || 0)} (printed numbers), or a bookmark name`, ok: 'Go' }).then(v => {
+  const marks = (V.score.marks || []).map(m => m.label);
+  promptDlg('Go to', { placeholder: `Page 1 – ${V.score.pages.length + (V.score.pageOffset || 0)}${marks.length ? ', a letter (e.g. ' + marks[Math.min(1, marks.length - 1)] + ')' : ''}, or a bookmark name`, ok: 'Go', suggestions: marks, pick: true }).then(v => {
     if (!v) return;
+    const m = findMark(V.score, v); if (m) return jumpToMark(m);
     const n = parseInt(v, 10);
     if (!isNaN(n)) return goPage(n - 1 - (V.score.pageOffset || 0));
     const b = [...state.bookmarks.values()].find(b => b.scoreId === V.score.id && b.title.toLowerCase().includes(v.toLowerCase()));
@@ -909,6 +923,7 @@ function toolsMenu(anchor) {
     { label: 'Score Info', icon: 'info', fn: () => import('./library.js').then(l => l.editScore(sc)) },
     { label: 'Annotate', icon: 'pen', hint: 'A', fn: () => toggleAnnotate() },
     { label: 'Links (repeats & jumps)', icon: 'link', fn: () => import('./links.js').then(m => m.linksEditor()) },
+    { label: 'Rehearsal Marks', icon: 'text', hint: (sc.marks || []).length ? (sc.marks || []).map(m => m.label).slice(0, 6).join(' ') : 'tap the letters', fn: () => import('./links.js').then(m => m.marksEditor()) },
     { label: 'Buttons (tap actions)', icon: 'circle', fn: () => import('./links.js').then(m => m.buttonsEditor()) },
     { label: 'Rearrange Pages', icon: 'pages', fn: async () => { const m = await import('./pages.js'); m.pageManager(sc, () => { V.sizes.clear(); V.bottomBar._built = false; V.range = [0, sc.pages.length - 1]; show(); }); } },
     { label: 'Crop & Margins', icon: 'crop', fn: async () => { const m = await import('./pages.js'); m.cropEditor(sc, V.page, () => { V.sizes.clear(); thumbCache.clear(); V.bottomBar._built = false; show(); }); } },

@@ -174,14 +174,14 @@ export function confirmDlg(message, { ok = 'OK', danger = false, title = 'Confir
   });
 }
 
-export function promptDlg(title, { value = '', placeholder = '', ok = 'Save', multiline = false, suggestions = [] } = {}) {
+export function promptDlg(title, { value = '', placeholder = '', ok = 'Save', multiline = false, suggestions = [], pick = false } = {}) {
   return new Promise(resolve => {
     let done = false;
     const input = multiline ? h('textarea', { rows: 6, placeholder }) : h('input', { type: 'text', placeholder, autocapitalize: 'words' });
     input.value = value;
     const submit = () => { done = true; s.close(); resolve(input.value.trim()); };
     input.addEventListener('keydown', e => { if (e.key === 'Enter' && !multiline) submit(); });
-    const sug = suggestions.length ? h('div', { class: 'chips' }, suggestions.map(v => h('button', { class: 'chip', onclick: () => { input.value = v; input.focus(); } }, v))) : null;
+    const sug = suggestions.length ? h('div', { class: 'chips' }, suggestions.map(v => h('button', { class: 'chip', onclick: () => { input.value = v; if (pick) submit(); else input.focus(); } }, v))) : null;
     const s = sheet(title, h('div', { class: 'dlg' }, input, sug,
       h('div', { class: 'row end gap' }, btn('Cancel', () => { done = true; s.close(); resolve(null); }), btn(ok, submit, { class: 'primary' }))),
       { size: 'small', right: h('span'), onClose: () => { if (!done) resolve(null); } });

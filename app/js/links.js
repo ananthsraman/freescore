@@ -59,8 +59,32 @@ export function linksEditor() {
     h('div', { class: 'row gap' }, btn('Add Link', async () => {
       if (!from || !to) return toast('Pick both points first');
       sc.links.push({ id: uid('k'), from, to }); from = to = null; await saveScore(sc); upd(); drawList(); left.refresh(); right.refresh();
-    }, { class: 'primary' }), btn('Clear picks', () => { from = to = null; upd(); left.refresh(); right.refresh(); })),
+    }, { class: 'primary' }), btn('Clear picks', () => { from = to = null; upd(); left.refresh(); right.refresh(); }),
+    (sc.marks || []).length ? btn('Land on a letter…', e => menu(e.currentTarget, sc.marks.map(m => ({ label: 'Letter ' + m.label, fn: () => { to = { uid: m.uid, x: m.x, y: m.y }; upd(); left.refresh(); right.refresh(); } })))) : null),
     list), { size: 'large', onClose: () => refreshViewer() });
+}
+
+// Rehearsal marks: tap each printed letter once; they're named A, B, C… in order (rename any). "Go to" then jumps to them.
+export function nextMarkLabel(marks) {
+  const used = new Set(marks.map(m => m.label.toUpperCase()));
+  for (let i = 0; i < 26 * 27; i++) { const l = i < 26 ? String.fromCharCode(65 + i) : String.fromCharCode(64 + Math.floor(i / 26)) + String.fromCharCode(65 + i % 26); if (!used.has(l)) return l; }
+  return String(marks.length + 1);
+}
+export function marksEditor() {
+  const sc = V.score; sc.marks = sc.marks || [];
+  const markers = () => sc.marks.map(m => ({ ...m, cls: 'link-dot', text: m.label }));
+  const pane = pagePane(sc, V.page, 'Tap the letters', async p => { sc.marks.push({ id: uid('rm'), label: nextMarkLabel(sc.marks), ...p }); sortMarks(); await saveScore(sc); drawList(); }, markers);
+  const order = m => sc.pages.findIndex(p => p.uid === m.uid) * 10 + m.y;
+  const sortMarks = () => sc.marks.sort((a, b) => order(a) - order(b));
+  const list = h('div', { class: 'list' });
+  const drawList = () => { list.replaceChildren(...(sc.marks.length ? sc.marks.map((m, i) => h('div', { class: 'lrow' },
+    h('b', { style: { minWidth: '2.5em' } }, m.label), h('div', { class: 'grow small muted' }, 'page ' + (sc.pages.findIndex(p => p.uid === m.uid) + 1 + (sc.pageOffset || 0))),
+    btn('Rename', async () => { const t = await promptDlg('Rehearsal mark', { value: m.label, suggestions: [nextMarkLabel(sc.marks)] }); if (t && t.trim()) { m.label = t.trim().slice(0, 6); await saveScore(sc); drawList(); } }, { class: 'sm' }),
+    btn('Delete', async () => { sc.marks.splice(i, 1); await saveScore(sc); drawList(); }, { class: 'sm danger' }))) : [h('div', { class: 'lrow muted' }, 'No rehearsal marks yet')])); pane.refresh(); };
+  drawList();
+  sheet('Rehearsal Marks', h('div', { class: 'col gap' },
+    h('div', { class: 'small muted' }, 'Tap each rehearsal letter printed on the page (use ◀ ▶ to move between pages). They are named A, B, C… in order, and you can rename any of them, e.g. to 12 or Coda. Then use Go to (G) and type a letter.'),
+    pane.el, list), { size: 'large', onClose: () => refreshViewer() });
 }
 
 const ACTIONS = [

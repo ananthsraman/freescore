@@ -211,6 +211,27 @@ test('Next-page preview: off by default; when on, the next page\'s first line sh
   await Vw.goPage(Vw.V.range[1]); await sleep(600); eq(Vw.V.page, Vw.V.range[1], 'on the last page'); eq(document.querySelectorAll('.peek').length, 0, 'no preview on the last page');
   await Vw.closeViewer(); await D.setSetting('nextPreview', false); await D.setSetting('twoUp', 'auto');
 });
+test('Rehearsal marks: tap letters, then "Go to letter C" (out of a bookmark too) with a way back', async () => {
+  const Lk = await import('../js/links.js'); const sc = state.scores.get(S1.id);
+  eq(Lk.nextMarkLabel([]), 'A'); eq(Lk.nextMarkLabel([{ label: 'A' }, { label: 'b' }]), 'C');
+  await D.setSetting('twoUp', 'never'); await D.setSetting('halfPage', false);
+  await Vw.openScore(S1.id, { page: 0 }); await sleep(400);
+  assert(!document.querySelector('.link-dot'), 'nothing shown before marks are set up');
+  eq(Vw.findMark(sc, 'C'), null);
+  sc.marks = [{ id: 'rm1', label: 'A', uid: sc.pages[0].uid, x: 0.1, y: 0.2 }, { id: 'rm2', label: 'B', uid: sc.pages[1].uid, x: 0.1, y: 0.5 }, { id: 'rm3', label: 'C', uid: sc.pages[3].uid, x: 0.4, y: 0.3 }];
+  await D.saveScore(sc); await Vw.closeViewer();
+  for (const q of ['C', 'c', 'letter C', 'Go to letter c', 'rehearsal mark C']) eq(Vw.findMark(sc, q)?.id, 'rm3', q);
+  eq(Vw.findMark(sc, 'D'), null);
+  const b = { id: D.uid('b_'), scoreId: S1.id, title: 'First half', start: 1, end: 2, createdAt: Date.now() }; await D.saveBookmark(b);
+  await Vw.openScore(S1.id, { bookmark: b.id }); await sleep(400); eq(Vw.V.range, [0, 1]);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', bubbles: true })); await sleep(200);
+  const chips = [...document.querySelectorAll('.sheet .chip')].map(c => c.textContent); eq(chips, ['A', 'B', 'C'], 'letters offered in Go to');
+  const inp = document.querySelector('.sheet .dlg input'); inp.value = 'letter C'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(700);
+  eq(Vw.V.page, 3, 'jumped to the page with letter C, outside the bookmark'); eq(Vw.V.range, [0, 3], 'bookmark opened up to the whole book');
+  const ban = document.querySelector('.vbanner'); assert(ban && ban.textContent.includes('Letter C'), 'return banner names the letter');
+  [...ban.querySelectorAll('button')].find(x => x.textContent.includes('Go back')).click(); await sleep(500); eq(Vw.V.page, 0, 'Go back returns');
+  await Vw.closeViewer(); await D.setSetting('twoUp', 'auto');
+});
 test('Bookmark with its own tempo sets the metronome', async () => {
   const b = { id: D.uid('b_'), scoreId: S1.id, title: 'Slow section', start: 3, end: 4, bpm: 66, createdAt: Date.now() }; await D.saveBookmark(b);
   S1.bpm = 112; await D.saveScore(S1);
