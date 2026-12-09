@@ -42,6 +42,38 @@ function existingByHash(hash) {
   return null;
 }
 
+// ---------- Duplicate check on import ----------
+// An identical file already in the library: let the user choose. Silent when there's no match.
+export async function findDuplicate(bytes) {
+  const buf = bytes instanceof ArrayBuffer ? bytes : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  return existingByHash(await hashBuf(buf));
+}
+// Merge = no second copy: the existing score also shows in the folder you imported into.
+export async function mergeDuplicate(ex, path) {
+  path = cleanPath(path);
+  if (path && path !== cleanPath(ex.path) && !(ex.aliases || []).map(cleanPath).includes(path)) {
+    ex.aliases = [...(ex.aliases || []), path]; await createFolder(path); await saveScore(ex);
+  }
+  return ex;
+}
+// Resolves to { action: 'keep' | 'merge' | 'skip', all: boolean }
+export function askDuplicate(name, ex, path, more) {
+  return new Promise(resolve => {
+    let done = false;
+    const all = h('input', { type: 'checkbox' });
+    const where = ex.path || 'Files';
+    const pick = action => { done = true; s.close(); resolve({ action, all: all.checked }); };
+    const s = sheet('Already in your library', h('div', { class: 'dlg' },
+      h('p', {}, '“', name, '” is the same file as “', ex.title, '” in ', h('b', {}, where), '.'),
+      h('div', { class: 'col gap' },
+        btn('Keep both', () => pick('keep'), { class: 'sm' }), h('div', { class: 'tiny muted' }, 'Adds a second, separate copy.'),
+        btn('Merge', () => pick('merge'), { class: 'sm' }), h('div', { class: 'tiny muted' }, cleanPath(path) && cleanPath(path) !== cleanPath(ex.path) ? `One score that shows in both ${where} and ${cleanPath(path)}.` : 'Keeps the one you have; nothing new is added.'),
+        btn('Skip', () => pick('skip'), { class: 'sm' }), h('div', { class: 'tiny muted' }, 'Leaves this file out.')),
+      more ? h('label', { class: 'row gap small', style: { marginTop: '10px' } }, all, 'Do the same for other duplicates in this import') : null),
+      { size: 'small', onClose: () => { if (!done) resolve({ action: 'skip', all: false }); } });
+  });
+}
+
 // ---------- Core: add one PDF ----------
 export async function addPdf(bytes, { name = 'Untitled.pdf', path = '', meta = {}, dedupe = true, source = '' } = {}) {
   const buf = bytes instanceof ArrayBuffer ? bytes : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
@@ -174,7 +206,8 @@ export function unzip(bytes) {
 export async function importItems(items, destFolder = '', opts = {}) {
   destFolder = cleanPath(destFolder);
   const ui = opts.silent ? null : progressUI('Importing');
-  const res = { added: 0, dup: 0, failed: 0, scores: [] };
+  const res = { added: 0, dup: 0, merged: 0, failed: 0, scores: [] };
+  let sticky = null; // a duplicate choice the user applied to the rest of this import
   // Expand zips first to compute totals
   const work = [];
   for (const it of items) {
@@ -212,7 +245,15 @@ export async function importItems(items, destFolder = '', opts = {}) {
     ui && ui.set(i, total, `${i} / ${total} · ${name}`);
     try {
       if (e === 'pdf') {
-        const r = await addPdf(await w.file.arrayBuffer(), { name, path, dedupe: opts.dedupe !== false });
+        const buf = await w.file.arrayBuffer();
+        const ex = opts.dedupe !== false && (!opts.silent || opts.askDuplicate) ? await findDuplicate(buf) : null;
+        if (ex) {
+          const c = sticky || await (opts.askDuplicate || askDuplicate)(name, ex, path, i < total);
+          if (c.all) sticky = c;
+          if (c.action === 'skip') { res.dup++; continue; }
+          if (c.action === 'merge') { await mergeDuplicate(ex, path); res.merged++; continue; }
+        }
+        const r = await addPdf(buf, { name, path, dedupe: opts.dedupe !== false && !ex });
         r.duplicate ? res.dup++ : (res.added++, res.scores.push(r.score));
       } else if (IMAGE_EXT.includes(e)) {
         const bytes = await imagesToPdf([w.file], { enhance: !!opts.enhance });
@@ -262,7 +303,7 @@ export async function importItems(items, destFolder = '', opts = {}) {
     try { const n = await importCsvMetadata(await c.file.text()); ui && ui.log(`${c.file.name}: updated metadata for ${n} scores`); }
     catch (err) { ui && ui.log(`${c.file.name}: ${err.message}`, 'err'); }
   }
-  const msg = `Imported ${res.added}` + (res.dup ? ` · ${res.dup} duplicates skipped` : '') + (res.failed ? ` · ${res.failed} failed` : '');
+  const msg = `Imported ${res.added}` + (res.merged ? ` · ${res.merged} merged with scores you have` : '') + (res.dup ? ` · ${res.dup} duplicates skipped` : '') + (res.failed ? ` · ${res.failed} failed` : '');
   ui ? ui.done(msg) : null;
   toast(msg);
   notify('scores');
