@@ -80,7 +80,7 @@ musicians actually practise.**
 - **Security by default.** A strict Content Security Policy (no inline or `eval`'d script), a link opener that only
   allows web addresses and uses `noopener`, sanitised third-party hub data, and OAuth with PKCE for
   Dropbox and OneDrive: tokens live in memory only, and only allowlisted API hosts are contacted.
-- **Tested in a real browser.** 49 tests run in a real browser against a throwaway database, covering import, sync
+- **Tested in a real browser.** 50 tests run in a real browser against a throwaway database, covering import, sync
   rules, every reader layout, pen accuracy, backup and restore, cloud hubs (against simulated APIs) and security
   checks. CI runs them headlessly with Playwright on every pull request.
 - **Decisions backed by measurements.** In-app music recognition was prototyped and then rejected:
@@ -131,6 +131,8 @@ docs/                 user guide, architecture notes, screenshots, README GIF
 
 Built with [PDF.js](https://mozilla.github.io/pdf.js/), [pdf-lib](https://pdf-lib.js.org/),
 [fflate](https://github.com/101arrowz/fflate) and [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org/).
+Demo music (Arban, Bach, Tallis and the *Minuet in G*) is real public-domain repertoire from the
+[Mutopia Project](https://www.mutopiaproject.org); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for each source.
 Developed with the help of [Claude Code](https://claude.com/claude-code).
 freeScore is an independent project and isn't affiliated with forScore or any other app mentioned here.
 

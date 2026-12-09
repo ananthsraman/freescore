@@ -2,6 +2,19 @@
 
 All notable changes are listed here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [1.0.2] - 2026-12-09
+
+### Changed
+- All demo music is now real public-domain repertoire from the Mutopia Project, credited in THIRD_PARTY_NOTICES.md:
+  - Demo library: Bach's *Brandenburg Concerto No. 2* (full score linked to its trumpet part), *Cello Suite No. 1* and *Prelude in C*, and Tallis's *O nata lux*.
+  - Demo Tour: the *Minuet in G*, BWV Anh. 114, and Arban's *First Studies*.
+  - The pieces written for the project and the note-generating demo engraver are gone.
+  - Screenshots, demo video and GIF re-recorded.
+- The backup reminder is now off by default. You can still turn it on in Settings.
+
+### Added
+- `scripts/check_demo_kit.py` (in CI) fails the build if a file in `app/demo-kit/` isn't credited as public domain.
+
 ## [1.0.1] - 2026-12-09
 
 ### Added
