@@ -1,14 +1,134 @@
+<div align="center">
+
+<img src="app/icons/icon-192.png" width="88" alt="freeScore icon">
+
 # freeScore
 
-A free, offline-first sheet-music reader and practice studio for iPad and the web, built as a Progressive Web App
-with no build step and no server.
+**A free, offline-first sheet-music reader and practice studio for iPad and the web.**
 
-🚧 Under active development. The app is coming together in feature branches; see the pull requests.
+Read and mark up scores, run setlists on stage, practise hard passages with a tempo ladder,
+and transpose MusicXML parts in one tap. Everything stays on your device.
 
-## Goals
-- Reliable with your data: backups that include the music, and sync that can be undone
-- Fast, accurate Apple Pencil markings
-- Practice tools built in, not paywalled
-- Open formats: PDF, MusicXML, ChordPro
+[![Tests](https://github.com/ananthsraman/freescore/actions/workflows/ci.yml/badge.svg)](https://github.com/ananthsraman/freescore/actions/workflows/ci.yml)
+[![Deploy](https://github.com/ananthsraman/freescore/actions/workflows/pages.yml/badge.svg)](https://github.com/ananthsraman/freescore/actions/workflows/pages.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![No build step](https://img.shields.io/badge/build-none-brightgreen)
+![PWA](https://img.shields.io/badge/PWA-offline%20ready-5a0fc8)
 
-Licensed under the [MIT License](LICENSE).
+**[Open the app →](https://ananthsraman.github.io/freescore/)** &nbsp;·&nbsp; **[Take the 5-minute tour →](https://ananthsraman.github.io/freescore/#tour)** &nbsp;·&nbsp; [User guide](docs/USER_GUIDE.md) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md)
+
+</div>
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/home.png" alt="Library home screen with setlists and quick tools"></td>
+    <td><img src="docs/screenshots/annotate.png" alt="Pen tools and the winds &amp; brass stamp set"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Library, setlists and quick tools</sub></td>
+    <td align="center"><sub>Pencil markings with a brass stamp set</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/transpose.png" alt="Transpose dialog on a concert-pitch MusicXML part"></td>
+    <td><img src="docs/screenshots/practice-spots.png" alt="Practice Spot panel with tempo ladder"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>One-tap transposition of MusicXML parts</sub></td>
+    <td align="center"><sub>Practice Spots: a tempo ladder for hard passages</sub></td>
+  </tr>
+</table>
+
+## Why I built it
+
+I play trumpet and read all my music from an iPad. The established apps are good, but I kept running into
+the same problems that come up again and again in user reviews: markings that lag or shift, sync that can't
+be undone, backups that leave out the actual PDFs, features held back for a subscription, and no way to open
+MusicXML. freeScore is my attempt at a reader that is **free, reliable with your data, and built around how
+musicians actually practise.**
+
+## Features
+
+| | |
+|---|---|
+| **Reading** | Two-up pages, half-page turns, continuous scroll, crop and rotate, D.C./D.S. jump links, Bluetooth pedals with a double-turn guard, and a Stage Lock that ignores stray taps. |
+| **Markings** | Pressure-sensitive pens and highlighter, shapes, text, layers and about 160 stamps (including stacked valve fingerings, mutes and T-K tonguing). Saved the moment the pen lifts. |
+| **Practising** | Practice Spots with an automatic tempo ladder, a metronome that follows each movement's tempo, drone, tuner, recorder, and a practice log with goals. |
+| **Library** | Real folder paths, aliases (one score in many folders), smart setlists, a duplicate finder, IMSLP search, and import from forScore backups. |
+| **MusicXML** | `.musicxml` and `.mxl` are engraved into pages you can mark up, and re-engraved in one tap for B♭, E♭ or F instruments. PDFs and scans get a guided conversion. |
+| **Your data** | One-file backups that include every PDF, daily restore points, two-way device sync (newest edit wins, undoable), and Shared Hubs from Google Drive, Dropbox or OneDrive folders. |
+| **Privacy** | No account, no ads, no tracking. Nothing leaves the device unless you back up, sync or share. |
+
+## Engineering highlights
+
+- **No build step, no framework.** About 8,300 lines of vanilla JavaScript and CSS across 29 native ES modules, with
+  lazy `import()` for anything not needed at startup. Vendored libraries: PDF.js, pdf-lib, fflate and
+  OpenSheetMusicDisplay.
+- **Offline-first PWA.** Network-first service worker with a versioned app-shell cache, IndexedDB for all data, and a
+  persistent-storage request so iPadOS doesn't evict the library.
+- **Sync that can't silently lose work.** Every record carries `updatedAt`. Merges are per record (newest wins),
+  deletions travel as dated tombstones, and a restore point is saved before every merge. Google Drive sync only
+  transfers files that changed. See [ARCHITECTURE.md](docs/ARCHITECTURE.md#sync).
+- **Low-latency ink.** The stroke in progress is drawn on its own overlay canvas from coalesced pointer events and
+  committed on pen-up. Markings are anchored to stable page IDs (not page numbers), so reordering or cropping pages
+  can't scatter them, and they are flushed on `visibilitychange` and `pagehide`.
+- **MusicXML pipeline.** OSMD engraves to SVG, which is fit to its content, rasterised and packed into a PDF with
+  pdf-lib. The source XML is kept, so any transposition is a re-engrave, not an image edit.
+- **Security by default.** A strict Content Security Policy (no inline or `eval`'d script), a link opener that only
+  allows web addresses and uses `noopener`, sanitised third-party hub data, and OAuth with PKCE for
+  Dropbox and OneDrive: tokens live in memory only, and only allowlisted API hosts are contacted.
+- **Tested in a real browser.** 48 tests run in a real browser against a throwaway database, covering import, sync
+  rules, every reader layout, pen accuracy, backup and restore, cloud hubs (against simulated APIs) and security
+  checks. CI runs them headlessly with Playwright on every pull request.
+- **Decisions backed by measurements.** In-app music recognition was prototyped and then rejected:
+  [on clean test pages it got only 22–64% of notes fully right, at minutes per page](docs/ARCHITECTURE.md#decisions),
+  so the app hands off to dedicated tools instead.
+
+## Run it locally
+
+```bash
+git clone https://github.com/ananthsraman/freescore.git
+cd freescore
+python3 app/serve.py          # http://localhost:8765
+```
+
+Run the test suite headlessly, as CI does:
+
+```bash
+pip install playwright && python -m playwright install chromium
+python scripts/run_browser_tests.py
+```
+
+Or open http://localhost:8765/tests.html to watch the tests run in the browser.
+
+## Project layout
+
+```
+app/                  the whole web app; deployed as-is to GitHub Pages
+  index.html          app shell + Content Security Policy
+  sw.js               service worker (offline cache)
+  js/                 29 ES modules (see docs/ARCHITECTURE.md)
+  css/app.css         all styling, light and dark
+  vendor/             PDF.js, pdf-lib, fflate, OpenSheetMusicDisplay
+  tests.html, tests/  in-browser test suite
+scripts/              headless test runner, screenshot generator
+docs/                 user guide, architecture notes, screenshots
+.github/              CI, Pages deployment, issue and PR templates
+```
+
+## Roadmap
+
+- [ ] Confirm the Dropbox/OneDrive sign-in redirect on an installed iPad home-screen app
+- [ ] Optional end-to-end encrypted backups
+- [ ] Web MIDI page turning where the browser supports it
+- [ ] Localisation
+
+## Acknowledgements
+
+Built with [PDF.js](https://mozilla.github.io/pdf.js/), [pdf-lib](https://pdf-lib.js.org/),
+[fflate](https://github.com/101arrowz/fflate) and [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org/).
+Developed with the help of [Claude Code](https://claude.com/claude-code).
+freeScore is an independent project and isn't affiliated with forScore or any other app mentioned here.
+
+## License
+
+[MIT](LICENSE). Third-party components keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

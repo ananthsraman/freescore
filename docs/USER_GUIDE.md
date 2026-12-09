@@ -1,0 +1,114 @@
+# freeScore user guide
+
+A free sheet-music reader, organizer and practice studio for iPad. It installs to your Home Screen like a normal app and works fully offline.
+
+freeScore is a Progressive Web App (PWA): plain HTML/CSS/JavaScript with no build step and no server. Your library lives on the iPad (in IndexedDB) and never leaves it unless you back it up, share it, or publish a hub.
+
+---
+
+## 1. Install it on your iPad (iPadOS 16.4 or newer)
+
+1. Open **https://ananthsraman.github.io/freescore/** in **Safari**.
+2. Tap **Share › Add to Home Screen › Add**.
+3. Launch freeScore from the Home Screen icon. It runs full-screen, works offline and keeps its storage. Settings › Storage shows "Persistent" once the iPad has agreed to protect it.
+
+It also runs in any modern browser on a Mac, PC, Android tablet or phone.
+
+> **Updates** arrive automatically: when you're online the app fetches the newest version and tells you when to reload.
+
+### Running your own copy
+freeScore is a static site, so any HTTPS host works: fork the repository and turn on GitHub Pages, or drag the `app/` folder onto Netlify Drop. To try it locally, run `python3 app/serve.py` and open http://localhost:8765. iPad installation and offline use need HTTPS.
+
+---
+
+## 2. Switching from forScore
+
+freeScore reads as much of forScore's data as it can. forScore's backup format is not documented, so do one or more of the following:
+
+| What you want to keep | Do this in forScore | Then in freeScore |
+|---|---|---|
+| **Everything (best effort)** | Tools › Backup › create a backup (`.4sb`) or archive (`.4sc`), then save it to Files | Import › Switch from forScore, then pick the file. freeScore unpacks the PDFs and recovers titles, composers, genres, tags, ratings, setlists and bookmarks where it can. |
+| **Setlists** | Share a setlist › "forScore setlist" (`.4ss`) | Import it. Scores are matched by title or filename. |
+| **Metadata** | Tools › Export metadata (CSV) | Backup & Restore › Import Metadata (CSV) |
+| **Annotations** | Share › Flatten annotations (PDF) | Import the flattened PDFs |
+| **Just the PDFs** | Select all › Share › Save to Files (a folder) | Import › choose the folder, or a zip of it |
+
+---
+
+## 3. Organizing: folders + setlists + hubs
+
+* **Folders work like a computer.** Every score has a path such as `Violin/Etudes/Kreutzer`. Import a whole folder or `.zip` and the structure is kept. Drag scores onto folders in the sidebar to move them.
+* **One file, many places.** *Also show in…* (aliases) puts a score in several folders without copying it. For example, the same Bach suite can sit in `Cello/Bach` and `Auditions/2027`.
+* **Browse by** composer, genre, tag, key, status (Learning → Polishing → Performance-ready → Performed) and colour labels.
+* **Organize Into Subfolders…** (folder menu, or *Organize…* on Files) sorts a flat pile of scores into subfolders by composer ("Bach, Johann Sebastian"), genre, key, status or A–Z. It takes a safety snapshot first, so it can be undone.
+* **Setlists** hold scores, *bookmarks* (a single etude inside a big book), placeholders ("Encore TBD") and **live folders**, which stay in sync as the folder changes. **Smart setlists** fill themselves from rules, e.g. *composer is Bach and status is Polishing*. Setlists can live inside folders. Any folder can be played as a setlist.
+* **Pinned Hubs** are one-tap shortcuts at the top of the sidebar and Home: a folder, setlist, smart list, score, bookmark or search.
+* **Shared Hubs** auto-sync with a group. One person shares a folder (a **Google Drive, Dropbox or OneDrive** shared folder, or a `hub.json` on any web host), and everyone else subscribes by pasting the folder link. When the leader adds, replaces or removes parts, everyone's copy updates. Subfolders become folders, replaced PDFs update in place **with each player's own markings kept**, removed ones go to Recently Deleted, and anything you deleted yourself stays deleted.
+  * **Dropbox / OneDrive** need a free one-time key (Settings › Dropbox & OneDrive › *How do I get this?*, about 5 minutes) and a sign-in. Sign-in is browser-only (OAuth with PKCE: no server, no secret). The access token lives only in memory and is never saved, so after the app restarts, the next manual **Sync** asks you to sign in again. Background refreshes skip those hubs until then. freeScore only reads from them and only talks to Dropbox's and Microsoft's own servers.
+  * iCloud shared folders aren't supported: Apple offers no web access to them. For one-off imports, use *Import › Files › iCloud Drive*.
+
+### Hosting a hub yourself (hub.json)
+The easiest route is to long-press a folder, choose **Share as Hub…**, and publish it to Google Drive. To host on GitHub Pages, Netlify or any static site instead, upload your PDFs next to a `hub.json` like this:
+```json
+{
+  "name": "Youth Orchestra Violins",
+  "notes": "Spring concert music. Bowings by Ms. K.",
+  "items": [
+    { "path": "Etudes", "title": "Kayser Etude No.1", "composers": ["Kayser"], "file": "Etudes/Kayser1.pdf", "version": "1" },
+    { "path": "", "title": "Symphony No. 1 - Violin I", "composers": ["Beethoven"], "file": "Symphony.pdf", "version": "2" }
+  ],
+  "setlists": [{ "title": "Spring Concert", "items": ["Symphony.pdf", "Etudes/Kayser1.pdf", "Encore TBD"] }]
+}
+```
+Members subscribe with the URL of `hub.json`. To push a corrected part, replace the PDF and **bump its `version`**. Remove an item to retire it; members' copies go to Recently Deleted. Each member's markings are kept on their own copy.
+
+## 4. Reading
+* Tap the right or left side to turn pages, or swipe. Bluetooth pedals work out of the box (arrow keys, Page Up/Down, Space), and you can *Learn* any other pedal key in Settings.
+* Two pages side by side in landscape, **half-page turns**, and **continuous vertical scrolling**.
+* **Fast seeking**: a thumbnail strip, a scrubber with page preview, and Go to page (`G`).
+* Crop margins (auto or manual, non-destructive), rotate, reorder, duplicate, delete and insert blank or manuscript pages.
+* **Links** jump from a repeat sign to its target with a "return" banner. **Buttons** do actions on a page: change the metronome tempo, start a track, open another score, and more.
+* **Find Duplicates** (All Scores, or Settings › Storage): identical files are merged into one score that still shows up in every folder the copies were in. Bookmarks, setlist entries, tags and practice history move onto it, and the extra copies go to Recently Deleted. Scores with the same title but a different file (other editions) are listed for you to review.
+* **Related scores**: link a part to its full score or piano reduction (Score Info › Related). A *Related* button then appears while reading, and switching lands on the same movement (matching bookmark) or the same point in the piece.
+* **MusicXML** (`.musicxml`, `.mxl`, from MuseScore, Finale, Sibelius or Dorico) is engraved into normal pages you can mark up. The original is kept, so **Transpose for…** (score menu) re-engraves a copy for B♭, E♭ or F instruments, or by any number of semitones. The copy is linked to the original as a Related score. **PDFs and scans** can be transposed too, after a one-time conversion: *Transpose for…* on a PDF walks you through reading it into MusicXML with a music-recognition app (PlayScore on the iPad itself, or MuseScore or Audiveris on a computer). It then links the result to the scan and opens the transpose options. If something can't be done (the file is still a PDF, has no notes, is percussion only, or the transposition is beyond two octaves), it says why.
+* **Pedal double-turn guard** (Settings › Page Turning): a bouncy pedal or a held key can't skip two pages.
+* **Bookmarks don't trap you**: outside a setlist, turning past a bookmark's last page carries on into the rest of the book.
+* Page colour: white, sepia, dimmed, night (inverted), high contrast.
+* **Autoturn**: turn pages from the metronome (beats per page) or from a recorded turn timeline that replays with an audio track. There's also a smooth autoscroll teleprompter.
+
+## 5. Annotating
+Apple Pencil draws and fingers turn pages, so there are no stray marks. Pressure-sensitive pens and highlighter, whiteout, eraser, shapes, text, a ruler, layers and undo/redo. About 160 stamps cover fingering, **winds & brass** (stacked valve fingerings, mutes, T-K tonguing, doits, falls, shakes), bowing, articulation, dynamics, accidentals, navigation, reminders (👓 eyeglasses!), rehearsal marks and piano pedalling. You can turn any drawing into your own stamp. While you annotate, **the page moves out of the toolbar's way** (top, bottom or floating: More › Toolbar Position), and every stroke is saved the moment you lift the pen, and again if you switch apps. Copy markings from one page to another. Export with or without annotations.
+
+## 6. Practice tools (they float over the music)
+* **Metronome**: per-beat accents (tap a beat to cycle loud, normal, soft or silent), subdivisions, swing, sounds, see/hear/both, flashing border, left or right audio channel, count-in, **speed trainer** (+N BPM every N bars), **gap trainer** (silent bars to test your inner pulse), random mute, polyrhythms, tap tempo. It loads each score's saved tempo and time signature, and **each movement's own tempo**: give a bookmark a BPM, and the metronome follows as you turn into that movement.
+* **Tuner**: precise detection with a pitch-history trace, transposing-instrument display, adjustable A4, and an intonation readout against the drone in **just intonation**, so you can tune thirds the way string players and singers do.
+* **Drone**: several timbres, with optional fifth, octave and major or minor third. One tap plays the score's key.
+* **Piano / pitch pipe**, **recorder** (recordings attach to the score), **audio tracks** with speed control, pitch kept, A–B loop and page-turn replay, a **practice timer**, and a **reference video** panel.
+* **Practice Spots**: box a hard passage, give it a start and goal tempo, then tap ✓ Clean or ✗ Missed after each try. Three clean in a row suggests the next tempo on the ladder. Five clean at the goal tempo marks it mastered. **Random Spot** jumps to an unmastered spot anywhere in your library, favouring ones you haven't touched lately. This kind of interleaved practice sticks better than drilling one passage over and over.
+* **Dashboard**: time today, this week and all time; streaks; a 6-month heatmap; most-practised pieces; repertoire by status; "keep these fresh" reminders; goals with progress rings; and a weekly report to share with a teacher.
+
+## 7. Finding music
+* **IMSLP** search is built in. Open a work to see every edition with its editor and publisher. Download opens IMSLP in Safari (respecting their disclaimer and copyright rules). Then *Import downloaded file* files it under `IMSLP/<Composer>/<Title>` with metadata filled in.
+* **Look up on IMSLP** (in any score's Info): fills in the proper title, composer, catalogue number, style and instrumentation for a messily named PDF.
+* **Web**: shortcuts to free music libraries, plus "import from link".
+* **Google Drive**: the *Files › Google Drive* option works in every import or backup sheet with no setup. For full-Drive browsing, importing whole folder trees with their paths, backing up directly to Drive and publishing hubs, set up a free Client ID (Settings › Google Drive › How do I get these?).
+
+## 8. Backups
+* **Back Up Now** makes one `.freescore` file containing every score, annotation, setlist, bookmark, recording and setting. Choose *Save to Files* and pick iCloud Drive, Google Drive, Dropbox or **a USB stick plugged into the iPad**. It can also go straight to Google Drive.
+* **Restore** can sync, merge with, or replace the current library.
+* **Sync between devices** (iPad ⇄ iPhone ⇄ laptop): *Backup › Sync Now with Google Drive* does a two-way sync, transferring only changed files. Without Google, back up on one device and choose *Restore › Sync* on the other. Each item keeps its newest edit, deletions carry over, and **a restore point is saved before every sync**, so any sync can be undone.
+* **Automatic daily safety snapshots** of your organization (the last 10 are kept), so a mass mistake can be undone.
+* Export the library as plain folders of PDFs (`.zip`) or as CSV metadata.
+* Backup reminders.
+
+## 9. Showing it to someone
+*Home › Demo Tour* is a five-minute guided walk-through that does every step itself (MusicXML, B♭ transposition, brass stamps, Practice Spots, per-movement tempos, Stage Lock, backup and sync). You tap **Next** and read one line per step. It works offline once the app has been opened.
+
+## 10. Privacy & security
+* No account, no ads, no analytics or tracking. Your library lives in the browser storage on each device. Nothing is uploaded unless you back up, sync with your own Google Drive, or share.
+* A strict Content Security Policy: no inline or remotely injected scripts, no plugins, and no referrer sent to other sites. Outside links open only as normal web addresses (never `javascript:` links), in a tab that can't reach back into freeScore. Shared-hub listings from other people are checked and trimmed before use.
+* Google sign-in tokens are kept in memory only, never saved.
+* **Why there's no built-in music recognition:** we tested the best open-source engine (oemer) on clean, computer-engraved trumpet parts. It got only about 22–64% of notes fully right, took minutes per page, and needed a 110 MB download. Dedicated apps do this far better, so *Transpose for…* hands off to them instead.
+
+## 11. Tests
+Open `/tests.html` on the same server (or run `python scripts/run_browser_tests.py`). Around 47 automated checks run in a separate, throwaway database covering import, forScore parsing, MusicXML, search, setlists, duplicates, every reader layout, pedals, Stage Lock, pen strokes, backup and restore, sync rules, the demo tour, PDF-to-MusicXML conversion, privacy (no outside requests) and security (code injection, unsafe links, hostile hub listings, the CSP, Dropbox/OneDrive hubs against simulated Dropbox and Microsoft responses: sync rules, allowed hosts, sign-in checks and tokens never saved), and big-library speed. Your real library is never touched.
