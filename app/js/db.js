@@ -135,7 +135,7 @@ export const DEFAULT_SETTINGS = {
   dropboxAppKey: '',
   onedriveClientId: '',
   lastBackup: 0,
-  backupReminderDays: 14,
+  backupReminderDays: 0, // off: freeScore never nags; the user can turn a reminder on
   stageLock: false,
   faceGestures: false,
   autoCropOnImport: false,
