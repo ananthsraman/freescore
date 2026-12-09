@@ -1,0 +1,271 @@
+// freeScore storage layer — IndexedDB wrapper with an in-memory cache for metadata.
+// Blobs (PDFs, audio) live in the "files" store and are loaded lazily.
+
+const DB_NAME = globalThis.FS_DB_NAME || 'freescore'; // the test page uses its own database
+const DB_VERSION = 1;
+const STORES = {
+  files: 'id',        // {id, blob, name, type, size}
+  scores: 'id',       // score metadata (see newScore)
+  bookmarks: 'id',    // {id, scoreId, title, start, end, ...meta}
+  setlists: 'id',     // {id, title, folder, items[], smart}
+  folders: 'path',    // explicit folders {path, color, note}
+  annotations: 'key', // key `${scoreId}:${pageUid}` -> {key, scoreId, uid, items[]}
+  hubs: 'id',         // shared hub subscriptions
+  sessions: 'id',     // practice log {id, scoreId, setlistId, start, seconds}
+  goals: 'id',
+  settings: 'key',    // {key, value}
+  snapshots: 'id',    // automatic metadata snapshots (no blobs)
+};
+
+let dbp = null;
+function open() {
+  if (dbp) return dbp;
+  dbp = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      for (const [name, keyPath] of Object.entries(STORES)) {
+        if (!db.objectStoreNames.contains(name)) {
+          const os = db.createObjectStore(name, { keyPath });
+          if (name === 'annotations') os.createIndex('scoreId', 'scoreId');
+          if (name === 'bookmarks') os.createIndex('scoreId', 'scoreId');
+          if (name === 'sessions') os.createIndex('scoreId', 'scoreId');
+        }
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbp;
+}
+
+function wrap(req) {
+  return new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); });
+}
+
+async function tx(store, mode = 'readonly') {
+  const db = await open();
+  return db.transaction(store, mode).objectStore(store);
+}
+
+export const db = {
+  async get(store, key) { return wrap((await tx(store)).get(key)); },
+  async all(store) { return wrap((await tx(store)).getAll()); },
+  async put(store, value) { return wrap((await tx(store, 'readwrite')).put(value)); },
+  async del(store, key) { await recordTomb(store, [key]); return wrap((await tx(store, 'readwrite')).delete(key)); },
+  async keys(store) { return wrap((await tx(store)).getAllKeys()); },
+  async clear(store) { return wrap((await tx(store, 'readwrite')).clear()); },
+  async byIndex(store, index, value) { return wrap((await tx(store)).index(index).getAll(value)); },
+  async putMany(store, values) {
+    const d = await open();
+    return new Promise((res, rej) => {
+      const t = d.transaction(store, 'readwrite');
+      const os = t.objectStore(store);
+      for (const v of values) os.put(v);
+      t.oncomplete = () => res();
+      t.onerror = () => rej(t.error);
+    });
+  },
+  async delMany(store, keys) {
+    await recordTomb(store, keys);
+    const d = await open();
+    return new Promise((res, rej) => {
+      const t = d.transaction(store, 'readwrite');
+      const os = t.objectStore(store);
+      for (const k of keys) os.delete(k);
+      t.oncomplete = () => res();
+      t.onerror = () => rej(t.error);
+    });
+  },
+  stores: Object.keys(STORES),
+};
+
+// ---------- Tombstones: dated records of deletions, so sync can propagate them ----------
+const TOMB_STORES = new Set(['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'sessions', 'annotations']);
+let tombCache = null;
+export async function getTombstones() { if (!tombCache) tombCache = (await db.get('settings', '_tombstones'))?.value || {}; return tombCache; }
+export async function setTombstones(t) { tombCache = t; await db.put('settings', { key: '_tombstones', value: t }); }
+async function recordTomb(store, keys) {
+  if (!TOMB_STORES.has(store) || !keys.length) return;
+  const t = await getTombstones(), now = Date.now(), cutoff = now - 180 * 864e5;
+  for (const k of keys) t[store + ':' + k] = now;
+  for (const k in t) if (t[k] < cutoff) delete t[k];
+  await setTombstones(t);
+}
+
+// ---------- In-memory state (metadata only) ----------
+export const state = {
+  scores: new Map(),
+  bookmarks: new Map(),
+  setlists: new Map(),
+  folders: new Map(),
+  hubs: new Map(),
+  goals: new Map(),
+  settings: {},
+  listeners: new Set(),
+};
+
+export const DEFAULT_SETTINGS = {
+  theme: 'auto',              // auto | light | dark
+  pageTheme: 'normal',        // normal | sepia | night | contrast
+  pageTurn: 'tap-swipe',      // tap zones + swipe
+  pedalDebounce: 350,         // ms: ignore a second pedal press this soon (stops accidental double turns)
+  tapZones: 'sides',          // sides | thirds (left back / right+bottom forward)
+  turnAnimation: 'slide',     // none | slide | fade
+  halfPage: false,
+  twoUp: 'auto',              // auto (landscape) | always | never
+  scrollMode: false,          // continuous vertical scrolling
+  displayMode: 'fit',         // fit | width | zoom
+  pencilOnly: true,           // Apple Pencil draws, finger turns/pans
+  pedalKeys: { next: ['ArrowRight', 'ArrowDown', 'PageDown', ' '], prev: ['ArrowLeft', 'ArrowUp', 'PageUp'] },
+  keepAwake: true,
+  libraryView: 'grid',
+  librarySort: 'title',
+  showBookmarksInLibrary: true,
+  a4: 440,
+  transpose: 0,
+  metronomeSound: 'wood',
+  trackPractice: true,
+  pins: [],                   // pinned hubs [{type, ref, title, color}]
+  presets: null,              // annotation presets (filled by annotate.js)
+  customStamps: [],
+  recent: [],                 // [{type, id, at}]
+  driveClientId: '',
+  driveApiKey: '',
+  dropboxAppKey: '',
+  onedriveClientId: '',
+  lastBackup: 0,
+  backupReminderDays: 14,
+  stageLock: false,
+  faceGestures: false,
+  autoCropOnImport: false,
+  lastOpenedPath: '',
+};
+
+export async function loadState() {
+  const [scores, bookmarks, setlists, folders, hubs, goals, settings] = await Promise.all(
+    ['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'settings'].map(s => db.all(s)));
+  scores.forEach(s => state.scores.set(s.id, s));
+  bookmarks.forEach(b => state.bookmarks.set(b.id, b));
+  setlists.forEach(s => state.setlists.set(s.id, s));
+  folders.forEach(f => state.folders.set(f.path, f));
+  hubs.forEach(h => state.hubs.set(h.id, h));
+  goals.forEach(g => state.goals.set(g.id, g));
+  state.settings = { ...DEFAULT_SETTINGS };
+  for (const { key, value } of settings) if (key[0] !== '_') state.settings[key] = value;
+}
+
+export function onChange(fn) { state.listeners.add(fn); return () => state.listeners.delete(fn); }
+let notifyQueued = false;
+export function notify(what = 'all') {
+  if (notifyQueued) return;
+  notifyQueued = true;
+  queueMicrotask(() => { notifyQueued = false; state.listeners.forEach(fn => { try { fn(what); } catch (e) { console.error(e); } }); });
+}
+
+export async function setSetting(key, value) {
+  state.settings[key] = value;
+  await db.put('settings', { key, value });
+  notify('settings');
+}
+
+export async function saveScore(score) {
+  score.updatedAt = Date.now();
+  state.scores.set(score.id, score);
+  await db.put('scores', score);
+  notify('scores');
+}
+export async function saveBookmark(b) {
+  b.updatedAt = Date.now();
+  state.bookmarks.set(b.id, b);
+  await db.put('bookmarks', b);
+  notify('bookmarks');
+}
+export async function saveSetlist(s) {
+  s.updatedAt = Date.now();
+  state.setlists.set(s.id, s);
+  await db.put('setlists', s);
+  notify('setlists');
+}
+export async function saveFolder(f) {
+  f.updatedAt = Date.now();
+  state.folders.set(f.path, f);
+  await db.put('folders', f);
+  notify('folders');
+}
+export async function saveHub(h) {
+  h.updatedAt = Date.now();
+  state.hubs.set(h.id, h);
+  await db.put('hubs', h);
+  notify('hubs');
+}
+export async function saveGoal(g) {
+  g.updatedAt = Date.now();
+  state.goals.set(g.id, g);
+  await db.put('goals', g);
+  notify('goals');
+}
+
+export function uid(prefix = '') {
+  const a = new Uint8Array(9); crypto.getRandomValues(a);
+  return prefix + Array.from(a, b => b.toString(36).padStart(2, '0')).join('').slice(0, 14);
+}
+
+export function newScore(fields = {}) {
+  const now = Date.now();
+  return {
+    id: uid('s_'),
+    fileId: null,
+    title: 'Untitled',
+    composers: [], genres: [], tags: [], labels: [],
+    key: '', rating: 0, difficulty: 0, reference: '', duration: 0,
+    bpm: 0, timeSig: '4/4', notes: '',
+    path: '',                // primary folder path e.g. "Violin/Etudes/Kreutzer"
+    aliases: [],             // additional folder paths this score also appears in
+    pageCount: 0,
+    pages: null,             // [{uid, src, rot, blank?}] display order; null until first open
+    pageOffset: 0,           // printed page numbering offset
+    crop: {},                // uid -> {x,y,w,h} normalized
+    margin: 0,               // uniform zoom-in amount 0..0.2
+    layers: [{ id: 'L1', name: 'Markings', visible: true }],
+    links: [], buttons: [], flags: [],
+    audio: [],               // [{id, fileId, name, kind:'track'|'recording', speed, pitch, loop}]
+    beatsPerPage: {},        // uid -> beats, for metronome autoturn
+    turnTimes: null,         // replay page turns for audio track
+    status: '',              // '', learning, polishing, ready, performed
+    favorite: false,
+    text: '',                // extracted PDF text for search
+    lastPage: 0,
+    playCount: 0,
+    addedAt: now, openedAt: 0, updatedAt: now, deletedAt: 0,
+    hub: null,               // {hubId, remote} when synced from a shared hub
+    source: '',              // where it came from (imslp url, drive id ...)
+    ...fields,
+  };
+}
+
+export async function putFile(blob, name = '', id = uid('f_')) {
+  await db.put('files', { id, blob, name, type: blob.type, size: blob.size });
+  return id;
+}
+export async function getFileBlob(id) {
+  const rec = await db.get('files', id);
+  return rec ? rec.blob : null;
+}
+
+export async function getAnnotations(scoreId, pageUid) {
+  return (await db.get('annotations', `${scoreId}:${pageUid}`)) || { key: `${scoreId}:${pageUid}`, scoreId, uid: pageUid, items: [] };
+}
+export async function putAnnotations(rec) {
+  if (!rec.items.length) return db.del('annotations', rec.key);
+  rec.updatedAt = Date.now();
+  return db.put('annotations', rec);
+}
+
+export async function requestPersistence() {
+  try { if (navigator.storage && navigator.storage.persist) return await navigator.storage.persist(); } catch { }
+  return false;
+}
+export async function storageEstimate() {
+  try { return await navigator.storage.estimate(); } catch { return null; }
+}
