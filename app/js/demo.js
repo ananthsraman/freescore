@@ -1,0 +1,58 @@
+// Builds a small demo library from real, public-domain music, so a new user can try every feature at once:
+// folders, bookmarks with movements, a setlist, and a full score linked to its trumpet part.
+// Every file is a Mutopia Project edition marked "Public Domain"; sources are listed in THIRD_PARTY_NOTICES.md.
+import { state, uid, saveBookmark, saveSetlist, saveScore } from './db.js';
+import { toast } from './util.js';
+
+const KIT = 'demo-kit/';
+export async function fetchKit(file) {
+  const r = await fetch(KIT + file);
+  if (!r.ok) throw new Error(`Couldn’t load ${file} (HTTP ${r.status})`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+// Link two scores both ways (e.g. a full score and one of its parts), with a short label for each.
+export async function linkRelated(a, b, labelA, labelB) {
+  a.related = [...new Set([...(a.related || []), b.id])]; b.related = [...new Set([...(b.related || []), a.id])];
+  if (labelA) a.relLabel = labelA; if (labelB) b.relLabel = labelB;
+  await saveScore(a); await saveScore(b);
+}
+
+const PIECES = [
+  { key: 'score', file: 'brandenburg-2-score.pdf', name: 'Brandenburg Concerto No. 2 (full score).pdf', path: 'Demo/Orchestra',
+    meta: { title: 'Brandenburg Concerto No. 2 — Full Score', composers: ['J. S. Bach'], genres: ['Baroque', 'Concerto'], tags: ['demo', 'orchestra'], key: 'F major', bpm: 100, difficulty: 4, status: 'Learning' },
+    marks: [['I. Allegro', 1, 20], ['II. Andante', 21, 23], ['III. Allegro assai', 24, 34]] },
+  { key: 'tromba', file: 'brandenburg-2-trumpet.pdf', name: 'Brandenburg Concerto No. 2 (trumpet).pdf', path: 'Demo/Orchestra',
+    meta: { title: 'Brandenburg Concerto No. 2 — Trumpet', composers: ['J. S. Bach'], genres: ['Baroque', 'Concerto'], tags: ['demo', 'orchestra', 'trumpet'], key: 'F major', bpm: 100, difficulty: 5, status: 'Learning', instruments: ['Trumpet'] },
+    marks: [['I. Allegro (trumpet)', 1, 3], ['III. Allegro assai (trumpet)', 4, 5]] },
+  { key: 'cello', file: 'bach-cello-suite-1.pdf', name: 'Cello Suite No. 1, BWV 1007.pdf', path: 'Demo/Strings',
+    meta: { title: 'Cello Suite No. 1, BWV 1007', composers: ['J. S. Bach'], genres: ['Baroque', 'Suite'], tags: ['demo', 'strings'], key: 'G major', bpm: 72, difficulty: 3, status: 'Polishing', instruments: ['Cello'] },
+    marks: [['Prélude', 1, 2], ['Allemande', 3, 3], ['Courante', 4, 4], ['Sarabande & Menuets', 5, 6], ['Gigue', 6, 6]] },
+  { key: 'prelude', file: 'bach-prelude-c-bwv846.pdf', name: 'Prelude in C, BWV 846.pdf', path: 'Demo/Piano',
+    meta: { title: 'Prelude in C major, BWV 846', composers: ['J. S. Bach'], genres: ['Baroque'], tags: ['demo', 'piano'], key: 'C major', bpm: 66, difficulty: 2, status: 'Performance-ready', instruments: ['Piano'] } },
+  { key: 'tallis', file: 'tallis-o-nata-lux.pdf', name: 'O nata lux.pdf', path: 'Demo/Choir',
+    meta: { title: 'O nata lux de lumine', composers: ['Thomas Tallis'], genres: ['Renaissance', 'Choral'], tags: ['demo', 'choir'], key: 'F major', bpm: 60, difficulty: 2, status: 'Performance-ready', instruments: ['Choir (SATB)'] } },
+];
+
+export async function makeDemo() {
+  if (!window.PDFLib) { toast('Still loading — try again in a second'); return; }
+  toast('Creating demo library…');
+  const { addPdf } = await import('./importer.js');
+  const S = {};
+  try {
+    for (const p of PIECES) {
+      const sc = (await addPdf(await fetchKit(p.file), { name: p.name, path: p.path, meta: p.meta })).score;
+      Object.assign(sc, p.meta); await saveScore(sc); S[p.key] = sc;
+      for (const [t, s, e] of p.marks || []) await saveBookmark({ id: uid('b_'), scoreId: sc.id, title: t, start: s, end: e, createdAt: Date.now() });
+    }
+  } catch (e) { console.error(e); toast('Couldn’t build the demo library: ' + e.message, 5000); return; }
+  // the full score and the trumpet part switch with the Related button
+  await linkRelated(S.score, S.tromba, 'Full score', 'Trumpet part');
+  const bm = (sc, title) => [...state.bookmarks.values()].find(x => x.scoreId === sc.id && x.title === title);
+  await saveSetlist({ id: uid('l_'), title: 'Demo Recital', folder: 'Demo', createdAt: Date.now(), sort: 'manual', smart: null,
+    items: [{ type: 'score', id: S.tallis.id }, { type: 'score', id: S.prelude.id }, { type: 'bookmark', id: bm(S.cello, 'Prélude')?.id },
+      { type: 'bookmark', id: bm(S.tromba, 'III. Allegro assai (trumpet)')?.id }, { type: 'placeholder', title: 'Encore (TBD)' }].filter(x => x.type === 'placeholder' || x.id) });
+  toast('Demo library ready — look in Library › Demo', 4000);
+  const { go } = await import('./app.js');
+  go({ name: 'folder', path: 'Demo' });
+}
