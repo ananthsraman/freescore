@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>freeScore — test suite</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script src="vendor/fflate.min.js"></script>
+  <script>
+    // Tests run against a separate, throwaway database — your real library is never touched.
+    window.FS_DB_NAME = 'freescore-test';
+    sessionStorage.removeItem('fs.route');
+  </script>
+  <style>
+    #results { position: fixed; right: 10px; top: 10px; bottom: 10px; width: 430px; overflow: auto; z-index: 100000; background: #111; color: #eee; font: 13px/1.45 ui-monospace, Menlo, monospace; padding: 12px; border-radius: 12px; box-shadow: 0 6px 30px rgba(0,0,0,.5); }
+    #results .ok { color: #57e389; } #results .bad { color: #ff7b72; } #results h2 { margin: 0 0 8px; font: 600 16px -apple-system, sans-serif; }
+    #results .d { color: #999; margin-left: 18px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="results"><h2>freeScore tests</h2><div id="log">Preparing a fresh test database…</div></div>
+  <script type="module" src="tests/tests.js"></script>
+</body>
+</html>
