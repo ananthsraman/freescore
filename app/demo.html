@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="A 90-second silent, captioned walkthrough of freeScore, a free offline sheet-music reader for iPad.">
+<title>freeScore: 90-second demo</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root { --bg: #121214; --bg2: #1c1c20; --text: #f4f4f5; --muted: #a1a1aa; --line: #2e2e34; --accent: #ff8a5c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 32px 20px 56px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 30px; font-weight: 300; } h1 b { color: var(--accent); font-weight: 700; }
+  .sub { color: var(--muted); margin: 4px 0 0; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; }
+  .cta a { color: var(--text); text-decoration: none; border: 1px solid var(--line); background: var(--bg2); padding: 9px 14px; border-radius: 10px; font-weight: 600; font-size: 15px; }
+  .cta a.primary { background: var(--accent); border-color: var(--accent); color: #1b0d06; }
+  video { display: block; width: 100%; aspect-ratio: 1180 / 820; background: #000; border-radius: 14px; border: 1px solid var(--line); }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 32px 0 10px; }
+  ol { margin: 0; padding-left: 22px; color: #d4d4d8; } li { margin: 6px 0; } li b { color: var(--text); }
+  footer { margin-top: 32px; color: var(--muted); font-size: 14px; } footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>free<b>Score</b> in 90 seconds</h1>
+      <p class="sub">A silent, captioned walkthrough recorded at iPad size from the built-in demo tour.</p>
+    </div>
+    <nav class="cta">
+      <a class="primary" href="./">Open the app</a>
+      <a href="./#tour">Try the interactive tour</a>
+    </nav>
+  </header>
+
+  <video controls muted playsinline preload="metadata" poster="media/demo-poster.jpg">
+    <source src="media/freescore-demo.mp4" type="video/mp4">
+    Your browser can't play this video. <a href="media/freescore-demo.mp4">Download it (MP4, 4 MB)</a>.
+  </video>
+
+  <h2>What the video shows</h2>
+  <ol>
+    <li><b>Your library.</b> Folders, setlists and markings, all stored on your device and usable offline.</li>
+    <li><b>It opens MusicXML.</b> Parts from MuseScore, Finale or Sibelius are engraved into clean pages you can mark up.</li>
+    <li><b>One-tap transposition.</b> Concert pitch to B♭ trumpet in one tap, key signature and all. E♭, F horn and octaves too.</li>
+    <li><b>Linked versions.</b> The concert and B♭ parts are linked: switch between them at the same spot in the piece.</li>
+    <li><b>Markings, made for brass.</b> Pencil, highlighter and brass stamps: valve fingerings, mutes, T-K tonguing, doits and falls.</li>
+    <li><b>Practice Spots.</b> Box a hard passage. Start slow; after three clean reps in a row it offers the next tempo step.</li>
+    <li><b>A tempo for every section.</b> The metronome follows the music: 108 for the tonguing study, 72 for the slurs.</li>
+    <li><b>Drone &amp; tuner.</b> A drone in the piece's key for long tones, and a tuner that can show B♭ note names.</li>
+    <li><b>Performance safety.</b> Stage Lock blocks stray taps on stage, and pedals have a double-turn guard.</li>
+    <li><b>Nothing gets lost.</b> Backups include every PDF. Device sync keeps the newest edit, and any sync can be undone.</li>
+    <li><b>Shared Hubs.</b> A teacher can share a folder from Google Drive, Dropbox or OneDrive; new music just appears.</li>
+  </ol>
+
+  <footer>
+    Free and open source (MIT). <a href="https://github.com/ananthsraman/freescore">Source on GitHub</a>.
+  </footer>
+</main>
+</body>
+</html>
