@@ -12,6 +12,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   - Screenshots, demo video and GIF re-recorded.
 - The backup reminder is now off by default. You can still turn it on in Settings.
 
+### Fixed
+- Demo markings now land on the music. The video's pencil circle used fixed screen pixels and circled blank paper. It is now placed from the page itself, and the tour's circle, note and Practice Spot are measured against the printed staves. A test checks this.
+
 ### Added
 - `scripts/check_demo_kit.py` (in CI) fails the build if a file in `app/demo-kit/` isn't credited as public domain.
 
