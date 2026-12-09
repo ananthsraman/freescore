@@ -286,6 +286,31 @@ test('Tour content is real public-domain music', async () => {
   eq(state.scores.get(ids.concert).title, 'Minuet in G (concert pitch)'); eq(state.scores.get(ids.bflat).title, 'Minuet in G (B♭ trumpet)');
   assert(!/Fanfare|Flexibility|freeScore Demo/.test([...state.scores.values()].map(s => s.title + ' ' + (s.composers || []).join(' ')).join(' ')), 'no invented pieces');
 });
+test('Tour markings and Practice Spot sit on the printed music, not on blank paper', async () => {
+  const P = await import('../js/pdf.js'); const ids = state.settings.lessonDemo; const sc = state.scores.get(ids.etude);
+  // Render a page and measure a box in it: how much is ink, and how many full-width staff lines cross it.
+  async function measure(idx, b) {
+    const cv = await P.renderEntry(sc, sc.pages[idx], 1.5, 1); const W = cv.width, H = cv.height;
+    const x0 = Math.round(b.x1 * W), y0 = Math.round(b.y1 * H), w = Math.round((b.x2 - b.x1) * W), hh = Math.round((b.y2 - b.y1) * H);
+    const d = cv.getContext('2d').getImageData(x0, y0, w, hh).data; let ink = 0, lines = 0;
+    for (let y = 0; y < hh; y++) { let row = 0; for (let x = 0; x < w; x++) if (d[(y * w + x) * 4] < 128) row++; ink += row; if (row > 0.6 * w) lines++; }
+    return { ink: ink / (w * hh), lines, aspect: H / W };
+  }
+  const spot = sc.spots[0]; const si = sc.pages.findIndex(p => p.uid === spot.uid);
+  const m = await measure(si, { x1: spot.x, y1: spot.y, x2: spot.x + spot.w, y2: spot.y + spot.h });
+  assert(m.lines >= 5, `spot box should contain a whole staff (found ${m.lines} staff-line rows)`); assert(m.ink > 0.05, 'spot box has notes in it');
+  const ann = await D.getAnnotations(sc.id, sc.pages[0].uid); const items = ann?.items || []; assert(items.length >= 2);
+  for (const it of items) {
+    if (it.t === 'ink') {
+      const xs = it.p.filter((_, i) => i % 3 === 0), ys = it.p.filter((_, i) => i % 3 === 1);
+      const r = await measure(0, { x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) });
+      assert(r.lines >= 5 && r.ink > 0.05, `pencil circle should surround notes (lines ${r.lines}, ink ${r.ink.toFixed(3)})`);
+    } else if (it.t === 'text') {
+      const s = it.s || .025, b0 = { x1: it.x, y1: it.y, x2: it.x + it.text.length * s * .55, y2: it.y + s * 1.2 };
+      const r = await measure(0, b0); assert(r.ink < 0.02, `text note should sit in clear space, not over the music (ink ${r.ink.toFixed(3)})`);
+    }
+  }
+});
 test('No reminders by default: the backup reminder is off until the user turns it on', async () => {
   eq(D.DEFAULT_SETTINGS.backupReminderDays, 0, "default is off");
   const A = await import('../js/app.js'); const was = state.settings.backupReminderDays;

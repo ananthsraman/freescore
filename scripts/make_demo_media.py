@@ -43,7 +43,11 @@ async def mark_up(page):
     await page.locator(".sheet-wrap button:has-text('Done'), .sheet button:has-text('Done')").last.click(timeout=2000)
     await page.wait_for_timeout(700)
     import math
-    cx, cy, rx, ry = 420, 430, 150, 34
+    # Circle bars 2-3 of Arban No. 2 (page 1). Coordinates are fractions of the printed page, measured from its
+    # staff lines, and converted to screen pixels from where the page actually sits, so the circle lands on the music.
+    box = await page.locator(".pageslot[data-idx='0']").first.bounding_box()
+    cx, cy = box["x"] + 0.378 * box["width"], box["y"] + 0.297 * box["height"]
+    rx, ry = 0.118 * box["width"], 0.046 * box["height"]
     await page.mouse.move(cx + rx, cy); await page.mouse.down()
     for k in range(1, 41):
         a = k / 40 * 2.1 * math.pi

@@ -31,14 +31,14 @@ async function ensureLessonDemo() {
   const bC = { id: uid('b_'), scoreId: etude.id, title: 'No. 48', start: 15, end: 15, bpm: 92, createdAt: Date.now() };
   for (const b of [bA, bB, bC]) await saveBookmark(b);
   const now = Date.now();
-  etude.spots = [{ id: uid('sp_'), uid: etude.pages[7].uid, x: 0.10, y: 0.66, w: 0.53, h: 0.08, title: 'No. 28, first line', bpm: 76, start: 66, goal: 108, step: 5, createdAt: now - 3 * 864e5, lastAt: now - 864e5,
+  etude.spots = [{ id: uid('sp_'), uid: etude.pages[7].uid, x: 0.11, y: 0.668, w: 0.85, h: 0.077, title: 'No. 28, first line', bpm: 76, start: 66, goal: 108, step: 5, createdAt: now - 3 * 864e5, lastAt: now - 864e5,
     reps: [{ at: now - 2 * 864e5, ok: true, bpm: 66 }, { at: now - 2 * 864e5, ok: true, bpm: 66 }, { at: now - 2 * 864e5, ok: true, bpm: 66 }, { at: now - 864e5, ok: false, bpm: 71 }, { at: now - 864e5, ok: true, bpm: 71 }, { at: now - 864e5, ok: true, bpm: 71 }, { at: now - 864e5, ok: true, bpm: 71 }, { at: now - 864e5, ok: true, bpm: 76 }] }];
   await saveScore(etude);
-  // a couple of markings on No. 1
+  // markings measured against the printed staves (see tests): circle the accented D's in No. 1, bars 7–8, and a note above No. 2
   const L = 'L1', red = '#c01c28';
   await putAnnotations({ key: `${etude.id}:${etude.pages[0].uid}`, scoreId: etude.id, uid: etude.pages[0].uid, items: [
-    { t: 'ink', c: red, w: 0.003, a: 1, l: L, p: ellipse(0.565, 0.105, 0.055, 0.035) },
-    { t: 'text', text: 'relax — air!', x: 0.50, y: 0.235, s: 0.022, c: red, a: 1, i: true, b: false, l: L },
+    { t: 'ink', c: red, w: 0.003, a: 1, l: L, p: ellipse(0.778, 0.108, 0.094, 0.046) },
+    { t: 'text', text: 'relax — air!', x: 0.12, y: 0.228, s: 0.022, c: red, a: 1, i: true, b: false, l: L },
   ] });
   // 3. This week's practice as a setlist
   const sl = { id: uid('l_'), title: 'This Week', folder: FOLDER, createdAt: now, sort: 'manual', smart: null,
