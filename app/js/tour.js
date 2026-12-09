@@ -4,53 +4,47 @@
 import { state, uid, saveScore, saveBookmark, saveSetlist, setSetting, putAnnotations } from './db.js';
 import { h, icon, btn, toast, closeMenus } from './util.js';
 
-const FOLDER = 'Lesson Demo';
+const FOLDER = 'Demo Tour';
 
-// ---------- Demo content (built once, offline, all original material) ----------
+// ---------- Demo content (built once, from real public-domain music; see THIRD_PARTY_NOTICES.md) ----------
+const CONTENT_V = 2; // bump when the demo pieces change, so an older tour library is rebuilt
 async function ensureLessonDemo() {
   const ids = state.settings.lessonDemo || {};
   const alive = id => id && state.scores.get(id) && !state.scores.get(id).deletedAt;
-  if (alive(ids.concert) && alive(ids.bflat) && alive(ids.etude) && state.setlists.get(ids.setlist)) return ids;
+  if (ids.v === CONTENT_V && alive(ids.concert) && alive(ids.bflat) && alive(ids.etude) && state.setlists.get(ids.setlist)) return ids;
   toast('Setting up the demo (one time, a few seconds)…', 4000);
   const { addPdf } = await import('./importer.js');
   const X = await import('./musicxml.js');
-  // 1. A concert-pitch MusicXML part, as a teacher or band director might send it
-  const xml = await (await fetch('demo-kit/Morning%20Fanfare%20(concert%20pitch).musicxml')).text();
-  const concert = (await X.importMusicXml(new File([xml], 'Morning Fanfare (concert pitch).musicxml'), FOLDER)).score;
-  Object.assign(concert, { title: 'Morning Fanfare (concert pitch)', genres: ['Fanfare'], tags: ['lesson-demo'], key: 'B♭ major', bpm: 92, status: 'Learning' });
+  const { fetchKit } = await import('./demo.js');
+  // 1. A concert-pitch MusicXML melody: the Minuet in G, BWV Anh. 114 (attr. Petzold), public domain
+  const xml = new TextDecoder().decode(await fetchKit('minuet-in-g-concert.musicxml'));
+  const concert = (await X.importMusicXml(new File([xml], 'Minuet in G (concert pitch).musicxml'), FOLDER)).score;
+  Object.assign(concert, { title: 'Minuet in G (concert pitch)', composers: ['Christian Petzold (attr.)'], genres: ['Baroque', 'Minuet'], tags: ['lesson-demo'], key: 'G major', bpm: 112, status: 'Learning' });
   await saveScore(concert);
   const bflat = await X.transposeCopy(concert, 2, 'B♭ instruments (trumpet)');
-  bflat.title = 'Morning Fanfare (B♭ trumpet)'; bflat.key = 'C major'; bflat.bpm = 92; bflat.tags = ['lesson-demo']; await saveScore(bflat);
-  // 2. A trumpet study with bookmarks (each with its own tempo), markings and a practice spot
-  const { engrave } = await import('./demo.js');
-  const bytes = await engrave({
-    title: 'Flexibility & Tonguing Studies', composer: 'freeScore Demo', subtitle: 'for trumpet', seed: 13, key: 0, tempoText: 'Andante M.M. 72',
-    pages: [{ heading: 'A — Lip Slurs', marks: ['mp', '', 'cresc.', '', 'f'], rehearsal: 'A' }, { heading: 'B — Single & Double Tonguing', rehearsal: 'B', marks: ['f', '', 'T K T K', '', 'p'] }, { heading: 'C — Long Tones', rehearsal: 'C', marks: ['pp', '', 'cresc.', '', 'dim.'], systems: 7, gapScale: 60 }],
-  });
-  const etude = (await addPdf(bytes, { name: 'Flexibility & Tonguing Studies.pdf', path: FOLDER, dedupe: false, meta: { genres: ['Etude'], tags: ['lesson-demo', 'technique'], key: 'C major', bpm: 72, difficulty: 3, status: 'Learning' } })).score;
-  etude.pages = etude.pages || [0, 1, 2].map(i => ({ uid: 'p' + i, src: i }));
-  const bA = { id: uid('b_'), scoreId: etude.id, title: 'A — Lip Slurs', start: 1, end: 1, bpm: 72, createdAt: Date.now() };
-  const bB = { id: uid('b_'), scoreId: etude.id, title: 'B — Tonguing', start: 2, end: 2, bpm: 108, createdAt: Date.now() };
-  const bC = { id: uid('b_'), scoreId: etude.id, title: 'C — Long Tones', start: 3, end: 3, bpm: 60, createdAt: Date.now() };
+  bflat.title = 'Minuet in G (B♭ trumpet)'; bflat.key = 'A major'; bflat.bpm = 112; bflat.tags = ['lesson-demo']; await saveScore(bflat);
+  // 2. Arban's First Studies for cornet/trumpet, with bookmarks (each with its own tempo), markings and a practice spot
+  const etude = (await addPdf(await fetchKit('arban-first-studies.pdf'), { name: 'Arban - First Studies.pdf', path: FOLDER, dedupe: false, meta: { genres: ['Etude'], tags: ['lesson-demo', 'technique'], key: 'C major', bpm: 60, difficulty: 2, status: 'Learning', instruments: ['Trumpet'] } })).score;
+  Object.assign(etude, { title: 'Arban — First Studies', composers: ['J.-B. Arban'] });
+  const bA = { id: uid('b_'), scoreId: etude.id, title: 'Nos. 1–5 — Long notes', start: 1, end: 1, bpm: 60, createdAt: Date.now() };
+  const bB = { id: uid('b_'), scoreId: etude.id, title: 'No. 28 — Staccato', start: 8, end: 9, bpm: 108, createdAt: Date.now() };
+  const bC = { id: uid('b_'), scoreId: etude.id, title: 'No. 48', start: 15, end: 15, bpm: 92, createdAt: Date.now() };
   for (const b of [bA, bB, bC]) await saveBookmark(b);
   const now = Date.now();
-  etude.spots = [{ id: uid('sp_'), uid: etude.pages[1].uid, x: 0.08, y: 0.30, w: 0.55, h: 0.10, title: 'Double-tongued run', bpm: 76, start: 66, goal: 108, step: 5, createdAt: now - 3 * 864e5, lastAt: now - 864e5,
+  etude.spots = [{ id: uid('sp_'), uid: etude.pages[7].uid, x: 0.10, y: 0.66, w: 0.53, h: 0.08, title: 'No. 28, first line', bpm: 76, start: 66, goal: 108, step: 5, createdAt: now - 3 * 864e5, lastAt: now - 864e5,
     reps: [{ at: now - 2 * 864e5, ok: true, bpm: 66 }, { at: now - 2 * 864e5, ok: true, bpm: 66 }, { at: now - 2 * 864e5, ok: true, bpm: 66 }, { at: now - 864e5, ok: false, bpm: 71 }, { at: now - 864e5, ok: true, bpm: 71 }, { at: now - 864e5, ok: true, bpm: 71 }, { at: now - 864e5, ok: true, bpm: 71 }, { at: now - 864e5, ok: true, bpm: 76 }] }];
   await saveScore(etude);
-  // a few markings, as a teacher might write them
-  const L = 'L1', blue = '#1a5fb4', red = '#c01c28';
+  // a couple of markings on No. 1
+  const L = 'L1', red = '#c01c28';
   await putAnnotations({ key: `${etude.id}:${etude.pages[0].uid}`, scoreId: etude.id, uid: etude.pages[0].uid, items: [
-    { t: 'stamp', s: 'breath', c: blue, z: 0.04, x: 0.52, y: 0.175, a: 1, l: L },
-    { t: 'stamp', s: 'vlv13', c: blue, z: 0.045, x: 0.30, y: 0.36, a: 1, l: L },
-    { t: 'stamp', s: 'vlv0', c: blue, z: 0.045, x: 0.37, y: 0.36, a: 1, l: L },
-    { t: 'ink', c: red, w: 0.003, a: 1, l: L, p: ellipse(0.66, 0.46, 0.09, 0.035) },
-    { t: 'text', text: 'relax — air!', x: 0.58, y: 0.515, s: 0.022, c: red, a: 1, i: true, b: false, l: L },
+    { t: 'ink', c: red, w: 0.003, a: 1, l: L, p: ellipse(0.565, 0.105, 0.055, 0.035) },
+    { t: 'text', text: 'relax — air!', x: 0.50, y: 0.235, s: 0.022, c: red, a: 1, i: true, b: false, l: L },
   ] });
-  // 3. Today's lesson as a setlist
-  const sl = { id: uid('l_'), title: 'Lesson — This Week', folder: FOLDER, createdAt: now, sort: 'manual', smart: null,
-    items: [{ type: 'bookmark', id: bC.id }, { type: 'score', id: bflat.id }, { type: 'bookmark', id: bB.id }, { type: 'placeholder', title: 'Sight-reading' }] };
+  // 3. This week's practice as a setlist
+  const sl = { id: uid('l_'), title: 'This Week', folder: FOLDER, createdAt: now, sort: 'manual', smart: null,
+    items: [{ type: 'bookmark', id: bA.id }, { type: 'score', id: bflat.id }, { type: 'bookmark', id: bB.id }, { type: 'placeholder', title: 'Sight-reading' }] };
   await saveSetlist(sl);
-  const out = { concert: concert.id, bflat: bflat.id, etude: etude.id, setlist: sl.id, bB: bB.id };
+  const out = { v: CONTENT_V, concert: concert.id, bflat: bflat.id, etude: etude.id, setlist: sl.id, bB: bB.id };
   await setSetting('lessonDemo', out);
   return out;
 }
@@ -84,7 +78,7 @@ const STEPS = [
   { title: 'Meet freeScore', say: 'This is freeScore, a sheet-music app I set up on my iPad. It does what forScore does, but it’s free, works on any device, and fixes the things forScore users complain about.',
     vs: 'forScore: $25 plus a $15/year Pro subscription; Apple devices only.',
     run: async () => { await closeViewer(); (await import('./app.js')).go({ name: 'folder', path: FOLDER }); } },
-  { title: 'It opens MusicXML', say: 'Say you send me a part as MusicXML, the file MuseScore, Finale and Sibelius export. freeScore engraves it into clean pages I can mark up.',
+  { title: 'It opens MusicXML', say: 'Say you send me a part as MusicXML, the file MuseScore, Finale and Sibelius export. Here it’s Bach’s famous Minuet in G. freeScore engraves it into clean pages I can mark up.',
     vs: 'forScore can’t open MusicXML at all.',
     run: async () => { await openScore(S('concert').id, { page: 0 }); } },
   { title: 'One-tap transposition', say: 'It’s in concert pitch, so I tap “Transpose for… B♭ instruments” and it re-engraves the part for trumpet, key signature and all. E♭, F horn and octaves work too.',
@@ -96,10 +90,10 @@ const STEPS = [
   { title: 'Markings, made for brass', say: 'Pencil, highlighter and a stamp set for brass: stacked valve fingerings, mutes, T-K tonguing, doits and falls. The page moves down so the toolbar never covers the music, and every stroke saves instantly.',
     vs: 'Common forScore complaints: pen lag, markings that shift, toolbars covering music, extra stamps in the paid Pro tier.',
     run: async () => { closeMenus(); await openScore(S('etude').id, { page: 0, force: true }); const V = await viewer(); if (!V.V.annotating) await V.toggleAnnotate(); await sleep(500); (await import('./annotate.js')).stampPicker('Winds & Brass'); } },
-  { title: 'Practice Spots', say: 'For hard passages I box them as a Practice Spot. It starts me slow, and after three clean reps in a row it bumps the tempo until I hit the goal. It also reminds me which spots I haven’t practised lately.',
+  { title: 'Practice Spots', say: 'For hard passages I box them as a Practice Spot. It starts me slow, and after three clean reps in a row it offers the next tempo step, up to my goal. It also shows when I last worked on each spot.',
     vs: 'Built-in tempo ladder: no separate practice app needed.',
-    run: async () => { await closeAll(); await openScore(S('etude').id, { page: 1 }); const sc = S('etude'); const sp = (sc.spots || [])[0]; if (sp) (await import('./spots.js')).openSpot(sc, sp); } },
-  { title: 'Every section has its own tempo', say: 'Each section remembers its own tempo. The metronome jumps to 108 for the tonguing study and back to 72 for the slurs as I turn pages.',
+    run: async () => { await closeAll(); await openScore(S('etude').id, { page: 7 }); const sc = S('etude'); const sp = (sc.spots || [])[0]; if (sp) (await import('./spots.js')).openSpot(sc, sp); } },
+  { title: 'Every section has its own tempo', say: 'Each section remembers its own tempo. The metronome jumps to 108 for Arban No. 28 and back to 60 for the long-note studies as I turn pages.',
     vs: 'No more resetting the metronome at every movement.',
     run: async () => { await closeAll(); await openScore(S('etude').id, { bookmark: state.settings.lessonDemo.bB, force: true }); (await tools()).openTool('metronome', { score: S('etude') }); } },
   { title: 'Drone & tuner', say: 'For long tones there’s a drone that starts in the piece’s key, with an optional fifth and third. The tuner can show B♭ trumpet note names, so they match what’s on my page.',
