@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https: data: blob:; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>freeScore</title>
+  <meta name="description" content="freeScore — a sheet music reader, organizer and practice studio for iPad.">
+  <meta name="theme-color" content="#14161c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="freeScore">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="vendor/pdf-lib.min.js" defer></script>
+  <script src="vendor/fflate.min.js" defer></script>
+</head>
+<body>
+  <div id="app">
+    <div id="boot">
+      <div class="boot-logo">free<b>Score</b></div>
+      <div class="muted small">Loading your library…</div>
+    </div>
+  </div>
+  <script src="js/boot-guard.js"></script>
+  <script type="module" src="js/app.js"></script>
+  <noscript>freeScore needs JavaScript.</noscript>
+</body>
+</html>
