@@ -54,7 +54,7 @@ musicians actually practise.**
 
 | | |
 |---|---|
-| **Reading** | Two-up pages, half-page turns, continuous scroll, crop and rotate, D.C./D.S. jump links, Bluetooth pedals with a double-turn guard, a Stage Lock that ignores stray taps, and an opt-in Performance mode for setlists that keeps the screen awake, hides messages and shows the next piece on the last page. |
+| **Reading** | Two-up pages, half-page turns, an optional next-page preview strip, continuous scroll, crop and rotate, D.C./D.S. jump links, Bluetooth pedals with a double-turn guard, a Stage Lock that ignores stray taps, and an opt-in Performance mode for setlists that keeps the screen awake, hides messages and shows the next piece on the last page. |
 | **Markings** | Pressure-sensitive pens and highlighter, shapes, text, layers and about 160 stamps (including stacked valve fingerings, mutes and T-K tonguing). Saved the moment the pen lifts. |
 | **Practising** | Practice Spots with an automatic tempo ladder, a metronome that follows each movement's tempo, drone, tuner, recorder, and a practice log with goals. |
 | **Library** | Real folder paths, aliases (one score in many folders), smart setlists, a duplicate finder, IMSLP search, and import from forScore backups. |
@@ -80,7 +80,7 @@ musicians actually practise.**
 - **Security by default.** A strict Content Security Policy (no inline or `eval`'d script), a link opener that only
   allows web addresses and uses `noopener`, sanitised third-party hub data, and OAuth with PKCE for
   Dropbox and OneDrive: tokens live in memory only, and only allowlisted API hosts are contacted.
-- **Tested in a real browser.** 53 tests run in a real browser against a throwaway database, covering import, sync
+- **Tested in a real browser.** 54 tests run in a real browser against a throwaway database, covering import, sync
   rules, every reader layout, pen accuracy, backup and restore, cloud hubs (against simulated APIs) and security
   checks. CI runs them headlessly with Playwright on every pull request.
 - **Decisions backed by measurements.** In-app music recognition was prototyped and then rejected:
