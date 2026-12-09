@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Duplicate check on import**: importing a PDF you already have asks *Keep both*, *Merge* (one score shown in both folders) or *Skip*, with an option to apply it to the rest of the import. Nothing is shown when there's no match.
 - **Notes** on scores and setlists: plain dated notes in Score Info and a setlist's Info & Notes, saved straight away and included in backups and syncs (not in shared hubs).
 - **Record and compare in Practice Spots**: record a take inside a spot, play the latest, or compare it with an earlier one. Takes keep their tempo, stay on the device, and are included in backups and syncs.
 - **Rehearsal-mark jumps**: tap each printed letter once (score menu › Rehearsal Marks), then *Go to* › letter F. Works from inside a bookmark, links can land on a letter, and there's a *Go back* banner. Nothing appears until you set marks up.
