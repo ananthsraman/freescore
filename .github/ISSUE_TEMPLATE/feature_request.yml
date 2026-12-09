@@ -1,0 +1,15 @@
+name: Feature idea
+description: Suggest something that would help you read, practise or perform
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the situation (lesson, rehearsal, gig, practice). It helps more than a proposed solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
