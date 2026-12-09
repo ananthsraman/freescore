@@ -310,6 +310,32 @@ test('Practice Spot takes: record, play latest, compare with an earlier take; st
   (await import('../js/tools.js')).closePanel('spot');
   sc.spots = sc.spots.filter(x => x.id !== sp.id); await D.saveScore(sc);
 });
+test('Notes: dated notes on a score and a setlist, saved at once, plain text, backed up', async () => {
+  const N = await import('../js/notes.js'); const L = await import('../js/library.js');
+  const o = {}; eq(N.addNote(o, '   '), null, 'empty notes ignored'); N.addNote(o, 'x'.repeat(5000)); eq(o.noteLog[0].text.length, N.MAX_NOTE, 'long notes capped');
+  const sc = state.scores.get(S1.id); sc.notes = 'Imported from forScore'; await D.saveScore(sc);
+  L.editScore(sc); await sleep(300);
+  const box = document.querySelector('.sheet .notes-box'); assert(box, 'notes in Score Info');
+  assert([...box.querySelectorAll('.note')].some(n => n.textContent.includes('Undated') && n.textContent.includes('Imported from forScore')), 'older single note shown as undated');
+  box.querySelector('textarea').value = 'Breathe after bar 12 <img src=x onerror="window.__pwn=1">';
+  [...box.querySelectorAll('button')].find(b => b.textContent === 'Add').click(); await sleep(300);
+  eq((await D.db.get('scores', sc.id)).noteLog.length, 1, 'saved straight away');
+  assert(!box.querySelector('.note-text img') && !window.__pwn, 'shown as plain text');
+  [...document.querySelectorAll('.sheet button')].find(b => b.textContent === 'Cancel').click(); await sleep(250);
+  eq(state.scores.get(sc.id).noteLog.length, 1, 'Cancel doesn\'t undo a note');
+  L.editScore(state.scores.get(sc.id)); await sleep(300);
+  [...document.querySelectorAll('.sheet button')].find(b => b.textContent === 'Save').click(); await sleep(300);
+  eq(state.scores.get(sc.id).noteLog.length, 1, 'Save keeps the note');
+  const sl = { id: D.uid('l_'), title: 'Notes setlist', createdAt: Date.now(), sort: 'manual', smart: null, items: [] }; await D.saveSetlist(sl);
+  L.setlistInfo(sl); await sleep(300);
+  const b2 = [...document.querySelectorAll('.sheet .notes-box')].pop(); b2.querySelector('textarea').value = 'Tune before the Bach';
+  [...b2.querySelectorAll('button')].find(b => b.textContent === 'Add').click(); await sleep(300);
+  eq((await D.db.get('setlists', sl.id)).noteLog[0].text, 'Tune before the Bach');
+  const B = await import('../js/backup.js'); const z = window.fflate.unzipSync(new Uint8Array(await (await B.buildBackupZip()).arrayBuffer()));
+  const man = JSON.parse(new TextDecoder().decode(z['freescore.json']));
+  assert(man.scores.find(x => x.id === sc.id).noteLog.length === 1 && man.setlists.find(x => x.id === sl.id).noteLog.length === 1, 'notes in backups');
+  (await import('../js/util.js')).closeTopSheet(); sc.notes = ''; sc.noteLog = []; await D.saveScore(sc);
+});
 test('Full backup contains PDFs, markings, setlists and bookmarks', async () => {
   const B = await import('../js/backup.js'); const blob = await B.buildBackupZip();
   const files = window.fflate.unzipSync(new Uint8Array(await blob.arrayBuffer()));

@@ -564,6 +564,7 @@ function setlistMenu(anchor, sl) {
     { label: 'Play', icon: 'play', fn: () => playSetlist(sl) },
     { label: 'Rename', icon: 'text', fn: async () => { const t = await promptDlg('Rename setlist', { value: sl.title }); if (t) { sl.title = t; await saveSetlist(sl); } } },
     { label: 'Move to Setlist Folder…', icon: 'folder', fn: async () => { const t = await promptDlg('Setlist folder', { value: sl.folder || '', placeholder: 'e.g. Gigs/2026' }); if (t != null) { sl.folder = cleanPath(t); await saveSetlist(sl); } } },
+    { label: 'Info & Notes', icon: 'info', fn: () => setlistInfo(sl) },
     { label: 'Set Date / Venue…', icon: 'clock', fn: async () => { const t = await promptDlg('Date, venue or note', { value: sl.date || '' }); if (t != null) { sl.date = t; await saveSetlist(sl); } } },
     { label: 'Duplicate', icon: 'copy', fn: async () => { const c = { ...structuredClone(sl), id: uid('l_'), title: sl.title + ' copy' }; await saveSetlist(c); } },
     { label: sl.pinnedSidebar ? 'Remove from Sidebar' : 'Show in Sidebar', icon: 'menu', fn: async () => { sl.pinnedSidebar = !sl.pinnedSidebar; await saveSetlist(sl); } },
@@ -600,7 +601,8 @@ function renderSetlist(content, top, r) {
   });
   const entries = M.expandSetlist(sl);
   const totalDur = entries.reduce((a, e) => a + (e.score?.duration || 0), 0);
-  const info = h('div', { class: 'toolbar2' }, h('span', { class: 'muted small grow' }, `${entries.length} items` + (totalDur ? ` · total ${fmtDur(totalDur)}` : '') + (sl.date ? ` · ${sl.date}` : '') + (sl.smart ? ' · Smart setlist (updates automatically)' : ' · Drag ≡ to reorder')));
+  const info = h('div', { class: 'toolbar2' }, h('span', { class: 'muted small grow' }, `${entries.length} items` + (totalDur ? ` · total ${fmtDur(totalDur)}` : '') + (sl.date ? ` · ${sl.date}` : '') + (sl.smart ? ' · Smart setlist (updates automatically)' : ' · Drag ≡ to reorder')),
+    btn((sl.noteLog || []).length ? `Notes (${sl.noteLog.length})` : 'Notes', () => setlistInfo(sl), { class: 'sm ghost', icon: 'info', title: 'Date, venue and notes for this setlist' }));
   if (!entries.length) { content.replaceChildren(info, empty('setlist', 'Empty setlist', sl.smart ? 'No scores match these rules yet.' : 'Add scores, bookmarks, a live folder or placeholders.')); return; }
   const list = h('div', { class: 'list' });
   if (sl.smart) {
@@ -925,6 +927,21 @@ export function pickScore(title, onPick) {
   setTimeout(() => q.focus(), 50);
 }
 
+// Notes save straight away (they don't wait for Save), and the draft shares them so Save can't undo a note.
+function notesFor(s, d) {
+  const box = h('div');
+  import('./notes.js').then(N => { s.noteLog = s.noteLog || []; d.noteLog = s.noteLog;
+    const live = { get noteLog() { return s.noteLog; }, set noteLog(v) { s.noteLog = d.noteLog = v; }, get notes() { return s.notes || ''; }, set notes(v) { s.notes = d.notes = v; } };
+    box.append(N.notesBox(live, () => saveScore(s), { placeholder: 'e.g. Breathe after bar 12; the conductor takes the coda slower' })); });
+  return box;
+}
+export function setlistInfo(sl) {
+  const date = h('input', { type: 'text', value: sl.date || '', placeholder: 'e.g. Sat 14 Dec, St John\'s Hall' });
+  date.addEventListener('change', async () => { sl.date = date.value.trim(); await saveSetlist(sl); });
+  const box = h('div');
+  import('./notes.js').then(N => box.append(N.notesBox(sl, () => saveSetlist(sl), { placeholder: 'e.g. Tune before the Bach; encore only if time allows' })));
+  sheet(sl.title, h('div', { class: 'form' }, h('label', { class: 'field full' }, 'Date, venue or other details', date), h('label', { class: 'field full' }, 'Notes', box)), { size: 'medium' });
+}
 export function editScore(s, draft = null) {
   const d = draft || structuredClone(s);
   const practiceLine = h('div', { style: { fontWeight: 600, color: 'var(--text)' } });
@@ -974,7 +991,7 @@ export function editScore(s, draft = null) {
       f('Duration', durIn), f('Reference / catalog #', inp('reference')),
       f('Printed page number of first page', h('input', { type: 'number', value: (d.pageOffset || 0) + 1, oninput: e => d.pageOffset = (+e.target.value || 1) - 1 })),
       f('Related scores (parts, full score, reduction…)', relatedBox, true),
-      f('Notes', (() => { const t = h('textarea', { rows: 3 }); t.value = d.notes || ''; t.addEventListener('input', () => d.notes = t.value); return t; })(), true)),
+      f('Notes', notesFor(s, d), true)),
     h('datalist', { id: 'keylist' }, KEYS.map(k => h('option', { value: k }))));
   const sh = sheet('Score Info', body, {
     left: btn('Cancel', () => { sh.close(); }, { class: 'ghost' }),

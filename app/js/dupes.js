@@ -34,6 +34,7 @@ export async function mergeGroup(group) {
   keep.aliases = [...paths];
   for (const f of ['composers', 'genres', 'tags', 'labels']) keep[f] = [...new Set([...(keep[f] || []), ...drop.flatMap(d => d[f] || [])])];
   for (const d of drop) for (const f of ['key', 'bpm', 'notes', 'reference', 'status']) if (!keep[f] && d[f]) keep[f] = d[f];
+  for (const d of drop) if (d.noteLog?.length) keep.noteLog = [...(keep.noteLog || []), ...d.noteLog.filter(n => !(keep.noteLog || []).some(k => k.id === n.id))];
   keep.rating = Math.max(keep.rating || 0, ...drop.map(d => d.rating || 0));
   keep.favorite = keep.favorite || drop.some(d => d.favorite);
   keep.playCount = (keep.playCount || 0) + drop.reduce((a, d) => a + (d.playCount || 0), 0);
