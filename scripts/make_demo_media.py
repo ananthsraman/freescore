@@ -23,12 +23,12 @@ W, H = 1180, 820
 # (tour step, seconds on screen, caption title, caption text). Condensed from the tour's "Say" lines.
 SCENES = [
     (0, 6.5, "Your library", "Folders, setlists and markings, all stored on your device and usable offline."),
-    (1, 6.5, "It opens MusicXML", "Parts from MuseScore, Finale or Sibelius are engraved into clean pages you can mark up."),
+    (1, 6.5, "It opens MusicXML", "Parts from MuseScore, Finale or Sibelius (here, the Minuet in G) become clean pages you can mark up."),
     (2, 10.0, "One-tap transposition", "Concert pitch to B♭ trumpet in one tap, key signature and all. E♭, F horn and octaves too."),
     (3, 7.0, "Linked versions", "The concert and B♭ parts are linked: switch between them at the same spot in the piece."),
     (4, 9.0, "Markings, made for brass", "Pencil, highlighter and brass stamps: valve fingerings, mutes, T-K tonguing, doits and falls."),
     (5, 9.0, "Practice Spots", "Box a hard passage. Start slow; after three clean reps in a row it offers the next tempo step."),
-    (6, 7.5, "A tempo for every section", "The metronome follows the music: 108 for the tonguing study, 72 for the slurs."),
+    (6, 7.5, "A tempo for every section", "The metronome follows the music: 108 for Arban No. 28, 60 for the long-note studies."),
     (7, 7.0, "Drone & tuner", "A drone in the piece's key for long tones, and a tuner that can show B♭ note names."),
     (8, 7.0, "Performance safety", "Stage Lock blocks stray taps on stage, and pedals have a double-turn guard."),
     (9, 8.0, "Nothing gets lost", "Backups include every PDF. Device sync keeps the newest edit, and any sync can be undone."),
