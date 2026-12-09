@@ -24,6 +24,8 @@ jobs:
           python-version: "3.12"
       - name: Offline cache lists every file the app needs
         run: python scripts/check_offline_cache.py
+      - name: Demo music is credited and public domain
+        run: python scripts/check_demo_kit.py
       - name: JavaScript modules parse
         run: |
           # .mjs makes Node parse each file as an ES module, the way the browser loads them

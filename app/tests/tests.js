@@ -68,14 +68,14 @@ test('Zip import keeps folder structure', async () => {
   eq(r.added, 2); const paths = r.scores.map(s => s.path).sort(); eq(paths, ['Zips/Band Book/Hymns', 'Zips/Band Book/Marches']);
 });
 test('MusicXML import engraves pages and keeps the source', async () => {
-  const xml = await (await fetch('demo-kit/Morning%20Fanfare%20(concert%20pitch).musicxml')).text();
-  const r = await I.importItems([{ file: new File([xml], 'Morning Fanfare (concert pitch).musicxml'), rel: '' }], 'Trumpet', { silent: true });
+  const xml = await (await fetch('demo-kit/minuet-in-g-concert.musicxml')).text();
+  const r = await I.importItems([{ file: new File([xml], 'Minuet in G (concert pitch).musicxml'), rel: '' }], 'Trumpet', { silent: true });
   eq(r.added, 1); const s = r.scores[0]; assert(s.pageCount >= 1); eq(s.source.kind, 'musicxml'); assert(await D.getFileBlob(s.source.fileId), 'source kept');
   window.__mx = s;
 });
 test('Compressed .mxl is unzipped', async () => {
   const X = await import('../js/musicxml.js');
-  const xml = await (await fetch('demo-kit/Morning%20Fanfare%20(concert%20pitch).musicxml')).text();
+  const xml = await (await fetch('demo-kit/minuet-in-g-concert.musicxml')).text();
   const mxl = window.fflate.zipSync({ 'META-INF/container.xml': window.fflate.strToU8('<container><rootfiles><rootfile full-path="score.xml"/></rootfiles></container>'), 'score.xml': window.fflate.strToU8(xml) });
   assert(X.isMusicXml(await X.readMusicXml(new Blob([mxl]))));
 });
@@ -93,7 +93,7 @@ test('Scanned/PDF score: convert → linked MusicXML version → transpose', asy
   await L.transposeDialog(scan); await sleep(100);
   assert([...document.querySelectorAll('.sheet-wrap')].some(e => e.innerText.includes('convert first')), 'convert guide shown');
   document.querySelectorAll('.sheet-wrap').forEach(e => e.remove());
-  const xml = await (await fetch('demo-kit/Morning%20Fanfare%20(concert%20pitch).musicxml')).text();
+  const xml = await (await fetch('demo-kit/minuet-in-g-concert.musicxml')).text();
   const conv = await X.attachConversion(scan, new File([xml], 'Scanned Etude.musicxml'));
   eq(conv.title, scan.title); eq(conv.path, 'Trumpet'); assert(conv.related.includes(scan.id)); assert(state.scores.get(scan.id).related.includes(conv.id), 'two-way link');
   eq(X.convertedVersion(state.scores.get(scan.id), state.scores)?.id, conv.id, 'found from the scan');
@@ -261,9 +261,15 @@ test('Undoing a sync with a restore point sticks', async () => {
 });
 
 // ---------------- Whole app ----------------
-test('Demo library builds (3 engraved pieces + setlist)', async () => {
+test('Demo library builds from the public-domain kit (5 pieces, linked score + part, setlist)', async () => {
   const Dm = await import('../js/demo.js'); await Dm.makeDemo(); await sleep(300);
-  assert([...state.scores.values()].some(s => s.title === 'Sonatina in G')); assert([...state.setlists.values()].some(s => s.title === 'Demo Recital'));
+  const by = t => [...state.scores.values()].find(s => s.title === t && !s.deletedAt);
+  for (const t of ['Brandenburg Concerto No. 2 — Full Score', 'Brandenburg Concerto No. 2 — Trumpet', 'Cello Suite No. 1, BWV 1007', 'Prelude in C major, BWV 846', 'O nata lux de lumine']) assert(by(t), t);
+  const full = by('Brandenburg Concerto No. 2 — Full Score'), part = by('Brandenburg Concerto No. 2 — Trumpet');
+  assert(full.related.includes(part.id) && part.related.includes(full.id), 'score and part linked both ways');
+  eq(full.pageCount, 34); eq(part.pageCount, 5);
+  assert([...state.bookmarks.values()].some(b => b.scoreId === full.id && b.title === 'II. Andante' && b.start === 21));
+  const sl = [...state.setlists.values()].find(s => s.title === 'Demo Recital'); assert(sl); eq(sl.items.length, 5);
 });
 test('Lesson demo tour runs all steps without errors', async () => {
   const e0 = errors.length; const T = await import('../js/tour.js'); await T.startTour(); await sleep(500);
@@ -273,6 +279,19 @@ test('Lesson demo tour runs all steps without errors', async () => {
   eq(steps, 11, 'steps'); next().click(); await sleep(300);
   assert(!document.querySelector('.tour-card'), 'card closed'); eq(state.settings.stageLock, false, 'stage lock restored');
   eq(errors.slice(e0), [], 'no errors');
+});
+test('Tour content is real public-domain music', async () => {
+  const ids = state.settings.lessonDemo; eq(ids.v, 2, 'current tour content');
+  eq(state.scores.get(ids.etude).title, 'Arban — First Studies'); eq(state.scores.get(ids.etude).pageCount, 16);
+  eq(state.scores.get(ids.concert).title, 'Minuet in G (concert pitch)'); eq(state.scores.get(ids.bflat).title, 'Minuet in G (B♭ trumpet)');
+  assert(!/Fanfare|Flexibility|freeScore Demo/.test([...state.scores.values()].map(s => s.title + ' ' + (s.composers || []).join(' ')).join(' ')), 'no invented pieces');
+});
+test('No reminders by default: the backup reminder is off until the user turns it on', async () => {
+  eq(D.DEFAULT_SETTINGS.backupReminderDays, 0, "default is off");
+  const A = await import('../js/app.js'); const was = state.settings.backupReminderDays;
+  await D.setSetting('backupReminderDays', 0); await D.setSetting('lastBackup', 0); eq(!!A.backupDue(), false, 'no banner when off');
+  await D.setSetting('backupReminderDays', 7); eq(!!A.backupDue(), state.scores.size > 0, 'still available when the user opts in');
+  await D.setSetting('backupReminderDays', was ?? 0);
 });
 test('Tour: tapping Next mid-step stops the old step (no leftover toolbars)', async () => {
   const T = await import('../js/tour.js'); const V = await import('../js/viewer.js');
@@ -295,7 +314,7 @@ test('Tour: leaving the Related menu step leaves nothing blocking taps', async (
 test('Security: imported names and titles can’t run code', async () => {
   window.__xss = 0; const evil = '<img src=x onerror="window.__xss=1">';
   const s = await addScore(1, evil + '.pdf', 'Tests'); s.composers = [evil]; s.notes = '<script>window.__xss=1</script>'; await D.saveScore(s);
-  const xml = (await (await fetch('demo-kit/Morning%20Fanfare%20(concert%20pitch).musicxml')).text()).replace(/<work-title>[^<]*/, '<work-title>&lt;img src=x onerror="window.__xss=1"&gt;');
+  const xml = (await (await fetch('demo-kit/minuet-in-g-concert.musicxml')).text()).replace(/<work-title>[^<]*/, '<work-title>&lt;img src=x onerror="window.__xss=1"&gt;');
   const X = await import('../js/musicxml.js'); await X.importMusicXml(new File([xml], 'evil.musicxml'), 'Tests');
   const A = await import('../js/app.js'); A.go({ name: 'folder', path: 'Tests' }); await sleep(600);
   A.go({ name: 'search', q: 'img' }); await sleep(600);
@@ -327,7 +346,7 @@ test('Privacy: importing, converting, transposing and backing up stay on the dev
   const t0 = performance.now();
   try {
     const scan = await addScore(2, 'Private Scan.pdf', 'Tests'); const X = await import('../js/musicxml.js');
-    const xml = await (await real('demo-kit/Morning%20Fanfare%20(concert%20pitch).musicxml')).text();
+    const xml = await (await real('demo-kit/minuet-in-g-concert.musicxml')).text();
     const conv = await X.attachConversion(scan, new File([xml], 'Private.musicxml')); await X.transposeCopy(conv, 2, 'B♭');
     const B = await import('../js/backup.js'); const bk = await B.buildBackupZip(); assert(bk && (bk.size || bk.length), "backup built");
     await sleep(200);
