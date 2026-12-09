@@ -52,6 +52,32 @@ test('Importing the same file twice is detected as a duplicate', async () => {
   const bytes = await makePdf(2, 'Dup'); await I.addPdf(bytes, { name: 'Dup.pdf', path: 'Tests' });
   const r = await I.addPdf(bytes, { name: 'Dup again.pdf', path: 'Tests' }); assert(r.duplicate, 'second import flagged duplicate');
 });
+test('Duplicate check on import: keep both / merge / skip, and silent when there\'s no match', async () => {
+  const bytes = await (await D.getFileBlob(S1.fileId)).arrayBuffer(); const ex = state.scores.get(S1.id);
+  const file = () => new File([bytes.slice(0)], 'Study again.pdf', { type: 'application/pdf' });
+  const count = () => [...state.scores.values()].filter(s => !s.deletedAt).length;
+  let asked = []; const ask = action => (name, e) => { asked.push([name, e.id]); return { action, all: false }; };
+  // no match: nothing is asked
+  let n = count(); await I.importItems([{ file: new File([await makePdf(1, 'Fresh')], 'Fresh.pdf'), rel: '' }], 'Tests/Dupcheck', { silent: true, askDuplicate: ask('skip') });
+  eq(asked.length, 0, 'silent when there is no match'); eq(count(), n + 1);
+  n = count(); await I.importItems([{ file: file(), rel: '' }], 'Tests/Dupcheck', { silent: true, askDuplicate: ask('skip') });
+  eq(asked, [['Study again.pdf', ex.id]], 'asked, naming the existing score'); eq(count(), n, 'skip adds nothing');
+  await I.importItems([{ file: file(), rel: '' }], 'Tests/Dupcheck', { silent: true, askDuplicate: ask('merge') });
+  eq(count(), n, 'merge adds no second copy'); assert(state.scores.get(S1.id).aliases.includes('Tests/Dupcheck'), 'existing score now also shows in the new folder');
+  await I.importItems([{ file: file(), rel: '' }], 'Tests/Dupcheck2', { silent: true, askDuplicate: ask('keep') });
+  eq(count(), n + 1, 'keep both adds a separate copy');
+  // "do the same for the rest": asked once for two duplicates
+  asked = []; n = count();
+  await I.importItems([{ file: file(), rel: 'a' }, { file: file(), rel: 'b' }], 'Tests/Dupcheck3', { silent: true, askDuplicate: (nm, e) => { asked.push(nm); return { action: 'skip', all: true }; } });
+  eq(asked.length, 1, 'choice applied to the rest'); eq(count(), n);
+  // the real dialog
+  const p = I.importItems([{ file: file(), rel: '' }], 'Tests/Dupcheck4', {}); await sleep(600);
+  const sh = [...document.querySelectorAll('.sheet')].find(x => x.textContent.includes('Already in your library')); assert(sh, 'dialog shown');
+  eq([...sh.querySelectorAll('button')].map(b => b.textContent).filter(t => ['Keep both', 'Merge', 'Skip'].includes(t)), ['Keep both', 'Merge', 'Skip']);
+  [...sh.querySelectorAll('button')].find(b => b.textContent === 'Skip').click(); await p; eq(count(), n, 'Skip from the dialog');
+  document.querySelectorAll('.sheet-wrap').forEach(e => e.remove());
+  const S1now = state.scores.get(S1.id); S1now.aliases = (S1now.aliases || []).filter(a => !a.startsWith('Tests/Dupcheck')); await D.saveScore(S1now);
+});
 test('Images → PDF (scans / phone photos)', async () => {
   const c = document.createElement('canvas'); c.width = 400; c.height = 520; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 520); x.fillStyle = '#000'; x.fillRect(40, 100, 320, 4);
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
