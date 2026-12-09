@@ -4,7 +4,7 @@
 //  • Reach the goal tempo with 5 clean in a row → mastered.
 //  • "Random spot" jumps to an unmastered spot anywhere in the library (interleaved practice
 //    beats block repetition for long-term retention).
-import { state, saveScore, uid } from './db.js';
+import { state, saveScore, uid, db, putFile, getFileBlob } from './db.js';
 import { h, icon, btn, toast, promptDlg, confirmDlg, fmtAgo, sheet } from './util.js';
 
 const STREAK_TO_BUMP = 3, STREAK_TO_MASTER = 5;
@@ -88,13 +88,76 @@ function spotDialog(name, start, goal) {
 }
 
 // ----- the spot coach panel -----
+// ---------- Takes: record yourself inside a spot, then compare the latest take with an earlier one ----------
+// Takes stay on this device with the spot (and go into backups and syncs). Nothing records unless you tap Record.
+const TK = { rec: null, stream: null, chunks: [], start: 0, player: null, playing: null };
+const takeLabel = t => `${t.bpm} BPM · ${fmtAgo(t.at)}`;
+export async function saveTake(sc, sp, blob, dur) {
+  const fileId = await putFile(blob, `${sp.title} — take`);
+  const t = { id: uid('tk'), fileId, at: Date.now(), bpm: sp.bpm, dur: Math.round(dur * 10) / 10 };
+  sp.takes = [...(sp.takes || []), t]; await saveScore(sc); return t;
+}
+export async function deleteTake(sc, sp, t) { sp.takes = (sp.takes || []).filter(x => x.id !== t.id); await db.del('files', t.fileId); await saveScore(sc); }
+// What "Compare" plays: the latest take, then the chosen earlier one (the first take if none is chosen).
+export function compareQueue(sp, earlierId) {
+  const ts = sp.takes || []; if (ts.length < 2) return ts.slice(-1);
+  const latest = ts[ts.length - 1];
+  return [latest, ts.find(t => t.id === earlierId && t.id !== latest.id) || ts[0]];
+}
+async function startTake() {
+  const T = await import('./tools.js'); T.setAudioSession('play-and-record');
+  TK.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+  TK.rec = new MediaRecorder(TK.stream, mime ? { mimeType: mime } : undefined);
+  TK.chunks = []; TK.rec.ondataavailable = e => e.data.size && TK.chunks.push(e.data);
+  TK.rec.start(500); TK.start = Date.now();
+}
+async function stopTake() {
+  const rec = TK.rec; TK.rec = null;
+  await new Promise(r => { rec.onstop = r; rec.stop(); });
+  TK.stream.getTracks().forEach(t => t.stop()); TK.stream = null;
+  (await import('./tools.js')).setAudioSession('playback');
+  return { blob: new Blob(TK.chunks, { type: rec.mimeType || 'audio/mp4' }), dur: (Date.now() - TK.start) / 1000 };
+}
+function stopPlayback() { if (TK.player) { TK.player.pause(); URL.revokeObjectURL(TK.player.src); } TK.player = null; TK.playing = null; }
+async function playTakes(list, onChange) {
+  stopPlayback(); const run = {}; TK.playing = run;
+  for (const t of list) {
+    if (TK.playing !== run) return;
+    const blob = await getFileBlob(t.fileId); if (!blob) continue;
+    const a = new Audio(URL.createObjectURL(blob)); TK.player = a; run.take = t; onChange();
+    await new Promise(r => { a.onended = a.onerror = r; a.play().catch(r); });
+    URL.revokeObjectURL(a.src);
+  }
+  if (TK.playing === run) { TK.player = null; TK.playing = null; onChange(); }
+}
+
 export async function openSpot(sc, sp) {
   const T = await import('./tools.js');
   T.closePanel('spot');
   const body = h('div', { class: 'spot-panel' });
   const p = T.floatingPanel('spot', 'Practice Spot', body, { width: 330 });
   const save = () => saveScore(sc);
+  let earlierId = null, recTimer = 0;
+  const takesRow = () => {
+    const ts = sp.takes || [], latest = ts[ts.length - 1];
+    const recBtn = btn(TK.rec ? `■ Stop · ${Math.round((Date.now() - TK.start) / 1000)}s` : '● Record take', async () => {
+      if (TK.rec) { clearInterval(recTimer); const { blob, dur } = await stopTake(); if (dur >= 0.5) await saveTake(sc, sp, blob, dur); draw(); return; }
+      stopPlayback();
+      try { await startTake(); } catch { return toast('Microphone permission is needed to record a take'); }
+      recTimer = setInterval(() => { if (!TK.rec || !body.isConnected) return clearInterval(recTimer); draw(); }, 1000); draw();
+    }, { class: 'sm' + (TK.rec ? ' danger' : ''), title: 'Record yourself playing this spot' });
+    const playing = TK.playing?.take;
+    return h('div', { class: 'spot-takes' },
+      h('div', { class: 'row gap wrap' }, recBtn,
+        latest ? btn(playing && TK.playing ? '■ Stop' : '▶ Latest', () => { if (TK.playing) { stopPlayback(); draw(); } else playTakes([latest], draw); }, { class: 'sm' }) : null,
+        ts.length > 1 ? btn('⇄ Compare', () => playTakes(compareQueue(sp, earlierId), draw), { class: 'sm', title: 'Play the latest take, then the earlier one' }) : null),
+      ts.length > 1 ? h('label', { class: 'row gap small muted' }, 'Compare with',
+        h('select', { class: 'grow', onchange: e => { earlierId = e.target.value; } }, ts.slice(0, -1).map(t => h('option', { value: t.id, selected: t.id === (earlierId || ts[0].id) }, takeLabel(t))))) : null,
+      h('div', { class: 'tiny muted' }, playing ? `Playing ${playing === latest ? 'latest' : 'earlier'} take (${takeLabel(playing)})` : ts.length ? `${ts.length} take${ts.length > 1 ? 's' : ''} · latest ${takeLabel(latest)}` : 'Takes stay on this device with the spot'));
+  };
   const draw = () => {
+    if (!body.isConnected && body.childElementCount) { stopPlayback(); return; }
     const n = streakOf(sp);
     const today = (sp.reps || []).filter(r => r.at > Date.now() - 864e5);
     const pct = sp.goal > sp.start ? Math.min(1, (sp.bpm - sp.start) / (sp.goal - sp.start)) : 1;
@@ -110,6 +173,7 @@ export async function openSpot(sc, sp) {
       h('div', { class: 'row gap' },
         btn('✗ Missed', () => rep(false), { class: 'grow danger-soft' }),
         btn('✓ Clean', () => rep(true), { class: 'grow primary' })),
+      takesRow(),
       h('div', { class: 'small muted', style: { textAlign: 'center', marginTop: '6px' } }, n >= STREAK_TO_BUMP && sp.bpm < sp.goal ? `${n} clean in a row — try ${Math.min(sp.goal, sp.bpm + sp.step)}!` : `Today: ${today.filter(r => r.ok).length} clean of ${today.length}`),
       h('div', { class: 'row gap wrap', style: { marginTop: '10px' } },
         btn('Metronome', () => { T.metronomeCommand('start', sp.bpm); }, { icon: 'metronome', class: 'sm' }),
@@ -120,6 +184,7 @@ export async function openSpot(sc, sp) {
           { label: 'Set goal tempo', icon: 'target', fn: async () => { const g = +(await promptDlg('Goal tempo (BPM)', { value: String(sp.goal) })); if (g) { sp.goal = g; await save(); draw(); } } },
           { label: 'Tempo step', icon: 'up', fn: async () => { const g = +(await promptDlg('BPM added per step', { value: String(sp.step) })); if (g) { sp.step = g; await save(); draw(); } } },
           { label: sp.mastered ? 'Practise again' : 'Mark mastered', icon: 'check', fn: async () => { sp.mastered = !sp.mastered; await save(); redraw(); } },
+          ...(sp.takes || []).length ? [{ label: 'Delete a take…', icon: 'mic', fn: e2 => (import('./util.js')).then(u => u.menu(null, sp.takes.map(t => ({ label: takeLabel(t), icon: 'trash', danger: true, fn: async () => { await deleteTake(sc, sp, t); draw(); } })), { title: 'Delete which take?' })) }] : [],
           { label: 'Reset history', icon: 'rotate', fn: async () => { sp.reps = []; sp.bpm = sp.start; sp.mastered = false; await save(); redraw(); } },
           { label: 'Delete spot', icon: 'trash', danger: true, fn: async () => { if (await confirmDlg(`Delete “${sp.title}”?`, { danger: true, ok: 'Delete' })) { sc.spots = sc.spots.filter(x => x !== sp); await save(); p.close(); redraw(); } } },
         ]), { icon: 'more', class: 'sm ghost' })));

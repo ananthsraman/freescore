@@ -1,7 +1,7 @@
 // Backup & restore: one-tap full-library backup (.freescore zip) to iCloud / USB drive / Google Drive /
 // any Files location; streaming zip so big libraries work; merge or replace restore; daily automatic
 // metadata snapshots; folder-structured PDF export; CSV metadata.
-import { state, db, setSetting, notify, loadState, storageEstimate, uid, getTombstones, setTombstones } from './db.js';
+import { state, db, setSetting, notify, loadState, storageEstimate, uid, getTombstones, setTombstones, scoreFileIds } from './db.js';
 import { h, icon, btn, sheet, toast, confirmDlg, saveFile, fmtBytes, fmtAgo, pickFiles, download } from './util.js';
 import { progressUI, exportCsvMetadata, importCsvMetadata } from './importer.js';
 import { liveScores } from './model.js';
@@ -29,7 +29,7 @@ export async function buildBackupZip({ scoreIds = null, setlistIds = null, inclu
   };
   if (includeSettings) { const rec = await db.get('settings', 'recordings'); if (rec) manifest.settings.push(rec); }
   const fileIds = new Set();
-  for (const s of scores) { if (s.fileId) fileIds.add(s.fileId); if (s.source?.fileId) fileIds.add(s.source.fileId); for (const a of s.audio || []) a.fileId && fileIds.add(a.fileId); }
+  for (const s of scores) for (const f of scoreFileIds(s)) fileIds.add(f);
   if (includeSettings) for (const r of (await db.get('settings', 'recordings'))?.value || []) fileIds.add(r.fileId);
   const add = (name, bytes) => { const f = new ZipPassThrough(name); zip.add(f); f.push(bytes, true); };
   add('freescore.json', strToU8(JSON.stringify(manifest)));

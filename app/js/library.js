@@ -771,6 +771,7 @@ export async function purgeScore(s) {
   const stillUsed = [...state.scores.values()].some(o => o.fileId === s.fileId);
   if (!stillUsed && s.fileId) await db.del('files', s.fileId);
   for (const a of s.audio || []) if (a.fileId) await db.del('files', a.fileId);
+  for (const sp of s.spots || []) for (const t of sp.takes || []) if (t.fileId) await db.del('files', t.fileId);
   if (s.source?.fileId) await db.del('files', s.source.fileId);
   const anns = await db.byIndex('annotations', 'scoreId', s.id); await db.delMany('annotations', anns.map(a => a.key));
   for (const b of [...state.bookmarks.values()]) if (b.scoreId === s.id) { state.bookmarks.delete(b.id); await db.del('bookmarks', b.id); }
