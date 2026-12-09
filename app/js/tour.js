@@ -2,7 +2,7 @@
 // and reads the short "Say" line on the card. Built for showing freeScore to a teacher in a lesson.
 // Start it from Home › Demo Tour, Settings › About, or by opening the app with #tour at the end of the URL.
 import { state, uid, saveScore, saveBookmark, saveSetlist, setSetting, putAnnotations } from './db.js';
-import { h, icon, btn, toast } from './util.js';
+import { h, icon, btn, toast, closeMenus } from './util.js';
 
 const FOLDER = 'Lesson Demo';
 
@@ -69,7 +69,7 @@ let closing = null;
 function closeAll() {
   return closing ||= (async () => {
     const T = await tools(); ['metronome', 'drone', 'tuner', 'piano', 'spot'].forEach(p => T.closePanel(p));
-    document.querySelectorAll('.sheet-wrap, .popmenu').forEach(e => e.remove());
+    document.querySelectorAll('.sheet-wrap').forEach(e => e.remove()); closeMenus(); // menus come with an invisible tap-catching shade
     const V = await viewer();
     if (V.V.open && V.V.annotating) await V.toggleAnnotate();
   })().finally(() => { closing = null; });
@@ -95,7 +95,7 @@ const STEPS = [
     run: async () => { await openScore(S('bflat').id, { page: 0 }); await sleep(300); const b = [...document.querySelectorAll('#viewer button')].find(x => x.title?.includes('related')); b?.click(); } },
   { title: 'Markings, made for brass', say: 'Pencil, highlighter and a stamp set for brass: stacked valve fingerings, mutes, T-K tonguing, doits and falls. The page moves down so the toolbar never covers the music, and every stroke saves instantly.',
     vs: 'Common forScore complaints: pen lag, markings that shift, toolbars covering music, extra stamps in the paid Pro tier.',
-    run: async () => { document.querySelectorAll('.popmenu').forEach(e => e.remove()); await openScore(S('etude').id, { page: 0, force: true }); const V = await viewer(); if (!V.V.annotating) await V.toggleAnnotate(); await sleep(500); (await import('./annotate.js')).stampPicker('Winds & Brass'); } },
+    run: async () => { closeMenus(); await openScore(S('etude').id, { page: 0, force: true }); const V = await viewer(); if (!V.V.annotating) await V.toggleAnnotate(); await sleep(500); (await import('./annotate.js')).stampPicker('Winds & Brass'); } },
   { title: 'Practice Spots', say: 'For hard passages I box them as a Practice Spot. It starts me slow, and after three clean reps in a row it bumps the tempo until I hit the goal. It also reminds me which spots I haven’t practised lately.',
     vs: 'Built-in tempo ladder: no separate practice app needed.',
     run: async () => { await closeAll(); await openScore(S('etude').id, { page: 1 }); const sc = S('etude'); const sp = (sc.spots || [])[0]; if (sp) (await import('./spots.js')).openSpot(sc, sp); } },
