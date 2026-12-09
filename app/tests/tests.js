@@ -282,6 +282,15 @@ test('Tour: tapping Next mid-step stops the old step (no leftover toolbars)', as
   eq(document.querySelector('.tour-card b')?.innerText, 'Every section has its own tempo'); eq(nextBtn()?.innerText, 'Next', 'card not overwritten by a stale step');
   T.endTour(); await sleep(300);
 });
+test('Tour: leaving the Related menu step leaves nothing blocking taps', async () => {
+  const T = await import('../js/tour.js');
+  const nextBtn = () => [...document.querySelectorAll('.tour-card button')].find(b => /Next|Working/.test(b.innerText));
+  const idle = async () => { for (let i = 0; i < 80 && nextBtn()?.innerText.includes('Working'); i++) await sleep(100); };
+  await T.startTour(3); await idle(); assert(document.querySelector('.popmenu'), 'Related menu shown');
+  nextBtn().click(); await sleep(300); await idle();
+  eq(document.querySelectorAll('.popmenu, .menu-shade').length, 0, 'no menu or invisible shade left over');
+  T.endTour(); await sleep(300);
+});
 // ---------------- Privacy & security ----------------
 test('Security: imported names and titles can’t run code', async () => {
   window.__xss = 0; const evil = '<img src=x onerror="window.__xss=1">';
