@@ -137,6 +137,7 @@ export const DEFAULT_SETTINGS = {
   lastBackup: 0,
   backupReminderDays: 0, // off: freeScore never nags; the user can turn a reminder on
   stageLock: false,
+  performanceMode: false,     // setlists only; the user turns it on (Settings, setlist Perform button or reader options)
   faceGestures: false,
   autoCropOnImport: false,
   lastOpenedPath: '',

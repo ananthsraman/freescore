@@ -343,6 +343,9 @@ input.switch:checked::after { transform: translateX(20px); }
 .kbd-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
 kbd { font: 12px ui-monospace, monospace; background: var(--bg3); border-radius: 5px; padding: 2px 6px; border: 1px solid var(--line); }
 .stage-hint { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,.75); color: #fff; padding: 10px 16px; border-radius: 12px; display: flex; gap: 8px; align-items: center; font-size: 14px; opacity: 0; pointer-events: none; z-index: 50; }
+/* Performance mode: nothing but the music, and a quiet next-piece hint on the last page */
+#viewer.perform .spot-box, #viewer.perform .spot-shade { display: none !important; }
+.next-hint { position: fixed; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 46vw; padding: 6px 12px; border-radius: 999px; background: rgba(20,20,22,.72); color: #fff; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; z-index: 45; }
 .stage-hint.show { animation: hintfade 1.6s ease; }
 @keyframes hintfade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 /* page overview */

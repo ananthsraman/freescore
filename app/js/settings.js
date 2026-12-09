@@ -33,6 +33,7 @@ export async function renderSettings(content, top) {
       toggle('scrollMode', 'Continuous vertical scrolling', 'Pages flow like a web page instead of turning'),
       choice('pedalDebounce', 'Double-turn guard (pedals & keys)', [[0, 'Off'], [250, 'Short (¼ s)'], [350, 'Normal (⅓ s)'], [600, 'Long (½ s+)']], 'Stops a bouncy or held pedal from skipping two pages', true),
       toggle('keepAwake', 'Keep screen awake while reading'),
+      toggle('performanceMode', 'Performance mode for setlists', 'Off by default. When on, playing a setlist turns on Stage Lock, keeps the screen awake, hides messages and practice overlays, and shows the next piece on the last page. You can also use Perform on any setlist.'),
       toggle('stageLock', 'Stage lock', 'For performances: page turns still work, but menus, markings, zoom and closing are locked. Press and hold the page to unlock.'),
       h('div', { class: 'gi click', onclick: pedalSetup }, icon('keyboard', 22), h('div', { class: 'grow' }, h('div', {}, 'Bluetooth pedals & keyboard'), h('div', { class: 'small muted' }, `Next: ${fmtKeys(s.pedalKeys.next)} · Back: ${fmtKeys(s.pedalKeys.prev)}`)), icon('fwd', 16)),
     ]),
