@@ -2,6 +2,15 @@
 
 All notable changes are listed here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [1.0.1] - 2026-12-09
+
+### Added
+- A 90-second captioned demo video, published at [demo.html](https://ananthsraman.github.io/freescore/demo.html), and a highlights GIF in the README.
+- `scripts/make_demo_media.py`, which records both from the built-in tour in a fresh browser profile. It needs no ffmpeg: Chrome encodes the MP4 itself.
+
+### Fixed
+- Demo tour: moving on from the "Linked versions" step left the Related menu's invisible backdrop in place, so the next tap did nothing.
+
 ## [1.0.0] - 2026-12-09
 
 First public release.

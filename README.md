@@ -15,7 +15,11 @@ and transpose MusicXML parts in one tap. Everything stays on your device.
 ![No build step](https://img.shields.io/badge/build-none-brightgreen)
 ![PWA](https://img.shields.io/badge/PWA-offline%20ready-5a0fc8)
 
-**[Open the app →](https://ananthsraman.github.io/freescore/)** &nbsp;·&nbsp; **[Take the 5-minute tour →](https://ananthsraman.github.io/freescore/#tour)** &nbsp;·&nbsp; [User guide](docs/USER_GUIDE.md) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md)
+**[Open the app →](https://ananthsraman.github.io/freescore/)** &nbsp;·&nbsp; **[Watch the 90-second demo ▶](https://ananthsraman.github.io/freescore/demo.html)** &nbsp;·&nbsp; [Take the interactive tour](https://ananthsraman.github.io/freescore/#tour) &nbsp;·&nbsp; [User guide](docs/USER_GUIDE.md) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md)
+
+<a href="https://ananthsraman.github.io/freescore/demo.html"><img src="docs/media/highlights.gif" width="720" alt="Animated highlights: a concert-pitch part re-engraved for B♭ trumpet, pencil markings with brass stamps, and a Practice Spot stepping the tempo up from 76 to 81"></a>
+
+<sub>Highlights from the <a href="https://ananthsraman.github.io/freescore/demo.html">captioned demo video</a>, recorded automatically from the built-in tour.</sub>
 
 </div>
 
@@ -110,8 +114,9 @@ app/                  the whole web app; deployed as-is to GitHub Pages
   css/app.css         all styling, light and dark
   vendor/             PDF.js, pdf-lib, fflate, OpenSheetMusicDisplay
   tests.html, tests/  in-browser test suite
-scripts/              headless test runner, screenshot generator
-docs/                 user guide, architecture notes, screenshots
+  demo.html, media/   the 90-second demo video page
+scripts/              headless test runner, screenshot and demo-video generators
+docs/                 user guide, architecture notes, screenshots, README GIF
 .github/              CI, Pages deployment, issue and PR templates
 ```
 
