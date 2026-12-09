@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Performance mode for setlists**, off by default. Start it with **Perform** on a setlist, from the reader's display options, or in Settings › Page Turning. It turns on Stage Lock, keeps the screen awake, hides messages and Practice Spot boxes, and shows a quiet "Next: …" hint on the last page of each piece. Press and hold the page to unlock.
+
 ## [1.0.2] - 2026-12-09
 
 ### Changed
