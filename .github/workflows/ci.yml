@@ -1,0 +1,53 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Static checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Offline cache lists every file the app needs
+        run: python scripts/check_offline_cache.py
+      - name: JavaScript modules parse
+        run: |
+          # .mjs makes Node parse each file as an ES module, the way the browser loads them
+          tmp=$(mktemp -d)
+          for f in app/js/*.js app/sw.js; do
+            cp "$f" "$tmp/$(basename "$f" .js).mjs"
+            node --check "$tmp/$(basename "$f" .js).mjs" || { echo "::error file=$f::syntax error"; exit 1; }
+          done
+          echo "All $(ls app/js/*.js | wc -l) modules parse"
+
+  browser-tests:
+    name: Browser tests (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+      - name: Install Playwright
+        run: |
+          pip install -r scripts/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Run the in-browser test suite
+        run: python scripts/run_browser_tests.py

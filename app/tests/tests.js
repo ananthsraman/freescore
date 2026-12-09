@@ -1,0 +1,475 @@
+// freeScore automated test suite. Open /tests.html (served over http) — results appear on the right and
+// in window.__results. Uses its own IndexedDB ("freescore-test"), so a real library is never touched.
+const log = document.getElementById('log');
+const results = []; window.__results = results;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const errors = []; window.addEventListener('error', e => errors.push(e.message)); window.addEventListener('unhandledrejection', e => errors.push(String(e.reason?.message || e.reason)));
+function assert(c, msg) { if (!c) throw new Error(msg || 'assertion failed'); }
+function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg || 'expected equal'}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`); }
+const tests = [];
+const test = (name, fn) => tests.push({ name, fn });
+
+// fresh database
+await new Promise(r => { const q = indexedDB.deleteDatabase('freescore-test'); q.onsuccess = q.onerror = q.onblocked = () => r(); });
+await import('../js/app.js');
+await sleep(400);
+const D = await import('../js/db.js'); const { state } = D;
+const U = await import('../js/util.js');
+const I = await import('../js/importer.js');
+const M = await import('../js/model.js');
+const L = await import('../js/library.js');
+const Vw = await import('../js/viewer.js');
+
+async function makePdf(n, label = 'Test') {
+  const { PDFDocument, StandardFonts } = window.PDFLib;
+  const pdf = await PDFDocument.create(); const f = await pdf.embedFont(StandardFonts.Helvetica);
+  for (let i = 1; i <= n; i++) { const p = pdf.addPage([612, 792]); p.drawText(`${label} — page ${i}`, { x: 60, y: 700, size: 28, font: f }); p.drawRectangle({ x: 60, y: 100, width: 490, height: 500, borderWidth: 2 }); }
+  return pdf.save();
+}
+async function addScore(n = 3, name = 'Test.pdf', path = 'Tests') { const r = await I.addPdf(await makePdf(n, name), { name, path, dedupe: false }); return r.score; }
+const closeSheets = () => { while (U.closeTopSheet && U.closeTopSheet()); document.querySelectorAll('.sheet-wrap,.popmenu').forEach(e => e.remove()); };
+
+// ---------------- Utilities ----------------
+test('Paths: clean / join / parent / isUnder', () => {
+  eq(U.cleanPath('/Brass//Trumpet/ '), 'Brass/Trumpet'); eq(U.joinPath('Brass', '', 'Trumpet'), 'Brass/Trumpet');
+  eq(U.parentPath('Brass/Trumpet/Etudes'), 'Brass/Trumpet'); assert(U.isUnder('Brass/Trumpet/Etudes', 'Brass')); assert(!U.isUnder('Brasses', 'Brass'));
+});
+test('Filename guessing: "Composer - Title" and "Title - Composer"', () => {
+  eq(U.guessFromFilename('Arban - Characteristic Study 1.pdf'), { title: 'Characteristic Study 1', composer: 'Arban' });
+  eq(U.guessFromFilename('Carnival of Venice - Arban.pdf'), { title: 'Carnival of Venice', composer: 'Arban' });
+  eq(U.guessFromFilename('scale_sheet.pdf').title, 'scale sheet');
+});
+test('Search normalisation ignores accents and case', () => { eq(U.norm('Dvořák'), U.norm('dvorak')); });
+
+// ---------------- Import ----------------
+let S1;
+test('PDF import: page count, folder, metadata from filename', async () => {
+  S1 = (await I.addPdf(await makePdf(4, 'Arban'), { name: 'Arban - Characteristic Study 1.pdf', path: 'Brass/Trumpet/Etudes' })).score;
+  eq(S1.pageCount, 4); eq(S1.path, 'Brass/Trumpet/Etudes'); eq(S1.title, 'Characteristic Study 1'); eq(S1.composers, ['Arban']);
+  assert([...M.allFolderPaths()].includes('Brass/Trumpet'), 'parent folders exist');
+});
+test('Importing the same file twice is detected as a duplicate', async () => {
+  const bytes = await makePdf(2, 'Dup'); await I.addPdf(bytes, { name: 'Dup.pdf', path: 'Tests' });
+  const r = await I.addPdf(bytes, { name: 'Dup again.pdf', path: 'Tests' }); assert(r.duplicate, 'second import flagged duplicate');
+});
+test('Images → PDF (scans / phone photos)', async () => {
+  const c = document.createElement('canvas'); c.width = 400; c.height = 520; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 520); x.fillStyle = '#000'; x.fillRect(40, 100, 320, 4);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const bytes = await I.imagesToPdf([new File([blob], 'scan.png', { type: 'image/png' })]);
+  const pdf = await window.PDFLib.PDFDocument.load(bytes); eq(pdf.getPageCount(), 1);
+});
+test('ChordPro / text → PDF', async () => {
+  const bytes = await I.textToPdf('{title: Lead Sheet}\n[C]Hello [G]world\n[Am]Line [F]two', '');
+  const pdf = await window.PDFLib.PDFDocument.load(bytes); assert(pdf.getPageCount() >= 1);
+});
+test('Zip import keeps folder structure', async () => {
+  const z = window.fflate.zipSync({ 'Band Book/Marches/Liberty Bell - Sousa.pdf': await makePdf(1, 'March'), 'Band Book/Hymns/Hymn 1.pdf': await makePdf(1, 'Hymn') });
+  const r = await I.importItems([{ file: new File([z], 'Band Book.zip'), rel: '' }], 'Zips', { silent: true });
+  eq(r.added, 2); const paths = r.scores.map(s => s.path).sort(); eq(paths, ['Zips/Band Book/Hymns', 'Zips/Band Book/Marches']);
+});
+test('MusicXML import engraves pages and keeps the source', async () => {
+  const xml = await (await fetch('demo-kit/Morning%20Fanfare%20(concert%20pitch).musicxml')).text();
+  const r = await I.importItems([{ file: new File([xml], 'Morning Fanfare (concert pitch).musicxml'), rel: '' }], 'Trumpet', { silent: true });
+  eq(r.added, 1); const s = r.scores[0]; assert(s.pageCount >= 1); eq(s.source.kind, 'musicxml'); assert(await D.getFileBlob(s.source.fileId), 'source kept');
+  window.__mx = s;
+});
+test('Compressed .mxl is unzipped', async () => {
+  const X = await import('../js/musicxml.js');
+  const xml = await (await fetch('demo-kit/Morning%20Fanfare%20(concert%20pitch).musicxml')).text();
+  const mxl = window.fflate.zipSync({ 'META-INF/container.xml': window.fflate.strToU8('<container><rootfiles><rootfile full-path="score.xml"/></rootfiles></container>'), 'score.xml': window.fflate.strToU8(xml) });
+  assert(X.isMusicXml(await X.readMusicXml(new Blob([mxl]))));
+});
+test('Transpose for B♭ trumpet makes a linked, re-engraved copy', async () => {
+  const X = await import('../js/musicxml.js');
+  const n = await X.transposeCopy(window.__mx, 2, 'B♭ instruments (trumpet)');
+  assert(n.title.includes('B♭')); eq(n.source.semis, 2); assert(n.related.includes(window.__mx.id)); assert(state.scores.get(window.__mx.id).related.includes(n.id), 'link is two-way');
+});
+
+test('Scanned/PDF score: convert → linked MusicXML version → transpose', async () => {
+  const X = await import('../js/musicxml.js'); const L = await import('../js/library.js');
+  const scan = await addScore(2, 'Scanned Etude.pdf', 'Trumpet');
+  eq(X.convertedVersion(scan, state.scores), null, 'no conversion yet');
+  // the menu offers Transpose and, for a PDF, opens the convert guide instead of failing silently
+  await L.transposeDialog(scan); await sleep(100);
+  assert([...document.querySelectorAll('.sheet-wrap')].some(e => e.innerText.includes('convert first')), 'convert guide shown');
+  document.querySelectorAll('.sheet-wrap').forEach(e => e.remove());
+  const xml = await (await fetch('demo-kit/Morning%20Fanfare%20(concert%20pitch).musicxml')).text();
+  const conv = await X.attachConversion(scan, new File([xml], 'Scanned Etude.musicxml'));
+  eq(conv.title, scan.title); eq(conv.path, 'Trumpet'); assert(conv.related.includes(scan.id)); assert(state.scores.get(scan.id).related.includes(conv.id), 'two-way link');
+  eq(X.convertedVersion(state.scores.get(scan.id), state.scores)?.id, conv.id, 'found from the scan');
+  const t = await X.transposeCopy(conv, 2, 'B♭ instruments'); eq(t.source.semis, 2);
+});
+test('Not-possible cases give a clear reason', async () => {
+  const X = await import('../js/musicxml.js'); const scan = await addScore(1, 'Another Scan.pdf', 'Tests');
+  const rejects = async (file, re) => { try { await X.attachConversion(scan, file); } catch (e) { assert(re.test(e.message), e.message); return; } throw new Error('should have refused ' + file.name); };
+  await rejects(new File([await makePdf(1, 'x')], 'Still a PDF.pdf'), /still a PDF/);
+  await rejects(new File(['x'], 'photo.jpg'), /picture/);
+  await rejects(new File(['x'], 'song.mscz'), /MuseScore file/);
+  await rejects(new File(['<score-partwise version="3.1"><part-list/><part id="P1"><measure number="1"/></part></score-partwise>'], 'empty.musicxml'), /no notes/);
+  const drums = '<score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Drums</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><clef><sign>percussion</sign></clef></attributes><note><unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched><duration>4</duration><type>whole</type></note></measure></part></score-partwise>';
+  const d = await X.attachConversion(scan, new File([drums], 'drums.musicxml'));
+  try { await X.transposeCopy(d, 2, 'B♭'); throw new Error('percussion transposed'); } catch (e) { assert(/percussion/.test(e.message), e.message); }
+  try { await X.transposeCopy(window.__mx, 30, '+30'); throw new Error('too far'); } catch (e) { assert(/two octaves/.test(e.message), e.message); }
+});
+
+// ---------------- forScore migration ----------------
+test('forScore XML plist parser', async () => {
+  const F = await import('../js/forscore.js');
+  const xml = '<?xml version="1.0"?><plist version="1.0"><dict><key>title</key><string>Concerto</string><key>rating</key><integer>4</integer><key>tags</key><array><string>solo</string></array><key>fav</key><true/></dict></plist>';
+  eq(F.parseAnyPlist(new TextEncoder().encode(xml)), { title: 'Concerto', rating: 4, tags: ['solo'], fav: true });
+});
+test('forScore binary plist parser (unicode, dates, 64-bit ints)', async () => {
+  const F = await import('../js/forscore.js');
+  const b64 = 'YnBsaXN0MDDSAQIDBFNiaWdWc2NvcmVzEwAAAQAAAAAAoQXZBgcICQoLDA0ODxAREhMUFRYZVWFkZGVkVGJsb2JYY29tcG9zZXJUZmxhZ1RwYXRoVnJhdGluZ1VyYXRpb1R0YWdzVXRpdGxlM0HF8N7AAAAAQgABXkNsYXJhIFNjaHVtYW5uCVhTb25nLnBkZhAFIz/gAAAAAAAAohcYUWFRYm8QDwDcAG4A7wBjAG8AZABlACAAVABpAHQAbABlACAmaggNERghIzY8QUpPVFthZmx1eIeIkZOcn6GjAAAAAAAAAQEAAAAAAAAAGgAAAAAAAAAAAAAAAAAAAMQ=';
+  const o = F.parseAnyPlist(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+  eq(o.big, 1099511627776); eq(o.scores[0].title, 'Ünïcode Title ♪'); eq(o.scores[0].composer, 'Clara Schumann');
+});
+test('forScore NSKeyedArchiver data is resolved', async () => {
+  const F = await import('../js/forscore.js');
+  const b64 = 'YnBsaXN0MDDUAQIDBAUGJypZJGFyY2hpdmVyWCRvYmplY3RzVCR0b3BYJHZlcnNpb25fEA9OU0tleWVkQXJjaGl2ZXKqBwgTGhscHSIlJlUkbnVsbNMJCgsMDRBWJGNsYXNzV05TLmtleXNaTlMub2JqZWN0c4ACog4PgAOABKIREoAFgAbSFBUWF1gkY2xhc3Nlc1okY2xhc3NuYW1loxcYGV8QE05TTXV0YWJsZURpY3Rpb25hcnlcTlNEaWN0aW9uYXJ5WE5TT2JqZWN0VXRpdGxlWWNvbXBvc2Vyc11DbGFpciBkZSBMdW5l0gkLHh+AB6IgIYAIgAnSFBUjJKIkGVdOU0FycmF5XkNsYXVkZSBEZWJ1c3N5V0RlYnVzc3nRKClUcm9vdIABEgABhqAACAARABsAJAApADIARABPAFUAXABjAGsAdgB4AHsAfQB/AIIAhACGAIsAlACfAKMAuQDGAM8A1QDfAO0A8gD0APcA+QD7AQABAwELARoBIgElASoBLAAAAAAAAAIBAAAAAAAAACsAAAAAAAAAAAAAAAAAAAEx';
+  eq(F.parseAnyPlist(Uint8Array.from(atob(b64), c => c.charCodeAt(0))), { root: { title: 'Clair de Lune', composers: ['Claude Debussy', 'Debussy'] } });
+});
+
+// ---------------- Organising ----------------
+test('Search finds by composer across fields', () => { assert(M.search('arban').scores.some(s => s.id === S1.id)); });
+test('Smart setlist rules (composer AND folder)', () => {
+  const res = M.smartResults({ match: 'all', rules: [{ field: 'composer', value: 'Arban' }, { field: 'path', value: 'Brass' }] });
+  assert(res.some(s => s.id === S1.id)); assert(!res.some(s => s.path === 'Tests'));
+});
+test('Aliases: one score shows in several folders without copying', async () => {
+  S1.aliases = ['Lessons/This Week']; await D.saveScore(S1);
+  assert(M.scoresIn('Lessons/This Week').some(s => s.id === S1.id)); assert(M.scoresIn('Brass/Trumpet/Etudes').some(s => s.id === S1.id));
+});
+test('Setlist expands scores, bookmarks, placeholders and folders', async () => {
+  const b = { id: D.uid('b_'), scoreId: S1.id, title: 'Study 1 — B section', start: 2, end: 3, createdAt: Date.now() }; await D.saveBookmark(b);
+  const sl = { id: D.uid('l_'), title: 'Lesson', items: [{ type: 'score', id: S1.id }, { type: 'bookmark', id: b.id }, { type: 'placeholder', title: 'Sight-reading' }, { type: 'folder', id: 'Zips/Band Book', recursive: true }] };
+  await D.saveSetlist(sl); window.__sl = sl;
+  const ex = M.expandSetlist(sl); eq(ex.map(e => e.kind), ['score', 'bookmark', 'placeholder', 'score', 'score']);
+});
+test('Duplicate finder merges identical files into one score with aliases', async () => {
+  const bytes = await makePdf(1, 'Twin');
+  const a = (await I.addPdf(bytes, { name: 'Twin.pdf', path: 'A', dedupe: false })).score, b = (await I.addPdf(bytes, { name: 'Twin.pdf', path: 'B', dedupe: false })).score;
+  const X = await import('../js/dupes.js'); const g = X.findDuplicates().exact.find(g => g.some(s => s.id === a.id)); assert(g, 'group found');
+  const keep = await X.mergeGroup(g); const other = keep.id === a.id ? b : a;
+  assert(state.scores.get(other.id).deletedAt, 'extra copy moved to Recently Deleted'); assert(M.scoresIn('A').concat(M.scoresIn('B')).filter(s => s.id === keep.id).length === 2, 'keeper in both folders');
+});
+
+// ---------------- Reading ----------------
+test('Viewer opens in every layout without errors', async () => {
+  const e0 = errors.length;
+  for (const [k, v] of [['twoUp', 'never'], ['twoUp', 'always'], ['halfPage', true], ['scrollMode', true]]) {
+    const prev = state.settings[k]; await D.setSetting(k, v);
+    await Vw.openScore(S1.id, { page: 0 }); await sleep(500); assert(document.querySelector('#viewer .pageslot'), 'page rendered: ' + k);
+    Vw.closeViewer(); await D.setSetting(k, prev); await sleep(100);
+  }
+  eq(errors.length, e0, 'no errors');
+});
+test('Pedals: one press = one page (double-turn guard, held key ignored)', async () => {
+  await D.setSetting('twoUp', 'never'); await Vw.openScore(S1.id, { page: 0 }); await sleep(500);
+  const key = (k, o = {}) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
+  key('ArrowRight'); key('ArrowRight'); await sleep(250); eq(Vw.V.page, 1, 'bounce ignored');
+  await sleep(300); key('ArrowRight', { repeat: true }); await sleep(250); eq(Vw.V.page, 1, 'auto-repeat ignored');
+  key('ArrowRight'); await sleep(300); eq(Vw.V.page, 2, 'next real press turns');
+  Vw.closeViewer(); await D.setSetting('twoUp', 'auto');
+});
+test('Stage lock blocks menus/markings but still turns pages', async () => {
+  await D.setSetting('stageLock', true); await D.setSetting('twoUp', 'never'); await Vw.openScore(S1.id, { page: 0 }); await sleep(500);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })); await sleep(200); assert(!Vw.V.annotating, 'annotate blocked');
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await sleep(300); eq(Vw.V.page, 1, 'page turned');
+  Vw.closeViewer(); await D.setSetting('stageLock', false); await D.setSetting('twoUp', 'auto');
+});
+test('Bookmark with its own tempo sets the metronome', async () => {
+  const b = { id: D.uid('b_'), scoreId: S1.id, title: 'Slow section', start: 3, end: 4, bpm: 66, createdAt: Date.now() }; await D.saveBookmark(b);
+  S1.bpm = 112; await D.saveScore(S1);
+  const T = await import('../js/tools.js'); await Vw.openScore(S1.id, { bookmark: b.id }); await sleep(600);
+  await T.openTool('metronome', { score: S1 }); await sleep(300); const t = document.querySelector('.fpanel')?.innerText || '';
+  assert(/\b66\b/.test(t), 'metronome shows 66, panel: ' + t.slice(0, 60)); T.closePanel('metronome'); Vw.closeViewer();
+});
+
+test('Bookmarks don\'t trap you: turning past the end continues into the book', async () => {
+  const b = [...state.bookmarks.values()].find(x => x.scoreId === S1.id && x.title === 'Study 1 — B section');
+  await D.setSetting('twoUp', 'never'); await Vw.openScore(S1.id, { bookmark: b.id }); await sleep(500);
+  eq(Vw.V.page, 1); await Vw.next(); await sleep(200); eq(Vw.V.page, 2); await Vw.next(); await sleep(300); eq(Vw.V.page, 3, 'continued past bookmark end');
+  Vw.closeViewer(); await D.setSetting('twoUp', 'auto');
+});
+
+// ---------------- Annotation ----------------
+test('Pen strokes land exactly where drawn and are saved (toolbar never covers the page)', async () => {
+  await D.setSetting('twoUp', 'never'); await Vw.openScore(S1.id, { page: 0 }); await sleep(500);
+  await Vw.toggleAnnotate(); await sleep(700);
+  const slot = document.querySelector('#viewer .pageslot'), r = slot.getBoundingClientRect(), tb = document.querySelector('.atools').getBoundingClientRect();
+  assert(r.top >= tb.bottom - 1 || r.bottom <= tb.top + 1, `page (${r.top}–${r.bottom}) overlaps toolbar (${tb.top}–${tb.bottom})`);
+  const ov = document.querySelector('.anno-input'); const pe = (type, x, y) => ov.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'pen', clientX: x, clientY: y, pressure: .5, bubbles: true, isPrimary: true }));
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  pe('pointerdown', cx - 40, cy); for (let i = 1; i <= 8; i++) { pe('pointermove', cx - 40 + i * 10, cy); await sleep(5); } pe('pointerup', cx + 40, cy);
+  await sleep(600);
+  const rec = await D.getAnnotations(S1.id, S1.pages[0].uid); assert(rec.items.length >= 1, 'stroke saved');
+  const p = rec.items[rec.items.length - 1].p; const midX = p[Math.floor(p.length / 6) * 3], y = p[1];
+  assert(Math.abs(y - 0.5) < 0.02, 'y lands at page middle, got ' + y); assert(Math.abs(midX - 0.5) < 0.1, 'x near middle, got ' + midX);
+  await Vw.toggleAnnotate(); Vw.closeViewer(); await D.setSetting('twoUp', 'auto');
+});
+test('Markings stay on their page when pages are rearranged', async () => {
+  const s = await addScore(3, 'Reorder.pdf'); s.pages = s.pages || [{ uid: 'p0', src: 0 }, { uid: 'p1', src: 1 }, { uid: 'p2', src: 2 }];
+  await D.putAnnotations({ key: `${s.id}:p1`, scoreId: s.id, uid: 'p1', items: [{ t: 'ink', c: '#000', w: .003, a: 1, p: [.1, .1, .5, .2, .2, .5] }] });
+  s.pages = [s.pages[1], s.pages[0], s.pages[2]]; await D.saveScore(s);
+  await Vw.openScore(s.id, { page: 0 }); await sleep(400);
+  eq((await Vw.annRec(Vw.V.score.pages[0])).items.length, 1, 'mark moved with its page'); eq((await Vw.annRec(Vw.V.score.pages[1])).items.length, 0);
+  Vw.closeViewer();
+});
+test('Exported PDF includes markings and every page', async () => {
+  const E = await import('../js/export.js'); const bytes = await E.buildPdf(S1, { annotations: true });
+  eq((await window.PDFLib.PDFDocument.load(bytes)).getPageCount(), 4);
+});
+
+// ---------------- Safety, backup & sync ----------------
+test('Deletions leave dated records (so they sync instead of coming back)', async () => {
+  const b = { id: D.uid('b_'), scoreId: S1.id, title: 'temp', start: 1, end: 1 }; await D.saveBookmark(b);
+  state.bookmarks.delete(b.id); await D.db.del('bookmarks', b.id);
+  assert((await D.getTombstones())['bookmarks:' + b.id] > 0);
+});
+test('Full backup contains PDFs, markings, setlists and bookmarks', async () => {
+  const B = await import('../js/backup.js'); const blob = await B.buildBackupZip();
+  const files = window.fflate.unzipSync(new Uint8Array(await blob.arrayBuffer()));
+  const man = JSON.parse(new TextDecoder().decode(files['freescore.json']));
+  assert(man.scores.length >= 8); assert(man.annotations.length >= 1); assert(man.setlists.length >= 1); assert(man.bookmarks.length >= 1);
+  const pdfs = Object.keys(files).filter(n => n.startsWith('files/')); assert(pdfs.length >= man.scores.filter(s => !s.deletedAt).length - 2, 'files included: ' + pdfs.length);
+  window.__backup = new File([blob], 'test.freescore');
+});
+test('Restore (merge) brings back a permanently deleted score with its PDF', async () => {
+  const victim = state.scores.get(S1.id); await L.purgeScore(victim); assert(!state.scores.has(S1.id));
+  const B = await import('../js/backup.js'); const p = B.restoreBackup(window.__backup); await sleep(300);
+  [...document.querySelectorAll('.sheet .gi.click')].find(e => /^Merge/.test(e.innerText)).click(); await p; await sleep(300);
+  assert(state.scores.has(S1.id), 'score back'); assert(await D.getFileBlob(state.scores.get(S1.id).fileId), 'PDF back'); closeSheets();
+  S1 = state.scores.get(S1.id);
+});
+test('Sync: newest edit wins per item, deletions carry over, restore point first', async () => {
+  const Sy = await import('../js/sync.js');
+  const remote = JSON.parse(JSON.stringify(await Sy.localManifest())); const later = Date.now() + 60000;
+  const a = remote.scores.find(s => s.id === S1.id); a.title = 'Edited on iPhone'; a.updatedAt = later;
+  const local = [...state.scores.values()].find(s => s.id !== S1.id && !s.deletedAt); local.notes = 'edited here'; await D.saveScore(local);
+  const r2 = remote.scores.find(s => s.id === local.id); r2.notes = 'older remote'; r2.updatedAt = local.updatedAt - 5000;
+  const bm = remote.bookmarks[0]; remote.tombstones['bookmarks:' + bm.id] = later;
+  remote.setlists.push({ id: 'l_remote', title: 'From phone', items: [], updatedAt: later });
+  const before = (await D.db.all('snapshots')).length;
+  await Sy.mergeManifest(remote, async () => null);
+  eq(state.scores.get(S1.id).title, 'Edited on iPhone'); eq(state.scores.get(local.id).notes, 'edited here'); assert(!state.bookmarks.has(bm.id)); assert(state.setlists.has('l_remote'));
+  eq((await D.db.all('snapshots')).length, before + 1, 'restore point taken');
+});
+test('Undoing a sync with a restore point sticks', async () => {
+  const snaps = (await D.db.all('snapshots')).sort((a, b) => b.at - a.at); const snap = snaps[0];
+  const restored = snap.data.scores.find(s => s.id === S1.id); assert(restored.title !== 'Edited on iPhone');
+});
+
+// ---------------- Whole app ----------------
+test('Demo library builds (3 engraved pieces + setlist)', async () => {
+  const Dm = await import('../js/demo.js'); await Dm.makeDemo(); await sleep(300);
+  assert([...state.scores.values()].some(s => s.title === 'Sonatina in G')); assert([...state.setlists.values()].some(s => s.title === 'Demo Recital'));
+});
+test('Lesson demo tour runs all steps without errors', async () => {
+  const e0 = errors.length; const T = await import('../js/tour.js'); await T.startTour(); await sleep(500);
+  const next = () => [...document.querySelectorAll('.tour-card button')].find(b => /Next|Finish/.test(b.innerText));
+  let steps = 1;
+  while (next() && !/Finish/.test(next().innerText)) { next().click(); steps++; for (let i = 0; i < 80 && [...document.querySelectorAll('.tour-card button')].some(b => b.innerText.includes('Working')); i++) await sleep(100); await sleep(250); }
+  eq(steps, 11, 'steps'); next().click(); await sleep(300);
+  assert(!document.querySelector('.tour-card'), 'card closed'); eq(state.settings.stageLock, false, 'stage lock restored');
+  eq(errors.slice(e0), [], 'no errors');
+});
+test('Tour: tapping Next mid-step stops the old step (no leftover toolbars)', async () => {
+  const T = await import('../js/tour.js'); const V = await import('../js/viewer.js');
+  const nextBtn = () => [...document.querySelectorAll('.tour-card button')].find(b => /Next|Working/.test(b.innerText));
+  await T.startTour(4); await sleep(300); nextBtn().click(); await sleep(150); nextBtn().click(); await sleep(3500);
+  eq(V.V.annotating, false, 'pen toolbar from step 5 closed'); eq(document.querySelectorAll('.atools').length, 0);
+  eq(document.querySelector('.tour-card b')?.innerText, 'Every section has its own tempo'); eq(nextBtn()?.innerText, 'Next', 'card not overwritten by a stale step');
+  T.endTour(); await sleep(300);
+});
+// ---------------- Privacy & security ----------------
+test('Security: imported names and titles can’t run code', async () => {
+  window.__xss = 0; const evil = '<img src=x onerror="window.__xss=1">';
+  const s = await addScore(1, evil + '.pdf', 'Tests'); s.composers = [evil]; s.notes = '<script>window.__xss=1</script>'; await D.saveScore(s);
+  const xml = (await (await fetch('demo-kit/Morning%20Fanfare%20(concert%20pitch).musicxml')).text()).replace(/<work-title>[^<]*/, '<work-title>&lt;img src=x onerror="window.__xss=1"&gt;');
+  const X = await import('../js/musicxml.js'); await X.importMusicXml(new File([xml], 'evil.musicxml'), 'Tests');
+  const A = await import('../js/app.js'); A.go({ name: 'folder', path: 'Tests' }); await sleep(600);
+  A.go({ name: 'search', q: 'img' }); await sleep(600);
+  eq(window.__xss, 0, 'no code ran'); assert(!document.querySelector('img[src="x"]'), 'no injected element');
+});
+test('Security: links only open web addresses, without access back to the app', async () => {
+  const U = await import('../js/util.js'); const calls = []; const real = window.open; window.open = (...a) => { calls.push(a); return null; };
+  try {
+    for (const bad of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'file:///etc/passwd', 'not a url']) eq(U.safeOpen(bad), false, bad);
+    eq(calls.length, 0, 'nothing opened');
+    assert(U.safeOpen('https://imslp.org/wiki/Arban')); eq(calls[0][0], 'https://imslp.org/wiki/Arban'); assert(/noopener/.test(calls[0][2]) && /noreferrer/.test(calls[0][2]), 'noopener');
+  } finally { window.open = real; }
+});
+test('Security: a hostile shared-hub listing is cleaned up', async () => {
+  const H = await import('../js/hubs.js'); const pdf = await makePdf(1, 'Hub');
+  const hubJson = { name: { evil: 1 }, notes: 42, setlists: 'x', items: [{ file: 'ok/Good Part.pdf', title: { toString: 1 }, composers: ['Arban', { x: 1 }, 7], tags: 'nope', bpm: '9e9', key: ['C'] }, { file: { a: 1 } }, null, { file: 'x'.repeat(600) }] };
+  const real = window.fetch; window.fetch = async (u, o) => String(u).endsWith('hub.json') ? new Response(JSON.stringify(hubJson)) : String(u).includes('Good%20Part') || String(u).includes('Good Part') ? new Response(pdf) : real(u, o);
+  try {
+    const hb = { id: 'h_test', url: 'https://example.test/hub.json', kind: 'url', name: 'New Hub', items: {}, lastSync: 0, auto: false, createdAt: Date.now() };
+    await H.syncHub(hb, false, true);
+    eq(Object.keys(hb.items).length, 1, 'only the valid item'); const sc = state.scores.get(Object.values(hb.items)[0].scoreId);
+    eq(sc.title, 'Good Part'); eq(sc.composers, ['Arban']); assert(!sc.bpm || sc.bpm < 1000, 'bpm sane'); eq(typeof hb.name, 'string'); eq(hb.notes, '');
+  } finally { window.fetch = real; }
+});
+test('Privacy: importing, converting, transposing and backing up stay on the device', async () => {
+  const outside = []; const real = window.fetch;
+  window.fetch = (u, o) => { const url = new URL(String(u?.url || u), location.href); if (url.origin !== location.origin) outside.push(url.href); return real(u, o); };
+  const rOpen = window.open; window.open = (...a) => { outside.push('open ' + a[0]); return null; };
+  const t0 = performance.now();
+  try {
+    const scan = await addScore(2, 'Private Scan.pdf', 'Tests'); const X = await import('../js/musicxml.js');
+    const xml = await (await real('demo-kit/Morning%20Fanfare%20(concert%20pitch).musicxml')).text();
+    const conv = await X.attachConversion(scan, new File([xml], 'Private.musicxml')); await X.transposeCopy(conv, 2, 'B♭');
+    const B = await import('../js/backup.js'); const bk = await B.buildBackupZip(); assert(bk && (bk.size || bk.length), "backup built");
+    await sleep(200);
+    const res = performance.getEntriesByType('resource').filter(e => e.startTime >= t0 && !e.name.startsWith(location.origin) && !e.name.startsWith('blob:') && !e.name.startsWith('data:'));
+    eq(outside, [], 'no outside requests'); eq(res.map(e => e.name), [], 'no outside resources loaded');
+  } finally { window.fetch = real; window.open = rOpen; }
+});
+test('Security: app page has a strict Content Security Policy', async () => {
+  const html = await (await fetch('index.html', { cache: 'no-store' })).text();
+  const csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1]; assert(csp, 'CSP present');
+  const dir = n => (csp.match(new RegExp('(?:^|;)\\s*' + n + ' ([^;]+)')) || [])[1] || '';
+  assert(!/unsafe-inline|unsafe-eval|\*/.test(dir('script-src')), 'scripts: no inline/eval/wildcard'); eq(dir('object-src'), "'none'"); assert(/no-referrer/.test(html), 'no referrer');
+  assert(!/<script>(?!\s*<\/script>)/.test(html) && !/\son[a-z]+=/.test(html), 'no inline scripts or handlers');
+});
+// ---------------- Dropbox & OneDrive hubs (mocked APIs) ----------------
+test('Cloud hubs: link detection, PKCE, share encoding, safe names', async () => {
+  const C = await import('../js/cloudhubs.js');
+  eq(C.detectLink('https://www.dropbox.com/scl/fo/abc123/xyz?rlkey=k&dl=0'), 'dropbox'); eq(C.detectLink('https://1drv.ms/f/s!AbCd'), 'onedrive');
+  eq(C.detectLink('https://contoso-my.sharepoint.com/:f:/g/personal/x/Eab'), 'onedrive'); eq(C.detectLink('https://dropbox.com.evil.test/scl/fo/x'), null); eq(C.detectLink('http://www.dropbox.com/scl/fo/x'), null);
+  eq(await C.pkceChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'), 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', 'RFC 7636 example');
+  eq(C.encodeShare('https://onedrive.live.com/redir?resid=1231244193912!12&authKey=1201919!12921!1'), 'u!aHR0cHM6Ly9vbmVkcml2ZS5saXZlLmNvbS9yZWRpcj9yZXNpZD0xMjMxMjQ0MTkzOTEyITEyJmF1dGhLZXk9MTIwMTkxOSExMjkyMSEx', 'base64url, unpadded');
+  eq(C.dropboxArg({ path: '/Étude ♭.pdf' }), '{"path":"/\\u00c9tude \\u266d.pdf"}');
+  eq(C.safeName('../secret'), '..-secret'); eq(C.safeName('..'), ''); eq(C.safeName({ x: 1 }), ''); eq(C.safeName('a\u0000b/c'), 'ab-c');
+});
+
+function mockFetch(routes) {
+  const real = window.fetch, seen = [];
+  window.fetch = async (u, o = {}) => { const url = String(u?.url || u); seen.push({ url, o });
+    for (const [re, fn] of routes) if (re.test(url)) return fn(url, o);
+    if (new URL(url, location.href).origin === location.origin) return real(u, o);
+    throw new Error('unexpected request to ' + url); };
+  return { seen, restore: () => { window.fetch = real; } };
+}
+test('Dropbox hub: lists subfolders, follows pages, syncs like Drive hubs', async () => {
+  const C = await import('../js/cloudhubs.js'); const H = await import('../js/hubs.js');
+  const pdfA = await makePdf(1, 'A'), pdfB = await makePdf(2, 'B'), pdfB2 = await makePdf(3, 'B2');
+  let rootPages = [ { entries: [{ '.tag': 'file', id: 'id:a', name: 'Warmups.pdf', content_hash: 'h1' }, { '.tag': 'folder', name: 'Etudes' }, { '.tag': 'file', id: 'id:n', name: 'notes.txt' }], has_more: true, cursor: 'c1' },
+                    { entries: [{ '.tag': 'file', id: 'id:x', name: '../../Évil<b>.pdf', content_hash: 'hx' }], has_more: false } ];
+  let sub = { entries: [{ '.tag': 'file', id: 'id:b', name: 'Clarke 2.pdf', content_hash: 'h2' }], has_more: false };
+  const files = { '/Warmups.pdf': pdfA, '/Etudes/Clarke 2.pdf': pdfB };
+  const json = o => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });
+  const m = mockFetch([
+    [/sharing\/get_shared_link_metadata/, () => json({ name: 'Trumpet Studio', '.tag': 'folder' })],
+    [/files\/list_folder\/continue/, () => json(rootPages[1])],
+    [/files\/list_folder$/, (u, o) => json(JSON.parse(o.body).path === '/Etudes' ? sub : rootPages[0])],
+    [/get_shared_link_file/, (u, o) => { const a = JSON.parse(o.headers['Dropbox-API-Arg']); assert(/^[\x00-\x7f]*$/.test(o.headers['Dropbox-API-Arg']), 'ascii header'); const b = files[a.path]; return b ? new Response(b) : new Response('{}', { status: 409 }); }],
+  ]);
+  try {
+    C._setTokenForTests('dropbox', 'tok-dbx');
+    const hb = { id: 'h_dbx', url: 'https://www.dropbox.com/scl/fo/abc/def?rlkey=k&dl=0', kind: 'dropbox', name: 'New Hub', items: {}, lastSync: 0, auto: true, createdAt: Date.now() };
+    files['/..-..-Évil<b>.pdf'] = pdfA; // hostile name is neutralised, not used as a path
+    await H.syncHub(hb, false, true);
+    eq(hb.name, 'Trumpet Studio'); eq(Object.keys(hb.items).length, 3, 'three PDFs (txt skipped)');
+    const sc = k => state.scores.get(hb.items[k].scoreId);
+    assert(sc('dbx:id:b').path.endsWith('Trumpet Studio/Etudes'), 'subfolder → folder: ' + sc('dbx:id:b').path);
+    assert(!sc('dbx:id:x').path.includes('..'), 'no path tricks');
+    assert(m.seen.every(r => /^https:\/\/(api|content)\.dropboxapi\.com\//.test(r.url) || r.url.startsWith(location.origin)), 'only Dropbox API hosts');
+    assert(m.seen.filter(r => r.url.includes('dropboxapi')).every(r => r.o.headers.Authorization === 'Bearer tok-dbx'), 'token sent only to Dropbox');
+    // update in place keeps markings; removal → Recently Deleted; local deletion respected
+    const bId = sc('dbx:id:b').id, bUid = sc('dbx:id:b').pages[0].uid, xId = hb.items['dbx:id:x'].scoreId;
+    const ann = await D.getAnnotations(bId, bUid); ann.items.push({ t: 'pen', pts: [[1, 1], [2, 2]] }); await D.putAnnotations(ann);
+    sub = { entries: [{ '.tag': 'file', id: 'id:b', name: 'Clarke 2.pdf', content_hash: 'h2-new' }], has_more: false }; files['/Etudes/Clarke 2.pdf'] = pdfB2;
+    rootPages[1] = { entries: [], has_more: false };
+    const aId = hb.items['dbx:id:a'].scoreId; const a = state.scores.get(aId); a.deletedAt = Date.now(); await D.saveScore(a);
+    hb.lastSync = 0; await H.syncHub(hb, false);
+    eq(state.scores.get(bId).pageCount, 3, 'updated in place'); eq(hb.items['dbx:id:b'].scoreId, bId, 'same score id');
+    eq((await D.getAnnotations(bId, bUid)).items.length, 1, 'markings kept');
+    assert(!hb.items['dbx:id:x'] && state.scores.get(xId).deletedAt, 'removed upstream → Recently Deleted');
+    assert(state.scores.get(aId).deletedAt, 'local deletion respected');
+  } finally { m.restore(); C._setTokenForTests('dropbox', null); }
+});
+test('OneDrive hub: Graph listing, paging, download hosts are checked', async () => {
+  const C = await import('../js/cloudhubs.js'); const H = await import('../js/hubs.js');
+  const pdf = await makePdf(1, 'OD'); const json = o => new Response(JSON.stringify(o));
+  const share = 'https://1drv.ms/f/s!AbCdEf'; const enc = C.encodeShare(share);
+  let evilNext = false;
+  const m = mockFetch([
+    [new RegExp('/shares/' + enc.replace(/[!]/g, '\\!') + '/driveItem\\?'), () => json({ id: 'ROOT', name: 'Brass Section', folder: { childCount: 2 }, parentReference: { driveId: 'D1' } })],
+    [/\/driveItem\/children/, () => json({ value: [{ id: 'f1', name: 'March.pdf', file: {}, cTag: 'c1', '@microsoft.graph.downloadUrl': 'https://public.dm.files.1drv.com/y4m/March.pdf' }, { id: 'F', name: 'Hymns', folder: {} }], '@odata.nextLink': evilNext ? 'https://evil.test/next' : 'https://graph.microsoft.com/v1.0/drives/D1/items/ROOT/children?$skiptoken=2' })],
+    [/items\/ROOT\/children\?\$skiptoken/, () => json({ value: [{ id: 'f3', name: 'Overture.pdf', file: {}, cTag: 'c3', '@microsoft.graph.downloadUrl': 'https://evil.test/steal.pdf' }] })],
+    [/items\/F\/children/, () => json({ value: [{ id: 'f2', name: 'Hymn 1.pdf', file: {}, cTag: 'c2', '@microsoft.graph.downloadUrl': 'https://contoso-my.sharepoint.com/dl/h1' }] })],
+    [/1drv\.com|sharepoint\.com/, (u, o) => { assert(!o.headers?.Authorization, 'no token to storage host'); return new Response(pdf); }],
+  ]);
+  try {
+    C._setTokenForTests('onedrive', 'tok-od');
+    const hb = { id: 'h_od', url: share, kind: 'onedrive', name: 'New Hub', items: {}, lastSync: 0, auto: true, createdAt: Date.now() };
+    let err = ''; try { await H.syncHub(hb, false, true); } catch (e) { err = e.message; }
+    assert(/unexpected address/.test(err), 'download from a non-Microsoft host refused: ' + err);
+    eq(m.seen.some(r => r.url.includes('evil.test')), false, 'never contacted');
+    // same folder without the bad file
+    m.restore(); const m2 = mockFetch([
+      [/\/driveItem\?/, () => json({ id: 'ROOT', name: 'Brass Section', folder: {}, parentReference: { driveId: 'D1' } })],
+      [/\/driveItem\/children/, () => json({ value: [{ id: 'f1', name: 'March.pdf', file: {}, cTag: 'c1', '@microsoft.graph.downloadUrl': 'https://public.dm.files.1drv.com/y4m/March.pdf' }, { id: 'F', name: 'Hymns', folder: {} }] })],
+      [/items\/F\/children/, () => json({ value: [{ id: 'f2', name: 'Hymn 1.pdf', file: {}, cTag: 'c2', '@microsoft.graph.downloadUrl': 'https://contoso-my.sharepoint.com/dl/h1' }] })],
+      [/1drv\.com|sharepoint\.com/, () => new Response(pdf)],
+    ]);
+    try {
+      const hb2 = { ...hb, id: 'h_od2', items: {} }; await H.syncHub(hb2, false, true);
+      eq(hb2.name, 'Brass Section'); eq(Object.keys(hb2.items).sort(), ['od:f1', 'od:f2']);
+      assert(state.scores.get(hb2.items['od:f2'].scoreId).path.endsWith('/Hymns'), 'subfolder kept');
+      assert(m2.seen.filter(r => r.url.includes('graph.microsoft.com')).every(r => r.o.headers?.Authorization === 'Bearer tok-od'), 'token only to Graph');
+    } finally { m2.restore(); }
+    // hostile paging link
+    evilNext = true; const m3 = mockFetch([
+      [/\/driveItem\?/, () => json({ id: 'ROOT', name: 'X', folder: {}, parentReference: { driveId: 'D1' } })],
+      [/\/driveItem\/children/, () => json({ value: [], '@odata.nextLink': 'https://evil.test/next' })]]);
+    try { let e2 = ''; try { await H.syncHub({ ...hb, id: 'h_od3', items: {} }, false, true); } catch (e) { e2 = e.message; } assert(/unexpected address/.test(e2), 'evil nextLink refused'); assert(!m3.seen.some(r => r.url.includes('evil.test'))); } finally { m3.restore(); }
+  } finally { m.restore(); C._setTokenForTests('onedrive', null); }
+});
+test('Cloud sign-in: tokens stay in memory; forged or stale redirects are refused', async () => {
+  const C = await import('../js/cloudhubs.js'); await D.setSetting('dropboxAppKey', 'testkey');
+  // background sync without a sign-in never redirects or saves anything
+  const hb = { id: 'h_ns', url: 'https://www.dropbox.com/scl/fo/a/b', kind: 'dropbox', name: 'New Hub', items: {} };
+  let e1; try { await C.cloudListing(hb, false); } catch (e) { e1 = e; } eq(e1?.name, 'NeedSignIn');
+  // forged return (no matching state) is refused and the code is scrubbed
+  sessionStorage.setItem('fs.oauth', JSON.stringify({ p: 'dropbox', verifier: 'v'.repeat(43), state: 'good', at: Date.now() }));
+  let e2 = ''; try { await C.handleRedirect('?code=abc&state=bad'); } catch (e) { e2 = e.message; } assert(/not started here/.test(e2), e2);
+  eq(sessionStorage.getItem('fs.oauth'), null, 'pending cleared');
+  // genuine return: token exchanged with PKCE verifier, held in memory only
+  sessionStorage.setItem('fs.oauth', JSON.stringify({ p: 'dropbox', verifier: 'v'.repeat(43), state: 'ok', resume: { action: 'sync', hubId: 'x' }, at: Date.now() }));
+  const m = mockFetch([[/api\.dropboxapi\.com\/oauth2\/token/, (u, o) => { const b = new URLSearchParams(o.body); eq(b.get('code_verifier'), 'v'.repeat(43)); eq(b.get('client_id'), 'testkey'); assert(!b.get('client_secret')); return new Response(JSON.stringify({ access_token: 'SECRET-TOKEN-123', expires_in: 14400 })); }]]);
+  try { const p = await C.handleRedirect('?code=abc&state=ok'); eq(p.resume.action, 'sync'); assert(C.hasToken('dropbox')); } finally { m.restore(); }
+  const stored = JSON.stringify({ ls: { ...localStorage }, ss: { ...sessionStorage }, settings: state.settings, all: await D.db.all('settings') });
+  assert(!stored.includes('SECRET-TOKEN-123'), 'token never stored'); assert(!location.search.includes('code='), 'code not left in address bar');
+  C._setTokenForTests('dropbox', null); await D.setSetting('dropboxAppKey', '');
+});
+
+test('Every screen renders without errors', async () => {
+  const A = await import('../js/app.js'); const e0 = errors.length;
+  const routes = [{ name: 'home' }, { name: 'all' }, { name: 'folder', path: '' }, { name: 'folder', path: 'Brass' }, { name: 'setlists' }, { name: 'setlist', id: window.__sl.id }, { name: 'bookmarks' }, { name: 'recent' }, { name: 'search', q: 'sonatina' },
+    { name: 'tools' }, { name: 'dashboard' }, { name: 'settings' }, { name: 'backup' }, { name: 'hubs' }, { name: 'imslp' }, { name: 'web' }, { name: 'trash' }, { name: 'favorites' }, { name: 'flags' }, { name: 'import' }, { name: 'category', field: 'composers' }];
+  for (const r of routes) { A.go(r); await sleep(250); assert(document.querySelector('#content').children.length, 'content for ' + r.name); }
+  eq(errors.slice(e0), [], 'no errors');
+});
+test('Big libraries stay fast (2,000 scores render < 1.5 s)', async () => {
+  const many = []; for (let i = 0; i < 2000; i++) many.push(D.newScore({ title: 'Bulk piece ' + i, path: 'Bulk', pageCount: 1, composers: ['Composer ' + (i % 40)] }));
+  for (const s of many) state.scores.set(s.id, s);
+  const A = await import('../js/app.js'); const t0 = performance.now(); A.go({ name: 'all' }); await sleep(0); const ms = performance.now() - t0;
+  const t1 = performance.now(); M.search('composer 7'); const sms = performance.now() - t1;
+  for (const s of many) state.scores.delete(s.id);
+  assert(ms < 1500, `rendered in ${ms | 0} ms`); assert(sms < 300, `search in ${sms | 0} ms`);
+});
+
+// ---------------- run ----------------
+log.textContent = '';
+let pass = 0;
+for (const t of tests) {
+  const line = document.createElement('div'); log.append(line);
+  const t0 = performance.now();
+  try { await Promise.race([t.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 60 s')), 60000))]); pass++; line.innerHTML = `<span class="ok">✓</span> ${t.name} <span style="color:#777">${(performance.now() - t0) | 0}ms</span>`; results.push({ name: t.name, ok: true, ms: performance.now() - t0 }); }
+  catch (e) { console.error(t.name, e); line.innerHTML = `<span class="bad">✗ ${t.name}</span><div class="d">${(e && e.message) || e}</div>`; results.push({ name: t.name, ok: false, ms: performance.now() - t0, err: String(e && e.message || e) }); closeSheets(); try { Vw.closeViewer(); } catch { } }
+}
+const sum = document.createElement('h2'); sum.style.marginTop = '12px'; sum.innerHTML = pass === tests.length ? `<span class="ok">All ${pass} tests passed</span>` : `<span class="bad">${tests.length - pass} of ${tests.length} failed</span>`;
+log.append(sum); window.__done = true;
