@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes are listed here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
+
+## [1.0.0] - 2026-12-09
+
+First public release.
+
+### Added
+- Offline-first PWA reader: two-up, half-page and continuous layouts; pedals with a double-turn guard; Stage Lock.
+- Annotations with live low-latency ink, layers, about 160 stamps including a winds & brass set.
+- Library with real folder paths, aliases, smart setlists, duplicate finder, IMSLP search, forScore migration.
+- Practice tools: Practice Spots tempo ladder, per-movement metronome tempos, drone, tuner, recorder, practice log.
+- MusicXML import and one-tap transposition; guided conversion for PDFs and scans.
+- Backups that include every PDF, restore points, two-way device sync, and Shared Hubs from Google Drive, Dropbox and OneDrive.
+- Security hardening: Content Security Policy, safe link handling, sanitised hub data, PKCE OAuth with memory-only tokens.
+- A browser test suite with 48 tests, run headlessly in CI; GitHub Pages deployment.
