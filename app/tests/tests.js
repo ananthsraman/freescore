@@ -1325,6 +1325,17 @@ test('Practice Spot messages report what happened and give no advice', async () 
   } finally { watch.disconnect(); T.closePanel('spot'); sc.spots = sc.spots.filter(x => x.id !== sp.id); await D.saveScore(sc); }
 });
 
+test('Tour step dots have screen-reader labels and mark the current step', async () => {
+  const T = await import('../js/tour.js'); await T.startTour(2); await sleep(300);
+  try {
+    const dots = [...document.querySelectorAll('.tour-card .tc-dots i')];
+    eq(dots.length, 12, 'one dot per step');
+    eq(dots[2].getAttribute('aria-label'), 'Step 3 of 12: Markings', 'labelled with the step');
+    eq(dots.filter(d => d.getAttribute('aria-current') === 'step').length, 1, 'one current step');
+    assert(dots.every(d => d.getAttribute('aria-label')), 'every dot labelled');
+  } finally { T.endTour(); await sleep(300); }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
