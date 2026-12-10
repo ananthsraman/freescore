@@ -47,7 +47,7 @@ async function listChildren(folderId, auth = true) {
   return out;
 }
 const isFolder = f => f.mimeType === 'application/vnd.google-apps.folder';
-const importable = f => /\.(pdf|png|jpe?g|heic|txt|zip|4sb|4sc|4ss|freescore|csv|musicxml|mxl|xml|cho|chordpro)$/i.test(f.name) || f.mimeType === 'application/pdf';
+const importable = f => /\.(pdf|png|jpe?g|heic|txt|zip|4sb|4sc|4ss|standlight|freescore|csv|musicxml|mxl|xml|cho|chordpro)$/i.test(f.name) || f.mimeType === 'application/pdf';
 
 async function walk(folderId, base, auth, out, onStep) {
   for (const f of await listChildren(folderId, auth)) {

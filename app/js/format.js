@@ -1,12 +1,15 @@
-// The parts of Standlight's data that other programs depend on: the .freescore backup file and the
+// The parts of Standlight's data that other programs depend on: the .standlight backup file and the
 // records inside it. docs/DATA_FORMAT.md describes each name listed here; scripts/check_data_format.py
 // fails CI if one is missing from the document, and the browser tests check real backups against these lists.
 // Change a list only together with the document (and bump BACKUP_VERSION if old readers would misread it).
 
-export const BACKUP_FORMAT = 'freescore-backup';
+export const BACKUP_FORMAT = 'standlight-backup';
+export const MANIFEST = 'standlight.json';
+// Files made before the app was renamed use these names; they are still read, never written.
+export const LEGACY = { format: 'freescore-backup', manifest: 'freescore.json', ext: 'freescore' };
 export const BACKUP_VERSION = 1;
 
-// Top-level keys of freescore.json
+// Top-level keys of standlight.json
 export const BACKUP_KEYS = ['format', 'version', 'created', 'title', 'tombstones', 'scores', 'bookmarks', 'setlists',
   'folders', 'hubs', 'goals', 'sessions', 'annotations', 'settings'];
 

@@ -6,8 +6,6 @@
 
 ***Your music, in its best light.***
 
-<sub>Formerly freeScore. Backups keep the <code>.freescore</code> extension, so older backups and Drive folders still work.</sub>
-
 A free, offline-first sheet-music reader and practice studio for iPad and the web.
 
 Read and mark up the PDFs you already play from, keep them in real folders, turn pages with a tap or a pedal,
@@ -77,7 +75,7 @@ Got a MusicXML part? It transposes in one tap, too.
 - **Security by default.** A strict Content Security Policy (no inline or `eval`'d script), a link opener that only
   allows web addresses and uses `noopener`, sanitized third-party hub data, and OAuth with PKCE for
   Dropbox and OneDrive: tokens live in memory only, and only allowlisted API hosts are contacted.
-- **Tested in a real browser.** 79 tests run in a real browser against a throwaway database, covering import, sync
+- **Tested in a real browser.** 80 tests run in a real browser against a throwaway database, covering import, sync
   rules, every reader layout, pen accuracy, backup and restore, cloud hubs (against simulated APIs) and security
   checks. CI runs them headlessly with Playwright on every pull request.
 - **Decisions backed by measurements.** In-app music recognition was prototyped and then rejected:
@@ -88,7 +86,7 @@ Got a MusicXML part? It transposes in one tap, too.
 
 ```bash
 git clone https://github.com/ananthsraman/standlight.git
-cd freescore
+cd standlight
 python3 app/serve.py          # http://localhost:8765
 ```
 

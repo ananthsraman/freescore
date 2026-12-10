@@ -1,5 +1,5 @@
 // Standlight automated test suite. Open /tests.html (served over http) — results appear on the right and
-// in window.__results. Uses its own IndexedDB ("freescore-test"), so a real library is never touched.
+// in window.__results. Uses its own IndexedDB ("standlight-test"), so a real library is never touched.
 const log = document.getElementById('log');
 const results = []; window.__results = results;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -10,7 +10,7 @@ const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
 
 // fresh database
-await new Promise(r => { const q = indexedDB.deleteDatabase('freescore-test'); q.onsuccess = q.onerror = q.onblocked = () => r(); });
+await new Promise(r => { const q = indexedDB.deleteDatabase('standlight-test'); q.onsuccess = q.onerror = q.onblocked = () => r(); });
 await import('../js/app.js');
 await sleep(400);
 const D = await import('../js/db.js'); const { state } = D;
@@ -533,17 +533,17 @@ test('Notes: dated notes on a score and a setlist, saved at once, plain text, ba
   [...b2.querySelectorAll('button')].find(b => b.textContent === 'Add').click(); await sleep(300);
   eq((await D.db.get('setlists', sl.id)).noteLog[0].text, 'Tune before the Bach');
   const B = await import('../js/backup.js'); const z = window.fflate.unzipSync(new Uint8Array(await (await B.buildBackupZip()).arrayBuffer()));
-  const man = JSON.parse(new TextDecoder().decode(z['freescore.json']));
+  const man = JSON.parse(new TextDecoder().decode(z['standlight.json']));
   assert(man.scores.find(x => x.id === sc.id).noteLog.length === 1 && man.setlists.find(x => x.id === sl.id).noteLog.length === 1, 'notes in backups');
   (await import('../js/util.js')).closeTopSheet(); sc.notes = ''; sc.noteLog = []; await D.saveScore(sc);
 });
 test('Full backup contains PDFs, markings, setlists and bookmarks', async () => {
   const B = await import('../js/backup.js'); const blob = await B.buildBackupZip();
   const files = window.fflate.unzipSync(new Uint8Array(await blob.arrayBuffer()));
-  const man = JSON.parse(new TextDecoder().decode(files['freescore.json']));
+  const man = JSON.parse(new TextDecoder().decode(files['standlight.json']));
   assert(man.scores.length >= 8); assert(man.annotations.length >= 1); assert(man.setlists.length >= 1); assert(man.bookmarks.length >= 1);
   const pdfs = Object.keys(files).filter(n => n.startsWith('files/')); assert(pdfs.length >= man.scores.filter(s => !s.deletedAt).length - 2, 'files included: ' + pdfs.length);
-  window.__backup = new File([blob], 'test.freescore');
+  window.__backup = new File([blob], 'test.standlight');
 });
 test('Restore (merge) brings back a permanently deleted score with its PDF', async () => {
   const victim = state.scores.get(S1.id); await L.purgeScore(victim); assert(!state.scores.has(S1.id));
@@ -558,7 +558,7 @@ test('MusicXML scores survive backup and restore: source file, transposed copy, 
   const r = await I.importItems([{ file: new File([xml], 'Roundtrip Minuet.musicxml'), rel: '' }], 'RT', { silent: true });
   const orig = r.scores[0], copy = await X.transposeCopy(orig, 2, 'B♭ instruments');
   const srcId = orig.source.fileId; eq(copy.source.fileId, srcId, 'the copy shares the original MusicXML');
-  const file = new File([await B.buildBackupZip()], 'rt.freescore');
+  const file = new File([await B.buildBackupZip()], 'rt.standlight');
   await L.purgeScore(state.scores.get(copy.id)); await L.purgeScore(state.scores.get(orig.id));
   assert(!state.scores.has(orig.id) && !state.scores.has(copy.id), 'both gone');
   assert(!(await D.getFileBlob(srcId)), 'the MusicXML file went with them');
@@ -576,25 +576,25 @@ test('Encrypted backups: AES-GCM round trip, wrong password refused, restore ask
   const B = await import('../js/backup.js');
   const zip = await B.buildBackupZip(); const plainBytes = new Uint8Array(await zip.arrayBuffer());
   const enc = await B.encryptBackup(zip, 'correct horse battery');
-  const encFile = new File([enc], 'enc.freescore');
-  assert(await B.isEncryptedBackup(encFile), 'marked as encrypted'); assert(!(await B.isEncryptedBackup(new File([zip], 'plain.freescore'))), 'a plain backup is not');
+  const encFile = new File([enc], 'enc.standlight');
+  assert(await B.isEncryptedBackup(encFile), 'marked as encrypted'); assert(!(await B.isEncryptedBackup(new File([zip], 'plain.standlight'))), 'a plain backup is not');
   const nChunks = Math.max(1, Math.ceil(zip.size / B.ENC_CHUNK));
   eq(enc.size, zip.size + 7 + 16 + 12 + 4 + 16 * nChunks, 'header + salt + IV + chunk size + one GCM tag per chunk');
   // the PDFs and manifest are not readable in the encrypted file
   const encText = new TextDecoder('latin1').decode(new Uint8Array(await enc.arrayBuffer()));
-  assert(!encText.includes('freescore.json') && !encText.includes('%PDF'), 'no plaintext names or PDFs inside');
+  assert(!encText.includes('standlight.json') && !encText.includes('%PDF'), 'no plaintext names or PDFs inside');
   const back = new Uint8Array(await (await B.decryptBackup(encFile, 'correct horse battery')).arrayBuffer());
   eq(back.length, plainBytes.length); assert(back.every((b, i) => b === plainBytes[i]), 'decrypts to the identical zip');
   let err = null; try { await B.decryptBackup(encFile, 'wrong password'); } catch (e) { err = e.message; } eq(err, 'wrong-password');
   const bytes = new Uint8Array(await enc.arrayBuffer()); bytes[bytes.length - 40] ^= 1; // one flipped bit
-  err = null; try { await B.decryptBackup(new File([bytes], 'x.freescore'), 'correct horse battery'); } catch (e) { err = e.message; } eq(err, 'wrong-password', 'a damaged file is refused, not half-restored');
+  err = null; try { await B.decryptBackup(new File([bytes], 'x.standlight'), 'correct horse battery'); } catch (e) { err = e.message; } eq(err, 'wrong-password', 'a damaged file is refused, not half-restored');
   // many small chunks: round trip, and chunks can't be swapped, dropped or cut off
   const CH = 1000, H = 7 + 16 + 12 + 4, step = CH + 16;
   const small = new Uint8Array(await (await B.encryptBackup(zip, 'pw-chunks', { chunkSize: CH })).arrayBuffer());
   const n = Math.ceil(plainBytes.length / CH); assert(n > 5, 'several chunks: ' + n);
-  const round = new Uint8Array(await (await B.decryptBackup(new File([small], 's.freescore'), 'pw-chunks')).arrayBuffer());
+  const round = new Uint8Array(await (await B.decryptBackup(new File([small], 's.standlight'), 'pw-chunks')).arrayBuffer());
   assert(round.length === plainBytes.length && round.every((b, i) => b === plainBytes[i]), 'multi-chunk round trip is identical');
-  const refused = async bytes => { try { await B.decryptBackup(new File([bytes], 't.freescore'), 'pw-chunks'); return false; } catch (e) { return e.message === 'wrong-password'; } };
+  const refused = async bytes => { try { await B.decryptBackup(new File([bytes], 't.standlight'), 'pw-chunks'); return false; } catch (e) { return e.message === 'wrong-password'; } };
   const swapped = small.slice(); swapped.set(small.slice(H + step, H + 2 * step), H); swapped.set(small.slice(H, H + step), H + step);
   assert(await refused(swapped), 'swapped chunks refused');
   assert(await refused(small.slice(0, H + (n - 1) * step)), 'a dropped last chunk is refused (truncation)');
@@ -976,7 +976,7 @@ test('Backups match the documented data format (docs/DATA_FORMAT.md)', async () 
   const F = await import('../js/format.js'), B = await import('../js/backup.js');
   const zip = new Uint8Array(await (await B.buildBackupZip({ title: 'format test' })).arrayBuffer());
   const files = await new Promise((res, rej) => window.fflate.unzip(zip, (e, o) => e ? rej(e) : res(o)));
-  const m = JSON.parse(new TextDecoder().decode(files['freescore.json']));
+  const m = JSON.parse(new TextDecoder().decode(files['standlight.json']));
   eq(m.format, F.BACKUP_FORMAT); eq(m.version, F.BACKUP_VERSION);
   eq(Object.keys(m).sort(), [...F.BACKUP_KEYS].sort(), 'top-level keys');
   const types = new Set(m.annotations.flatMap(a => a.items.map(i => i.t)));
@@ -1145,9 +1145,21 @@ test('Renamed to Standlight: name and tagline shown, old data names still work',
   const man = await (await fetch('manifest.webmanifest')).json(); eq(man.name, 'Standlight'); assert(man.description.startsWith('Your music, in its best light.'), 'tagline in the manifest');
   const html = await (await fetch('index.html')).text(); assert(/<title>Standlight<\/title>/.test(html) && !/freeScore/.test(html), 'index.html uses the new name');
   const Dr = await import('../js/drive.js'); eq(Dr.legacyName('Standlight Sync'), 'freeScore Sync'); eq(Dr.legacyName('Standlight Backups'), 'freeScore Backups'); eq(Dr.legacyName('files'), 'files');
-  const F = await import('../js/format.js'); eq(F.BACKUP_FORMAT, 'freescore-backup', 'backup format id unchanged, so older backups restore');
+  const F = await import('../js/format.js'); eq(F.BACKUP_FORMAT, 'standlight-backup');
   closeSheets(); const A = await import('../js/app.js'); A.go({ name: 'home' }); await sleep(400);
   assert(!/freeScore/.test(document.querySelector('#app, main, body').innerText), 'no old name on the Home screen');
+});
+
+test('Backups made before the rename (.freescore, freescore.json) still restore', async () => {
+  const B = await import('../js/backup.js'); const z = window.fflate.unzipSync(new Uint8Array(await (await B.buildBackupZip()).arrayBuffer()));
+  const man = JSON.parse(new TextDecoder().decode(z['standlight.json'])); man.format = ['free', 'score-backup'].join('');
+  delete z['standlight.json']; z[['free', 'score.json'].join('')] = window.fflate.strToU8(JSON.stringify(man));
+  const old = new File([window.fflate.zipSync(z)], 'Old Backup.' + ['free', 'score'].join(''));
+  const n0 = [...state.scores.values()].filter(s => !s.deletedAt).length;
+  const p = B.restoreBackup(old); await sleep(600);
+  const merge = [...document.querySelectorAll('.sheet .gi.click')].find(e => /^Merge/.test(e.innerText)); assert(merge, 'restore offers Merge for an old backup'); merge.click(); await p; await sleep(300);
+  eq([...state.scores.values()].filter(s => !s.deletedAt).length, n0, 'old backup merged in without duplicates'); closeSheets();
+  const I = await import('../js/importer.js'); assert(I.ACCEPT_ALL.includes('.standlight'), 'picker accepts .standlight');
 });
 
 // ---------------- run ----------------

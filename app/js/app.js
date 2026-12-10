@@ -22,7 +22,7 @@ async function boot() {
   setupDrop();
   setupKeys();
   requestPersistence();
-  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !globalThis.FS_DB_NAME) {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !globalThis.SL_DB_NAME) {
     navigator.serviceWorker.register('sw.js').then(reg => {
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;

@@ -108,7 +108,7 @@ export async function exportScoresZip(ids, name = 'Standlight Export', basePath 
 export async function sharePackage(ids, name) {
   const { buildBackupZip } = await import('./backup.js');
   const blob = await buildBackupZip({ scoreIds: ids, includeSettings: false, title: name });
-  await saveFile(blob, safe(name) + '.freescore', name);
+  await saveFile(blob, safe(name) + '.standlight', name);
 }
 
 export function exportSetlistSheet(sl) {

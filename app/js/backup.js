@@ -1,7 +1,7 @@
-// Backup & restore: one-tap full-library backup (.freescore zip) to iCloud / USB drive / Google Drive /
+// Backup & restore: one-tap full-library backup (.standlight zip) to iCloud / USB drive / Google Drive /
 // any Files location; streaming zip so big libraries work; merge or replace restore; daily automatic
 // metadata snapshots; folder-structured PDF export; CSV metadata.
-import { BACKUP_FORMAT, BACKUP_VERSION } from './format.js';
+import { BACKUP_FORMAT, BACKUP_VERSION, MANIFEST, LEGACY } from './format.js';
 import { state, db, setSetting, notify, loadState, storageEstimate, uid, getTombstones, setTombstones, scoreFileIds } from './db.js';
 import { h, icon, btn, sheet, toast, confirmDlg, saveFile, fmtBytes, fmtAgo, pickFiles, download } from './util.js';
 import { progressUI, exportCsvMetadata, importCsvMetadata } from './importer.js';
@@ -11,7 +11,7 @@ const META_STORES = ['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goal
 
 // ---------- Optional password encryption (WebCrypto; nothing leaves the device) ----------
 // File layout: "FSENC1\n" (7 bytes) + salt (16) + base IV (12) + chunk size (uint32, big-endian), then the
-// ordinary .freescore zip in chunks, each sealed with AES-256-GCM (ciphertext + 16-byte tag). Chunk i uses the base
+// ordinary .standlight zip in chunks, each sealed with AES-256-GCM (ciphertext + 16-byte tag). Chunk i uses the base
 // IV with its last 4 bytes XORed with i, and authenticates [i as uint32, 1 if last chunk else 0] as additional data,
 // so chunks can't be reordered, dropped or cut off. Working a chunk at a time keeps memory low for big libraries.
 // Key: PBKDF2-SHA-256, 600,000 iterations. A wrong password or a damaged file fails the first bad chunk cleanly.
@@ -45,7 +45,7 @@ export async function isEncryptedBackup(file) {
   const head = new Uint8Array(await file.slice(0, MAGIC_BYTES.length).arrayBuffer());
   return head.length === MAGIC_BYTES.length && head.every((b, i) => b === MAGIC_BYTES[i]);
 }
-/** Returns the decrypted .freescore zip as a File, or throws Error('wrong-password') (wrong password or damaged file). */
+/** Returns the decrypted .standlight zip as a File, or throws Error('wrong-password') (wrong password or damaged file). */
 export async function decryptBackup(file, password, { onProgress } = {}) {
   const head = new Uint8Array(await file.slice(0, HEADER).arrayBuffer());
   if (head.length < HEADER) throw new Error('wrong-password');
@@ -108,7 +108,7 @@ export async function buildBackupZip({ scoreIds = null, setlistIds = null, inclu
   for (const s of scores) for (const f of scoreFileIds(s)) fileIds.add(f);
   if (includeSettings) for (const r of (await db.get('settings', 'recordings'))?.value || []) fileIds.add(r.fileId);
   const add = (name, bytes) => { const f = new ZipPassThrough(name); zip.add(f); f.push(bytes, true); };
-  add('freescore.json', strToU8(JSON.stringify(manifest)));
+  add(MANIFEST, strToU8(JSON.stringify(manifest)));
   let i = 0, total = fileIds.size;
   for (const id of fileIds) {
     i++;
@@ -134,7 +134,7 @@ export async function backupNow(target = 'share', { encrypt = false } = {}) {
   try {
     let blob = await buildBackupZip({ onProgress: (i, n, name) => ui.set(i, n, `Packing ${i}/${n} · ${name || ''}`) });
     if (password) { blob = await encryptBackup(blob, password, { onProgress: (i, n) => ui.set(i, n, `Encrypting ${i}/${n}`) }); password = null; }
-    const name = `Standlight Backup ${new Date().toISOString().slice(0, 10)}${encrypt ? ' (encrypted)' : ''}.freescore`;
+    const name = `Standlight Backup ${new Date().toISOString().slice(0, 10)}${encrypt ? ' (encrypted)' : ''}.standlight`;
     ui.done(`Backup ready · ${fmtBytes(blob.size)}${encrypt ? ' · encrypted' : ''}`);
     if (target === 'drive') { const { uploadToDrive } = await import('./drive.js'); await uploadToDrive(blob, name); }
     else if (target === 'download') download(blob, name);
@@ -197,10 +197,10 @@ export async function restoreBackup(file) {
   try {
     let manifest = null; const files = [];
     await readZipStreaming(file, async (name, parts) => {
-      if (name === 'freescore.json') manifest = JSON.parse(new TextDecoder().decode(concat(parts)));
+      if (name === MANIFEST || name === LEGACY.manifest) manifest = JSON.parse(new TextDecoder().decode(concat(parts)));
       else if (name.startsWith('files/')) files.push({ id: name.slice(6), blob: new Blob(parts) });
     }, (r, n) => ui.set(r, n, `Reading ${fmtBytes(r)} of ${fmtBytes(n)}`));
-    if (!manifest || manifest.format !== BACKUP_FORMAT) throw new Error('Not a Standlight backup');
+    if (!manifest || ![BACKUP_FORMAT, LEGACY.format].includes(manifest.format)) throw new Error('Not a Standlight backup');
     if (mode === 'sync') {
       const S = await import('./sync.js');
       const byId = new Map(files.map(f => [f.id, f.blob]));
@@ -274,7 +274,7 @@ export async function renderBackup(content, top) {
       h('div', { class: 'stat' }, h('div', { class: 'v', style: { fontSize: '20px' } }, persisted ? 'Protected' : 'Standard'), h('div', { class: 'l' }, 'Storage mode'))),
     h('div', { class: 'group-title', style: { marginTop: '18px' } }, 'Back up the whole library'),
     h('div', { class: 'group' },
-      row('cloud', 'Back Up Now…', 'Every score, annotation, setlist, bookmark, recording and setting in one .freescore file. Choose “Save to Files” and pick iCloud Drive, Google Drive, Dropbox, OneDrive, or a USB drive plugged into your iPad.', () => backupNow('share')),
+      row('cloud', 'Back Up Now…', 'Every score, annotation, setlist, bookmark, recording and setting in one .standlight file. Choose “Save to Files” and pick iCloud Drive, Google Drive, Dropbox, OneDrive, or a USB drive plugged into your iPad.', () => backupNow('share')),
       row('drive', 'Back Up to Google Drive (direct)', s.driveClientId ? 'Uploads to a “Standlight Backups” folder in your Drive' : 'Set up Google Drive in Settings first', () => s.driveClientId ? backupNow('drive') : import('./app.js').then(a => a.go({ name: 'settings' }))),
       row('usb', 'Download Backup File', 'Same file, saved straight to Downloads (handy on a Mac/PC)', () => backupNow('download')),
       row('lock', 'Back Up with a Password…', 'The same backup, encrypted on this device (AES-256). Restoring asks for the password; without it the file cannot be opened.', () => backupNow('share', { encrypt: true }))),
@@ -284,7 +284,7 @@ export async function renderBackup(content, top) {
       h('div', { class: 'gi small muted' }, 'No Google account? Back up on one device, then on the other choose Restore From Backup › Sync. Either way, a restore point is saved before every sync, so it can always be undone.')),
     h('div', { class: 'group-title' }, 'Restore'),
     h('div', { class: 'group' },
-      row('import', 'Restore From Backup…', 'Pick a .freescore file from Files, iCloud, Drive or USB — sync, merge or replace', async () => { const [f] = await pickFiles({ accept: '.freescore,.zip', multiple: false }); if (f) restoreBackup(f); })),
+      row('import', 'Restore From Backup…', 'Pick a .standlight backup from Files, iCloud, Drive or USB — sync, merge or replace', async () => { const [f] = await pickFiles({ accept: '.freescore,.zip', multiple: false }); if (f) restoreBackup(f); })),
     h('div', { class: 'group-title' }, 'Automatic safety snapshots'),
     h('div', { class: 'group' },
       snaps.length ? snaps.map(sn => h('div', { class: 'gi' }, icon('clock'), h('div', { class: 'grow' }, new Date(sn.at).toLocaleString(), h('div', { class: 'small muted' }, (sn.label ? sn.label + ' · ' : '') + `${sn.count} scores · metadata, setlists, bookmarks & annotations`)), btn('Restore', () => restoreSnapshot(sn), { class: 'sm' })))
