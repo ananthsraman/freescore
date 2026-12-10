@@ -739,9 +739,8 @@ async function previewInto(canvas, i, width = 160) {
   const key = V.score.id + e.uid + width + (e.rot || 0);
   let src = thumbCache.get(key);
   if (!src) {
-    const s = await sizeOf(i);
-    const r = await renderEntry(V.score, e, width / s.w, 2);
-    src = document.createElement('canvas'); src.width = r.width; src.height = r.height; src.getContext('2d').drawImage(r, 0, 0);
+    const { renderSmall } = await import('./pdf.js');
+    src = await renderSmall(V.score, e, width * 2, 480); // 2x for Retina; rendered large and shrunk so staff lines don't merge
     thumbCache.set(key, src);
     if (thumbCache.size > 400) thumbCache.delete(thumbCache.keys().next().value);
   }

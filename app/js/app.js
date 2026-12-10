@@ -41,6 +41,7 @@ async function boot() {
   setTimeout(async () => { try { const { autoSyncHubs } = await import('./hubs.js'); autoSyncHubs(); } catch (e) { console.warn(e); } }, 2500);
   // Daily safety snapshot of organization (metadata, setlists, bookmarks, annotations)
   setTimeout(async () => { try { const { autoSnapshot } = await import('./backup.js'); autoSnapshot(); } catch (e) { console.warn(e); } }, 6000);
+  setTimeout(async () => { try { const P = await import('./pdf.js'), D = await import('./db.js'); await P.upgradeThumbs(D.state, D.saveScore); } catch (e) { console.warn(e); } }, 9000);
   if (isIOS() && !isStandalone() && !localStorage.getItem('fs.installHint')) {
     toast('Tip: tap Share › “Add to Home Screen” to install freeScore as an app', 8000, { label: 'Got it', fn: () => localStorage.setItem('fs.installHint', '1') });
   }

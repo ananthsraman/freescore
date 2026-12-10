@@ -154,15 +154,37 @@ export function drawTemplate(ctx, kind, W, H) {
 }
 
 // Thumbnail as JPEG data URL (small, stored on the score)
-export async function makeThumb(score, entry, width = 160) {
+// Small pictures of a page. A page rasterized straight to thumbnail size draws every staff line at least one
+// pixel wide, so a dense page turns into solid black bars. Render well above the target size, then shrink
+// smoothly in halves so the lines average out to gray, as they look on paper.
+export const THUMB_V = 2; // bump to rebuild stored library thumbnails (see upgradeThumbs)
+export function downscale(src, width) {
+  let c = src;
+  while (c.width / 2 >= width) { const n = document.createElement('canvas'); n.width = Math.round(c.width / 2); n.height = Math.round(c.height / 2); const x = n.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, n.width, n.height); c = n; }
+  const out = document.createElement('canvas'); out.width = Math.round(width); out.height = Math.max(1, Math.round(c.height * width / c.width));
+  const x = out.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, out.width, out.height); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, out.width, out.height);
+  return out;
+}
+export async function renderSmall(score, entry, width, min = 900) {
+  const sz = await pageSize(score, entry);
+  const big = await renderEntry(score, entry, Math.max(width * 4, min) / sz.w, 1); // at least ~900 px wide: lines stay thinner than a pixel after shrinking
+  return downscale(big, width);
+}
+// Library card thumbnail: 360 px covers a ~180 pt card on a Retina iPad.
+export async function makeThumb(score, entry, width = 360) {
   try {
-    const sz = await pageSize(score, entry);
-    const canvas = await renderEntry(score, entry, width / sz.w, 1);
-    const t = document.createElement('canvas');
-    t.width = canvas.width; t.height = canvas.height;
-    t.getContext('2d').drawImage(canvas, 0, 0);
-    return t.toDataURL('image/jpeg', 0.72);
+    const t = await renderSmall(score, entry, width);
+    if (score) score.thumbV = THUMB_V;
+    return t.toDataURL('image/jpeg', 0.8);
   } catch (e) { console.warn('thumb failed', e); return ''; }
+}
+// Rebuild thumbnails made by an older version, quietly and one at a time, after the app has settled.
+export async function upgradeThumbs(state, saveScore) {
+  for (const s of [...state.scores.values()]) {
+    if (s.deletedAt || !s.pages?.length || s.thumbV === THUMB_V) continue;
+    const t = await makeThumb(s, s.pages[0]); if (t) { s.thumb = t; await saveScore(s); }
+    await new Promise(r => setTimeout(r, 150));
+  }
 }
 
 // Info dictionary + some text for search
