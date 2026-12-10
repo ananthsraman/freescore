@@ -6,7 +6,7 @@
 The video lives in app/ so GitHub Pages serves it (app/demo.html plays it); the GIF is for the README.
 
 How it works, with no ffmpeg needed:
-1. A fresh browser profile at iPad size (1180x820, shown inside a drawn iPad frame) builds the demo library and plays the built-in
+1. A fresh browser profile at upright iPad size (820x1180, shown inside a drawn iPad frame, held the way it sits on a music stand) builds the demo library and plays the built-in
    Demo Tour. Captions replace the tour card, and Chrome's screencast saves timestamped frames.
 2. A second page replays those frames onto a <canvas> in real time, and Chrome's MediaRecorder
    encodes the canvas as H.264 MP4.
@@ -18,7 +18,7 @@ from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "media"      # README GIF
 SITE = ROOT / "app" / "media"      # video + poster, published with the site
-W, H = 1180, 820
+W, H = 820, 1180  # iPad Air held upright: one whole page at a time, as on a music stand
 
 # (tour step, seconds on screen, caption title, caption text). Condensed from the tour's "Say" lines.
 SCENES = [
@@ -35,8 +35,8 @@ SCENES = [
 INTRO_S, OUTRO_S = 3.5, 4.5
 GIF_SCENES = {1: (3.2, 7.6), 2: (1.0, 6.8), 4: (0.8, 6.5)}  # scene -> (start, end) seconds within the scene; no MusicXML scene
 
-# The recording is shown inside a landscape iPad: dark rounded bezel, the 1180x820 screen inside it.
-BEZEL, PAD = 40, 36  # canvas is FW x FH = 1332 x 972: keep app/demo.html's video aspect-ratio in step
+# The recording is shown inside an upright iPad: dark rounded bezel, the 820x1180 screen inside it.
+BEZEL, PAD = 40, 36  # canvas is FW x FH = 972 x 1332: keep app/demo.html's video aspect-ratio in step
 FW, FH = W + 2 * (BEZEL + PAD), H + 2 * (BEZEL + PAD)
 PAPER = (236, 232, 225)
 
@@ -70,7 +70,7 @@ async def clean_reps(page):
 async def turn_pages(page):
     """Turn the page the way a Bluetooth pedal does (PageDown)."""
     await page.wait_for_timeout(3600)
-    await page.keyboard.press("PageDown")  # Arban long notes -> No. 28 (pp. 8-9), the next item in the setlist
+    await page.keyboard.press("PageDown")  # Arban long notes -> No. 28, the next item in the setlist
 
 ACTIONS = {1: turn_pages, 2: mark_up, 4: clean_reps}
 
@@ -79,7 +79,7 @@ OVERLAY_JS = r"""
   const css = document.createElement('style');
   css.textContent = `
     .tour-card { display: none !important; }
-    #demo-cap { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 9999; max-width: 780px; width: max-content;
+    #demo-cap { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 9999; max-width: min(700px, calc(100vw - 56px)); width: max-content;
       background: rgba(12,12,14,.86); color: #f4f4f5; border-radius: 14px; padding: 12px 20px 13px; box-shadow: 0 8px 30px rgba(0,0,0,.45);
       font: 500 19px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; transition: opacity .35s; pointer-events: none; }
     #demo-cap b { display: block; font-size: 14px; font-weight: 600; color: #b8cbec; margin-bottom: 2px; }
@@ -236,7 +236,7 @@ def make_progressive(path):
 
 
 def make_bezel(out):
-    """Paper background, a soft shadow and a dark landscape iPad body, with a transparent screen to draw the frames under."""
+    """Paper background, a soft shadow and a dark upright iPad body, with a transparent screen to draw the frames under."""
     from PIL import Image, ImageDraw, ImageFilter
     S = 2  # draw at 2x, then downsample for smooth corners
     im = Image.new("RGBA", (FW * S, FH * S), PAPER + (255,))
@@ -270,7 +270,7 @@ def make_poster(frames_dir, index, out, scene=2, at=8.2):
     in_ipad(Image.open(frames_dir / name), bezel).save(out, quality=84, optimize=True)
 
 
-def make_gif(frames_dir, index, out_gif, fps=8, width=760):
+def make_gif(frames_dir, index, out_gif, fps=8, width=440):
     from PIL import Image
     bezel = Image.open(frames_dir.parent / "bezel.png")
     frames, marks = index["frames"], index["marks"]

@@ -18,7 +18,7 @@ Got a MusicXML part? It transposes in one tap, too.
 
 **[Open the app →](https://ananthsraman.github.io/freescore/)** &nbsp;·&nbsp; **[Watch the 77-second demo ▶](https://ananthsraman.github.io/freescore/demo.html)** &nbsp;·&nbsp; [Take the interactive tour](https://ananthsraman.github.io/freescore/#tour) &nbsp;·&nbsp; [User guide](docs/USER_GUIDE.md) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md) &nbsp;·&nbsp; [Data format](docs/DATA_FORMAT.md)
 
-<a href="https://ananthsraman.github.io/freescore/demo.html"><img src="docs/media/highlights.gif" width="720" alt="Animated highlights on an iPad: a pedal page turn in a setlist, pencil markings with brass stamps on Arban's First Studies, and a Practice Spot stepping the tempo up from 76 to 81"></a>
+<a href="https://ananthsraman.github.io/freescore/demo.html"><img src="docs/media/highlights.gif" width="440" alt="Animated highlights on an iPad: a pedal page turn in a setlist, pencil markings with brass stamps on Arban's First Studies, and a Practice Spot stepping the tempo up from 76 to 81"></a>
 
 <sub>Highlights from the <a href="https://ananthsraman.github.io/freescore/demo.html">captioned demo video</a>, recorded automatically from the built-in tour.</sub>
 
@@ -26,22 +26,20 @@ Got a MusicXML part? It transposes in one tap, too.
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/home.png" alt="Library home screen: setlists, tools and recently added scores"></td>
-    <td><img src="docs/screenshots/annotate.png" alt="Pen tools and the winds &amp; brass stamp set"></td>
+    <td width="25%"><img src="docs/screenshots/home.png" alt="Library home screen on an upright iPad: setlists, tools and recently added scores"></td>
+    <td width="25%"><img src="docs/screenshots/annotate.png" alt="Pen tools and the winds &amp; brass stamp set over an Arban page"></td>
+    <td width="25%"><img src="docs/screenshots/practice-spots.png" alt="Practice Spot panel with tempo ladder on Arban No. 28"></td>
+    <td width="25%"><img src="docs/screenshots/backup.png" alt="Backup and Restore screen: one-file backups that include every PDF, and undoable sync"></td>
   </tr>
   <tr>
     <td align="center"><sub>Library, setlists and tools</sub></td>
-    <td align="center"><sub>Pencil markings with a brass stamp set</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/backup.png" alt="Backup and Restore screen: one-file backups that include every PDF, and undoable sync"></td>
-    <td><img src="docs/screenshots/practice-spots.png" alt="Practice Spot panel with tempo ladder"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Backups that include every PDF; sync you can undo</sub></td>
+    <td align="center"><sub>Pencil markings and brass stamps</sub></td>
     <td align="center"><sub>Practice Spots: a tempo ladder for hard passages</sub></td>
+    <td align="center"><sub>Backups that include every PDF; sync you can undo</sub></td>
   </tr>
 </table>
+
+<sub>Screenshots show an iPad held upright, the way it sits on a music stand: one whole page at a time.</sub>
 
 ## Why I built it
 
