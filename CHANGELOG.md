@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-10
+
 ### Added
 - **Sideways: two pages or one page fit to width.** Held upright the iPad shows one whole page; turned sideways it shows a two-page spread by default, or one page fit to width that turns in halves (*Display Options › Turned sideways*). It switches by itself on rotation, and the sideways choice never changes the upright view.
 - **A real historical edition in the demo.** *Try a Demo Score* now includes Clementi's Sonatina Op. 36 No. 1 as a scan of G. Schirmer's printed edition (Sibley Music Library, via IMSLP), with a bookmark per movement, alongside the modern engravings. Credited in THIRD_PARTY_NOTICES.
