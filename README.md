@@ -133,8 +133,8 @@ docs/                 user guide, architecture notes, screenshots, README GIF
 
 Built with [PDF.js](https://mozilla.github.io/pdf.js/), [pdf-lib](https://pdf-lib.js.org/),
 [fflate](https://github.com/101arrowz/fflate) and [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org/).
-Demo music (Arban, Bach, Tallis and the *Minuet in G*) is real public-domain repertoire from the
-[Mutopia Project](https://www.mutopiaproject.org); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for each source.
+Demo music (Arban, Bach, Clementi, Tallis and the *Minuet in G*) is real public-domain repertoire from the
+[Mutopia Project](https://www.mutopiaproject.org) and [IMSLP](https://imslp.org); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for each source.
 Developed with the help of [Claude Code](https://claude.com/claude-code).
 freeScore is an independent project and isn't affiliated with forScore or any other app mentioned here.
 
