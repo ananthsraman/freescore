@@ -21,6 +21,19 @@ A `.freescore` file is a zip archive containing:
 | `freescore.json` | The manifest: every record below, as JSON (UTF-8). |
 | `files/<fileId>` | The bytes of one stored file: a score's PDF, an audio track, a recording or a Practice Spot take. No extension; the type follows from the record that points to it. |
 
+### Encrypted backups
+
+A backup saved with a password is the same zip, encrypted as a whole. Readers recognize it by its first 7 bytes:
+
+| Bytes | Content |
+|---|---|
+| 0–6 | ASCII `FSENC1` followed by a newline (`0x0A`) |
+| 7–22 | PBKDF2 salt (16 random bytes) |
+| 23–34 | AES-GCM IV (12 random bytes) |
+| 35– | AES-256-GCM ciphertext of the ordinary `.freescore` zip, ending in the 16-byte GCM tag |
+
+The key is PBKDF2-HMAC-SHA-256 over the UTF-8 password, 600,000 iterations, 256-bit output. A failed GCM tag check means the password is wrong or the file is damaged; nothing should be restored in that case.
+
 ### `freescore.json`
 
 | Key | Type | Meaning |

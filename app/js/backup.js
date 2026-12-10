@@ -9,6 +9,58 @@ import { liveScores } from './model.js';
 
 const META_STORES = ['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'sessions'];
 
+// ---------- Optional password encryption (WebCrypto; nothing leaves the device) ----------
+// File layout: "FSENC1\n" (7 bytes) + salt (16) + IV (12) + AES-256-GCM ciphertext of the ordinary .freescore zip.
+// Key: PBKDF2-SHA-256, 600,000 iterations. GCM authenticates, so a wrong password or a damaged file fails cleanly.
+export const ENC_MAGIC = 'FSENC1\n';
+export const ENC_ITERATIONS = 600000;
+const MAGIC_BYTES = new TextEncoder().encode(ENC_MAGIC);
+async function deriveKey(password, salt, iterations = ENC_ITERATIONS) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+export async function encryptBackup(blob, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(password, salt);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, await blob.arrayBuffer());
+  return new Blob([MAGIC_BYTES, salt, iv, ct], { type: 'application/octet-stream' });
+}
+export async function isEncryptedBackup(file) {
+  const head = new Uint8Array(await file.slice(0, MAGIC_BYTES.length).arrayBuffer());
+  return head.length === MAGIC_BYTES.length && head.every((b, i) => b === MAGIC_BYTES[i]);
+}
+/** Returns the decrypted .freescore zip as a File, or throws Error('wrong-password'). */
+export async function decryptBackup(file, password) {
+  const m = MAGIC_BYTES.length, buf = await file.arrayBuffer();
+  const salt = new Uint8Array(buf, m, 16), iv = new Uint8Array(buf, m + 16, 12);
+  const key = await deriveKey(password, salt);
+  try {
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, new Uint8Array(buf, m + 28));
+    return new File([plain], file.name, { type: 'application/zip' });
+  } catch { throw new Error('wrong-password'); }
+}
+/** Password sheet. confirm: ask twice (when encrypting). Resolves the password, or null if cancelled. */
+export function passwordDlg({ title, confirm = false, note = '', error = '' }) {
+  return new Promise(resolve => {
+    let done = false;
+    const p1 = h('input', { type: 'password', placeholder: 'Password', autocomplete: confirm ? 'new-password' : 'current-password', 'aria-label': 'Password' });
+    const p2 = confirm ? h('input', { type: 'password', placeholder: 'Type it again', autocomplete: 'new-password', 'aria-label': 'Confirm password' }) : null;
+    const msg = h('div', { class: 'small', style: { color: 'var(--danger)', minHeight: '1.2em' }, role: 'alert' }, error);
+    const submit = () => {
+      if (confirm && p1.value.length < 8) { msg.textContent = 'Use at least 8 characters.'; return p1.focus(); }
+      if (confirm && p1.value !== p2.value) { msg.textContent = "The two passwords don't match."; return p2.focus(); }
+      if (!p1.value) return p1.focus();
+      done = true; s.close(); resolve(p1.value);
+    };
+    for (const i of [p1, p2].filter(Boolean)) i.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+    const s = sheet(title, h('div', { class: 'dlg' }, note ? h('p', { class: 'small muted' }, note) : null, p1, p2, msg,
+      h('div', { class: 'row end gap' }, btn('Cancel', () => { done = true; s.close(); resolve(null); }), btn(confirm ? 'Encrypt' : 'Unlock', submit, { class: 'primary' }))),
+      { size: 'small', right: h('span'), onClose: () => { if (!done) resolve(null); } });
+    setTimeout(() => p1.focus(), 60);
+  });
+}
+
+
 // ---------- Build ----------
 export async function buildBackupZip({ scoreIds = null, setlistIds = null, includeSettings = true, title = 'freeScore Backup', onProgress } = {}) {
   const { Zip, ZipPassThrough, strToU8 } = window.fflate;
@@ -48,12 +100,19 @@ export async function buildBackupZip({ scoreIds = null, setlistIds = null, inclu
   return new Blob(chunks, { type: 'application/zip' });
 }
 
-export async function backupNow(target = 'share') {
+export async function backupNow(target = 'share', { encrypt = false } = {}) {
+  let password = null;
+  if (encrypt) {
+    password = await passwordDlg({ title: 'Encrypt Backup', confirm: true,
+      note: 'The backup is encrypted on this device with AES-256 before it is saved. You will need this password to restore it. If you forget it, the backup cannot be opened by anyone, including you.' });
+    if (!password) return;
+  }
   const ui = progressUI('Backing up');
   try {
-    const blob = await buildBackupZip({ onProgress: (i, n, name) => ui.set(i, n, `Packing ${i}/${n} · ${name || ''}`) });
-    const name = `freeScore Backup ${new Date().toISOString().slice(0, 10)}.freescore`;
-    ui.done(`Backup ready · ${fmtBytes(blob.size)}`);
+    let blob = await buildBackupZip({ onProgress: (i, n, name) => ui.set(i, n, `Packing ${i}/${n} · ${name || ''}`) });
+    if (password) { ui.set(1, 1, 'Encrypting…'); blob = await encryptBackup(blob, password); password = null; }
+    const name = `freeScore Backup ${new Date().toISOString().slice(0, 10)}${encrypt ? ' (encrypted)' : ''}.freescore`;
+    ui.done(`Backup ready · ${fmtBytes(blob.size)}${encrypt ? ' · encrypted' : ''}`);
     if (target === 'drive') { const { uploadToDrive } = await import('./drive.js'); await uploadToDrive(blob, name); }
     else if (target === 'download') download(blob, name);
     else { const ok = await saveFile(blob, name, 'freeScore Backup'); if (!ok) return; }
@@ -92,6 +151,15 @@ async function readZipStreaming(file, onFile, onProgress) {
 }
 
 export async function restoreBackup(file) {
+  if (await isEncryptedBackup(file)) {
+    let error = '';
+    for (;;) {
+      const pw = await passwordDlg({ title: 'Encrypted Backup', error, note: `“${file.name}” is protected with a password.` });
+      if (!pw) return;
+      try { file = await decryptBackup(file, pw); break; }
+      catch { error = "That password doesn't open this backup. Check it and try again."; }
+    }
+  }
   const mode = await new Promise(res => {
     const sh = sheet('Restore Backup', h('div', { class: 'dlg' },
       h('p', {}, `Restore from “${file.name}” (${fmtBytes(file.size)})?`),
@@ -185,7 +253,8 @@ export async function renderBackup(content, top) {
     h('div', { class: 'group' },
       row('cloud', 'Back Up Now…', 'Every score, annotation, setlist, bookmark, recording and setting in one .freescore file. Choose “Save to Files” and pick iCloud Drive, Google Drive, Dropbox, OneDrive, or a USB drive plugged into your iPad.', () => backupNow('share')),
       row('drive', 'Back Up to Google Drive (direct)', s.driveClientId ? 'Uploads to a “freeScore Backups” folder in your Drive' : 'Set up Google Drive in Settings first', () => s.driveClientId ? backupNow('drive') : import('./app.js').then(a => a.go({ name: 'settings' }))),
-      row('usb', 'Download Backup File', 'Same file, saved straight to Downloads (handy on a Mac/PC)', () => backupNow('download'))),
+      row('usb', 'Download Backup File', 'Same file, saved straight to Downloads (handy on a Mac/PC)', () => backupNow('download')),
+      row('lock', 'Back Up with a Password…', 'The same backup, encrypted on this device (AES-256). Restoring asks for the password; without it the file cannot be opened.', () => backupNow('share', { encrypt: true }))),
     h('div', { class: 'group-title' }, 'Sync between your devices (iPad ⇄ iPhone ⇄ computer)'),
     h('div', { class: 'group' },
       row('sync', 'Sync Now with Google Drive', s.driveClientId ? `Two-way: the newest version of every item wins, deletions carry over, only changed files move. ${s.lastSync ? 'Last synced ' + fmtAgo(s.lastSync) + '.' : ''}` : 'Set up Google Drive in Settings first (free, 5 minutes)', () => s.driveClientId ? import('./drive.js').then(d => d.syncWithDrive()).then(() => renderBackup(content, top)).catch(() => { }) : import('./app.js').then(a => a.go({ name: 'settings' }))),
