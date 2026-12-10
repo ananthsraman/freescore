@@ -1,6 +1,6 @@
 // freeScore — app bootstrap, shell, sidebar and router.
 import { state, loadState, onChange, setSetting, requestPersistence, db } from './db.js';
-import { h, icon, btn, menu, toast, $, closeTopSheet, debounce, isIOS, isStandalone, hashColor, LABEL_COLORS, cleanPath, baseName, isUnder, promptDlg } from './util.js';
+import { h, icon, btn, menu, toast, $, closeTopSheet, closeMenus, debounce, isIOS, isStandalone, hashColor, LABEL_COLORS, cleanPath, baseName, isUnder, promptDlg } from './util.js';
 import { childFolders, liveScores, scoresIn, categoryValues, trashedScores, createFolder, liveBookmarks } from './model.js';
 import * as Lib from './library.js';
 import { itemsFromDataTransfer, importItems } from './importer.js';
@@ -222,7 +222,12 @@ function setupKeys() {
     const t = e.target;
     if ((e.key === 'Enter' || e.key === ' ') && t?.getAttribute?.('role') === 'button' && t.tagName !== 'BUTTON' && !e.defaultPrevented && !e.repeat) { e.preventDefault(); t.click(); return; }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); go({ name: 'search', q: '' }); }
-    if (e.key === 'Escape') closeTopSheet();
+    if (e.key === 'Escape') {
+      // the nearest thing closes first: a menu, then a floating tool panel, then the top sheet
+      if (document.querySelector('.popmenu')) closeMenus();
+      else if (document.querySelector('.fpanel:not(.min)')) import('./tools.js').then(t => t.closeTopPanel());
+      else closeTopSheet();
+    }
   });
 }
 
