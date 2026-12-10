@@ -6,8 +6,9 @@
 
 **A free, offline-first sheet-music reader and practice studio for iPad and the web.**
 
-Read and mark up scores, run setlists on stage, practise hard passages with a tempo ladder,
-and transpose MusicXML parts in one tap. Everything stays on your device.
+Read and mark up the PDFs you already play from, turn pages with a tap or a pedal, run setlists on stage,
+and practise hard passages with a tempo ladder. Free, offline, no account; everything stays on your device.
+Got a MusicXML part? It transposes in one tap, too.
 
 [![Tests](https://github.com/ananthsraman/freescore/actions/workflows/ci.yml/badge.svg)](https://github.com/ananthsraman/freescore/actions/workflows/ci.yml)
 [![Deploy](https://github.com/ananthsraman/freescore/actions/workflows/pages.yml/badge.svg)](https://github.com/ananthsraman/freescore/actions/workflows/pages.yml)
@@ -15,9 +16,9 @@ and transpose MusicXML parts in one tap. Everything stays on your device.
 ![No build step](https://img.shields.io/badge/build-none-brightgreen)
 ![PWA](https://img.shields.io/badge/PWA-offline%20ready-5a0fc8)
 
-**[Open the app →](https://ananthsraman.github.io/freescore/)** &nbsp;·&nbsp; **[Watch the 90-second demo ▶](https://ananthsraman.github.io/freescore/demo.html)** &nbsp;·&nbsp; [Take the interactive tour](https://ananthsraman.github.io/freescore/#tour) &nbsp;·&nbsp; [User guide](docs/USER_GUIDE.md) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md)
+**[Open the app →](https://ananthsraman.github.io/freescore/)** &nbsp;·&nbsp; **[Watch the 77-second demo ▶](https://ananthsraman.github.io/freescore/demo.html)** &nbsp;·&nbsp; [Take the interactive tour](https://ananthsraman.github.io/freescore/#tour) &nbsp;·&nbsp; [User guide](docs/USER_GUIDE.md) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md)
 
-<a href="https://ananthsraman.github.io/freescore/demo.html"><img src="docs/media/highlights.gif" width="720" alt="Animated highlights: a concert-pitch part re-engraved for B♭ trumpet, pencil markings with brass stamps, and a Practice Spot stepping the tempo up from 76 to 81"></a>
+<a href="https://ananthsraman.github.io/freescore/demo.html"><img src="docs/media/highlights.gif" width="720" alt="Animated highlights on an iPad: a pedal page turn in a setlist, pencil markings with brass stamps on Arban's First Studies, and a Practice Spot stepping the tempo up from 76 to 81"></a>
 
 <sub>Highlights from the <a href="https://ananthsraman.github.io/freescore/demo.html">captioned demo video</a>, recorded automatically from the built-in tour.</sub>
 
@@ -33,11 +34,11 @@ and transpose MusicXML parts in one tap. Everything stays on your device.
     <td align="center"><sub>Pencil markings with a brass stamp set</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/transpose.png" alt="Transpose dialog on a concert-pitch MusicXML part"></td>
+    <td><img src="docs/screenshots/backup.png" alt="Backup and Restore screen: one-file backups that include every PDF, and undoable sync"></td>
     <td><img src="docs/screenshots/practice-spots.png" alt="Practice Spot panel with tempo ladder"></td>
   </tr>
   <tr>
-    <td align="center"><sub>One-tap transposition of MusicXML parts</sub></td>
+    <td align="center"><sub>Backups that include every PDF; sync you can undo</sub></td>
     <td align="center"><sub>Practice Spots: a tempo ladder for hard passages</sub></td>
   </tr>
 </table>
@@ -57,10 +58,10 @@ musicians actually practise.**
 | **Reading** | Two-up pages, half-page turns, an optional next-page preview strip, continuous scroll, crop and rotate, D.C./D.S. jump links, rehearsal-mark jumps ("go to letter F"), Bluetooth pedals with a double-turn guard, a Stage Lock that ignores stray taps, and an opt-in Performance mode for setlists that keeps the screen awake, hides messages and shows the next piece on the last page. |
 | **Markings** | Pressure-sensitive pens and highlighter, shapes, text, layers and about 160 stamps (including stacked valve fingerings, mutes and T-K tonguing). Saved the moment the pen lifts. |
 | **Practising** | Practice Spots with a tempo ladder and recorded takes you can compare, a metronome that follows each movement's tempo, drone, tuner, recorder, and a practice log with goals. |
-| **Library** | Real folder paths, aliases (one score in many folders), smart setlists, dated notes on scores and setlists, a duplicate finder and an import-time duplicate check, Find Music (search OpenScore, Mutopia, IMSLP and CPDL; one-tap CC0 MusicXML from OpenScore), and import from forScore backups. |
-| **MusicXML** | `.musicxml` and `.mxl` are engraved into pages you can mark up, and re-engraved in one tap for B♭, E♭ or F instruments. PDFs and scans get a guided conversion. |
+| **Library** | Real folder paths, aliases (one score in many folders), smart setlists, dated notes on scores and setlists, a duplicate finder and an import-time duplicate check, Find Music (search OpenScore, Mutopia, IMSLP and CPDL; plus CC0 MusicXML from OpenScore as a bonus), and import from forScore backups. |
 | **Your data** | One-file backups that include every PDF, daily restore points, two-way device sync (newest edit wins, undoable), and Shared Hubs from Google Drive, Dropbox or OneDrive folders. |
 | **Privacy** | No account, no ads, no tracking. Nothing leaves the device unless you back up, sync or share. |
+| **MusicXML (bonus)** | If a part does come as `.musicxml` or `.mxl`, it is engraved into pages you can mark up, and re-engraved in one tap for B♭, E♭ or F instruments. PDFs and scans get a guided conversion. |
 
 ## Engineering highlights
 
