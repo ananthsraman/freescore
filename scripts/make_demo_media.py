@@ -30,7 +30,7 @@ SCENES = [
     (4, 8.5, "Practice Spots", "Box a hard passage. Start slow; after three clean reps in a row it offers the next tempo step."),
     (5, 9.0, "Takes", "Record the whole piece or a section. Playback turns the pages with you; star your best take."),
     (6, 6.0, "Drone & tuner", "A drone in the piece's key for long tones, and a tuner that can show B♭ note names."),
-    (7, 5.5, "Practice log", "Time on each piece, progress toward your goals, and pieces to keep fresh."),
+    (7, 5.5, "Practice log", "Time on each piece, progress toward your goals, and when you last played each piece."),
     (8, 6.0, "Find Music", "Search IMSLP, Mutopia, OpenScore and CPDL, and import straight into your folders."),
     (9, 7.0, "Nothing gets lost", "Backups include every PDF, with an optional password. Any sync can be undone."),
     (10, 7.5, "MusicXML transposition", "A MusicXML part goes from concert pitch to B♭ trumpet in one tap."),
@@ -146,7 +146,10 @@ window.encode = async (index, fps, mime) => {
   const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const stopped = new Promise(r => rec.onstop = r);
   rec.start(1000);
-  const a0 = ac.currentTime + 0.05, V = 0.8, fadeOut = Math.min(end, music.duration) - 3.5;
+  // Normalize: the loudest moment of the part we use peaks at -3 dBFS (a plain volume change, no compression)
+  let peak = 1e-6; const used = Math.min(music.length, Math.ceil(end * music.sampleRate));
+  for (let ch = 0; ch < music.numberOfChannels; ch++) { const d = music.getChannelData(ch); for (let i = 0; i < used; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; } }
+  const a0 = ac.currentTime + 0.05, V = 0.708 / peak, fadeOut = Math.min(end, music.duration) - 3.5;
   gain.gain.setValueAtTime(0, a0); gain.gain.linearRampToValueAtTime(V, a0 + 1.5);
   gain.gain.setValueAtTime(V, a0 + fadeOut); gain.gain.linearRampToValueAtTime(0, a0 + fadeOut + 3.2);
   src.start(a0);

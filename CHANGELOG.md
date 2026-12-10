@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- **The demo video has music:** a real recording of Bach's Prelude in C major (BWV 846), played by Kimiko Ishizaka and released CC0. It's credited in THIRD_PARTY_NOTICES, and CI checks the credit.
+
 ### Fixed
 - The Practice Dashboard only states facts. The heading "Keep these fresh (not played in 3+ weeks)" is now "Not played in 3+ weeks", and the tour describes the practice log the same way.
 - On a phone, opening a tool panel (metronome, tuner, drone, Takes…) shrinks the others to their title bar, so several tools no longer stack up and cover the music. They keep running, and on an iPad or computer nothing changes.
