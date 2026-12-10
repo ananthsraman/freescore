@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **A real historical edition in the demo.** *Try a Demo Score* now includes Clementi's Sonatina Op. 36 No. 1 as a scan of G. Schirmer's printed edition (Sibley Music Library, via IMSLP), with a bookmark per movement, alongside the modern engravings. Credited in THIRD_PARTY_NOTICES.
 - **Data format spec** ([docs/DATA_FORMAT.md](docs/DATA_FORMAT.md)): the `.freescore` backup file and every record in it (scores, bookmarks, setlists, Practice Spots, markings), with a compatibility promise. CI fails if the spec misses a backup key, setlist item type or marking type, and a test checks real backups against it.
 
 ### Changed

@@ -468,15 +468,22 @@ test('Undoing a sync with a restore point sticks', async () => {
 });
 
 // ---------------- Whole app ----------------
-test('Demo library builds from the public-domain kit (5 pieces, linked score + part, setlist)', async () => {
+test('Demo library builds from the public-domain kit (6 pieces incl. a historical scan, linked score + part, setlist)', async () => {
   const Dm = await import('../js/demo.js'); await Dm.makeDemo(); await sleep(300);
   const by = t => [...state.scores.values()].find(s => s.title === t && !s.deletedAt);
-  for (const t of ['Brandenburg Concerto No. 2 — Full Score', 'Brandenburg Concerto No. 2 — Trumpet', 'Cello Suite No. 1, BWV 1007', 'Prelude in C major, BWV 846', 'O nata lux de lumine']) assert(by(t), t);
+  for (const t of ['Brandenburg Concerto No. 2 — Full Score', 'Brandenburg Concerto No. 2 — Trumpet', 'Cello Suite No. 1, BWV 1007', 'Prelude in C major, BWV 846', 'O nata lux de lumine', 'Sonatina in C, Op. 36 No. 1']) assert(by(t), t);
   const full = by('Brandenburg Concerto No. 2 — Full Score'), part = by('Brandenburg Concerto No. 2 — Trumpet');
   assert(full.related.includes(part.id) && part.related.includes(full.id), 'score and part linked both ways');
   eq(full.pageCount, 34); eq(part.pageCount, 5);
   assert([...state.bookmarks.values()].some(b => b.scoreId === full.id && b.title === 'II. Andante' && b.start === 21));
-  const sl = [...state.setlists.values()].find(s => s.title === 'Demo Recital'); assert(sl); eq(sl.items.length, 5);
+  const cl = by('Sonatina in C, Op. 36 No. 1'); eq(cl.pageCount, 3); assert(cl.reference.includes('IMSLP #73600'), 'scan source recorded');
+  eq([...state.bookmarks.values()].filter(b => b.scoreId === cl.id).map(b => b.title).sort(), ['I. Spiritoso', 'II. Andante', 'III. Vivace']);
+  // it is a real scan: a photographed page, not vector engraving, and it renders with ink on it
+  const { pdfjsLib } = await import('../js/pdf.js'); const D = await import('../js/db.js');
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await (await D.getFileBlob(cl.fileId)).arrayBuffer()) }).promise;
+  const pg = await doc.getPage(1), ops = await pg.getOperatorList();
+  assert(ops.fnArray.includes(pdfjsLib.OPS.paintImageXObject), 'page 1 is a scanned image');
+  const sl = [...state.setlists.values()].find(s => s.title === 'Demo Recital'); assert(sl); eq(sl.items.length, 6);
 });
 test('Lesson demo tour runs all steps without errors', async () => {
   const e0 = errors.length; const T = await import('../js/tour.js'); await T.startTour(); await sleep(500);

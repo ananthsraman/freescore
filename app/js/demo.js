@@ -30,6 +30,10 @@ const PIECES = [
     marks: [['Prélude', 1, 2], ['Allemande', 3, 3], ['Courante', 4, 4], ['Sarabande & Menuets', 5, 6], ['Gigue', 6, 6]] },
   { key: 'prelude', file: 'bach-prelude-c-bwv846.pdf', name: 'Prelude in C, BWV 846.pdf', path: 'Demo/Piano',
     meta: { title: 'Prelude in C major, BWV 846', composers: ['J. S. Bach'], genres: ['Baroque'], tags: ['demo', 'piano'], key: 'C major', bpm: 66, difficulty: 2, status: 'Performance-ready', instruments: ['Piano'] } },
+  // A real printed page, not a re-engraving: G. Schirmer's edition, scanned by the Sibley Music Library
+  { key: 'clementi', file: 'clementi-sonatina-op36-1.pdf', name: 'Clementi - Sonatina Op. 36 No. 1 (Schirmer).pdf', path: 'Demo/Piano',
+    meta: { title: 'Sonatina in C, Op. 36 No. 1', composers: ['Muzio Clementi'], genres: ['Classical', 'Sonatina'], tags: ['demo', 'piano', 'historical edition'], key: 'C major', bpm: 132, difficulty: 2, status: 'Learning', instruments: ['Piano'], reference: 'G. Schirmer, plate 10420 (scan: Sibley Music Library, IMSLP #73600)' },
+    marks: [['I. Spiritoso', 1, 1], ['II. Andante', 2, 2], ['III. Vivace', 2, 3]] },
   { key: 'tallis', file: 'tallis-o-nata-lux.pdf', name: 'O nata lux.pdf', path: 'Demo/Choir',
     meta: { title: 'O nata lux de lumine', composers: ['Thomas Tallis'], genres: ['Renaissance', 'Choral'], tags: ['demo', 'choir'], key: 'F major', bpm: 60, difficulty: 2, status: 'Performance-ready', instruments: ['Choir (SATB)'] } },
 ];
@@ -50,7 +54,7 @@ export async function makeDemo() {
   await linkRelated(S.score, S.tromba, 'Full score', 'Trumpet part');
   const bm = (sc, title) => [...state.bookmarks.values()].find(x => x.scoreId === sc.id && x.title === title);
   await saveSetlist({ id: uid('l_'), title: 'Demo Recital', folder: 'Demo', createdAt: Date.now(), sort: 'manual', smart: null,
-    items: [{ type: 'score', id: S.tallis.id }, { type: 'score', id: S.prelude.id }, { type: 'bookmark', id: bm(S.cello, 'Prélude')?.id },
+    items: [{ type: 'score', id: S.tallis.id }, { type: 'score', id: S.prelude.id }, { type: 'bookmark', id: bm(S.clementi, 'I. Spiritoso')?.id }, { type: 'bookmark', id: bm(S.cello, 'Prélude')?.id },
       { type: 'bookmark', id: bm(S.tromba, 'III. Allegro assai (trumpet)')?.id }, { type: 'placeholder', title: 'Encore (TBD)' }].filter(x => x.type === 'placeholder' || x.id) });
   toast('Demo library ready — look in Library › Demo', 4000);
   const { go } = await import('./app.js');
