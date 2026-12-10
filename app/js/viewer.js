@@ -3,7 +3,7 @@
 // flags, setlist & folder flow, zoom, display themes, practice tracking.
 import { state, saveScore, saveBookmark, getAnnotations, uid, db, notify, setSetting } from './db.js';
 import { ensurePages, pageSize, renderEntry, cropFor, clearRenderCache } from './pdf.js';
-import { h, icon, btn, menu, toast, sheet, promptDlg, confirmDlg, $, $$, clamp, fmtDur, debounce, LABEL_COLORS, norm } from './util.js';
+import { h, icon, btn, menu, toast, sheet, promptDlg, confirmDlg, $, $$, clamp, fmtDur, debounce, LABEL_COLORS, norm, closeMenus } from './util.js';
 import { expandSetlist, pushRecent } from './model.js';
 import { drawItems } from './annotate-draw.js';
 import { drawSpots } from './spots.js';
@@ -620,6 +620,9 @@ function onKey(e) {
   if (!V.open) return;
   if (e.target.matches && e.target.matches('input, textarea, select, [contenteditable]')) return;
   if ($('.sheet-wrap')) { if (e.key === 'Escape') { $('.sheet-wrap')?.remove(); } return; }
+  // Escape closes the nearest thing first (a menu, then a floating tool panel); the score itself closes last
+  if (e.key === 'Escape' && $('.popmenu')) { e.preventDefault(); closeMenus(); return; }
+  if (e.key === 'Escape' && $('.fpanel:not(.min)')) { e.preventDefault(); import('./tools.js').then(t => t.closeTopPanel()); return; }
   const k = e.key;
   const pk = state.settings.pedalKeys || {};
   const isNext = (pk.next || []).includes(k), isPrev = (pk.prev || []).includes(k);
