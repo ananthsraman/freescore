@@ -23,16 +23,20 @@ A `.freescore` file is a zip archive containing:
 
 ### Encrypted backups
 
-A backup saved with a password is the same zip, encrypted as a whole. Readers recognize it by its first 7 bytes:
+A backup saved with a password is the same zip, encrypted in chunks so large libraries don't need to fit in memory at once. Readers recognize it by its first 7 bytes:
 
 | Bytes | Content |
 |---|---|
 | 0–6 | ASCII `FSENC1` followed by a newline (`0x0A`) |
 | 7–22 | PBKDF2 salt (16 random bytes) |
-| 23–34 | AES-GCM IV (12 random bytes) |
-| 35– | AES-256-GCM ciphertext of the ordinary `.freescore` zip, ending in the 16-byte GCM tag |
+| 23–34 | Base AES-GCM IV (12 random bytes) |
+| 35–38 | Chunk size *C* in bytes, unsigned 32-bit big-endian (freeScore writes 4 MiB) |
+| 39– | The zip split into chunks of *C* bytes (the last may be shorter), each stored as AES-256-GCM ciphertext followed by its 16-byte tag |
 
-The key is PBKDF2-HMAC-SHA-256 over the UTF-8 password, 600,000 iterations, 256-bit output. A failed GCM tag check means the password is wrong or the file is damaged; nothing should be restored in that case.
+- **Key:** PBKDF2-HMAC-SHA-256 over the UTF-8 password, 600,000 iterations, 256-bit output.
+- **Chunk *i*** (from 0) uses the base IV with its last 4 bytes XORed with *i* (big-endian), and authenticates 5 bytes of additional data: *i* as an unsigned 32-bit big-endian integer, then `1` if it is the last chunk or `0` if not.
+- So each stored chunk is *C* + 16 bytes except the last, chunks can't be reordered or dropped, and a file cut off at a chunk boundary fails because its new last chunk wasn't sealed as last.
+- Any failed tag check means the password is wrong or the file is damaged. Nothing should be restored in that case.
 
 ### `freescore.json`
 
