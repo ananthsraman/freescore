@@ -1,6 +1,7 @@
 // Backup & restore: one-tap full-library backup (.freescore zip) to iCloud / USB drive / Google Drive /
 // any Files location; streaming zip so big libraries work; merge or replace restore; daily automatic
 // metadata snapshots; folder-structured PDF export; CSV metadata.
+import { BACKUP_FORMAT, BACKUP_VERSION } from './format.js';
 import { state, db, setSetting, notify, loadState, storageEstimate, uid, getTombstones, setTombstones, scoreFileIds } from './db.js';
 import { h, icon, btn, sheet, toast, confirmDlg, saveFile, fmtBytes, fmtAgo, pickFiles, download } from './util.js';
 import { progressUI, exportCsvMetadata, importCsvMetadata } from './importer.js';
@@ -17,7 +18,7 @@ export async function buildBackupZip({ scoreIds = null, setlistIds = null, inclu
   const scores = scoreIds ? scoreIds.map(id => state.scores.get(id)).filter(Boolean) : Array.from(state.scores.values());
   const scoreSet = new Set(scores.map(s => s.id));
   const manifest = {
-    format: 'freescore-backup', version: 1, created: Date.now(), title, tombstones: scoreIds ? {} : await getTombstones(),
+    format: BACKUP_FORMAT, version: BACKUP_VERSION, created: Date.now(), title, tombstones: scoreIds ? {} : await getTombstones(),
     scores, bookmarks: Array.from(state.bookmarks.values()).filter(b => scoreSet.has(b.scoreId)),
     setlists: setlistIds ? setlistIds.map(id => state.setlists.get(id)) : (scoreIds ? [] : Array.from(state.setlists.values())),
     folders: scoreIds ? [] : Array.from(state.folders.values()),
@@ -108,7 +109,7 @@ export async function restoreBackup(file) {
       if (name === 'freescore.json') manifest = JSON.parse(new TextDecoder().decode(concat(parts)));
       else if (name.startsWith('files/')) files.push({ id: name.slice(6), blob: new Blob(parts) });
     }, (r, n) => ui.set(r, n, `Reading ${fmtBytes(r)} of ${fmtBytes(n)}`));
-    if (!manifest || manifest.format !== 'freescore-backup') throw new Error('Not a freeScore backup');
+    if (!manifest || manifest.format !== BACKUP_FORMAT) throw new Error('Not a freeScore backup');
     if (mode === 'sync') {
       const S = await import('./sync.js');
       const byId = new Map(files.map(f => [f.id, f.blob]));

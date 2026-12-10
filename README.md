@@ -16,7 +16,7 @@ Got a MusicXML part? It transposes in one tap, too.
 ![No build step](https://img.shields.io/badge/build-none-brightgreen)
 ![PWA](https://img.shields.io/badge/PWA-offline%20ready-5a0fc8)
 
-**[Open the app →](https://ananthsraman.github.io/freescore/)** &nbsp;·&nbsp; **[Watch the 77-second demo ▶](https://ananthsraman.github.io/freescore/demo.html)** &nbsp;·&nbsp; [Take the interactive tour](https://ananthsraman.github.io/freescore/#tour) &nbsp;·&nbsp; [User guide](docs/USER_GUIDE.md) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md)
+**[Open the app →](https://ananthsraman.github.io/freescore/)** &nbsp;·&nbsp; **[Watch the 77-second demo ▶](https://ananthsraman.github.io/freescore/demo.html)** &nbsp;·&nbsp; [Take the interactive tour](https://ananthsraman.github.io/freescore/#tour) &nbsp;·&nbsp; [User guide](docs/USER_GUIDE.md) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md) &nbsp;·&nbsp; [Data format](docs/DATA_FORMAT.md)
 
 <a href="https://ananthsraman.github.io/freescore/demo.html"><img src="docs/media/highlights.gif" width="720" alt="Animated highlights on an iPad: a pedal page turn in a setlist, pencil markings with brass stamps on Arban's First Studies, and a Practice Spot stepping the tempo up from 76 to 81"></a>
 
@@ -82,7 +82,7 @@ musicians actually practice.**
 - **Security by default.** A strict Content Security Policy (no inline or `eval`'d script), a link opener that only
   allows web addresses and uses `noopener`, sanitized third-party hub data, and OAuth with PKCE for
   Dropbox and OneDrive: tokens live in memory only, and only allowlisted API hosts are contacted.
-- **Tested in a real browser.** 65 tests run in a real browser against a throwaway database, covering import, sync
+- **Tested in a real browser.** 66 tests run in a real browser against a throwaway database, covering import, sync
   rules, every reader layout, pen accuracy, backup and restore, cloud hubs (against simulated APIs) and security
   checks. CI runs them headlessly with Playwright on every pull request.
 - **Decisions backed by measurements.** In-app music recognition was prototyped and then rejected:

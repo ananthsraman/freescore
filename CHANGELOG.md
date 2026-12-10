@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- **Data format spec** ([docs/DATA_FORMAT.md](docs/DATA_FORMAT.md)): the `.freescore` backup file and every record in it (scores, bookmarks, setlists, Practice Spots, markings), with a compatibility promise. CI fails if the spec misses a backup key, setlist item type or marking type, and a test checks real backups against it.
+
 ### Changed
 - **Folders up front.** The demo tour keeps its music in nested folders (*Demo Tour › Etudes*, *Demo Tour › Repertoire › Minuet in G*; existing tour libraries are moved in place) and opens with the folder tree. The README, user guide and lesson kit lead with real nested folders and imports that keep their structure.
 - Folder tiles use a plain ink-blue folder icon unless you give the folder a color.
