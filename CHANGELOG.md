@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Fixed
+- The Practice Dashboard only states facts. The heading "Keep these fresh (not played in 3+ weeks)" is now "Not played in 3+ weeks", and the tour describes the practice log the same way.
 - On a phone, opening a tool panel (metronome, tuner, drone, Takes…) shrinks the others to their title bar, so several tools no longer stack up and cover the music. They keep running, and on an iPad or computer nothing changes.
 - On a phone, the Practice Dashboard's 6-month grid now opens on the current week instead of six months ago.
 
