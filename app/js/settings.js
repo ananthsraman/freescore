@@ -37,6 +37,7 @@ export async function renderSettings(content, top) {
       toggle('keepAwake', 'Keep screen awake while reading'),
       toggle('performanceMode', 'Performance mode for setlists', 'Off by default. When on, playing a setlist turns on Stage Lock, keeps the screen awake, hides messages and practice overlays, and shows the next piece on the last page. You can also use Perform on any setlist.'),
       toggle('stageLock', 'Stage lock', 'For performances: page turns still work, but menus, markings, zoom and closing are locked. Press and hold the page to unlock.'),
+      midiRow(),
       h('div', { class: 'gi click', onclick: pedalSetup }, icon('keyboard', 22), h('div', { class: 'grow' }, h('div', {}, 'Bluetooth pedals & keyboard'), h('div', { class: 'small muted' }, `Next: ${fmtKeys(s.pedalKeys.next)} · Back: ${fmtKeys(s.pedalKeys.prev)}`)), icon('fwd', 16)),
     ]),
     group('Annotation', [
@@ -98,6 +99,36 @@ export async function renderSettings(content, top) {
 }
 function group(title, rows) { return h('section', {}, h('div', { class: 'group-title' }, title), h('div', { class: 'group' }, rows)); }
 const fmtKeys = a => a.map(k => k === ' ' ? 'Space' : k.replace('Arrow', '')).join(', ');
+
+function midiRow() {
+  const supported = typeof navigator.requestMIDIAccess === 'function', s = state.settings;
+  const sub = !supported ? 'This browser doesn’t offer MIDI (Safari on iPad doesn’t). Works in Chrome or Edge on Mac, Windows and Android.'
+    : s.midiTurns ? `On. Next: ${fmtMidi(s.midiMap.next)} · Back: ${fmtMidi(s.midiMap.prev)}. Tap to change.` : 'Off. Turn pages with a MIDI foot pedal or controller.';
+  return h('div', { class: 'gi' + (supported ? ' click' : ''), onclick: supported ? midiSetup : null }, icon('piano', 22),
+    h('div', { class: 'grow' }, h('div', {}, 'MIDI pedals & controllers'), h('div', { class: 'small muted' }, sub)), supported ? icon('fwd', 16) : null);
+}
+const fmtMidi = a => a.length ? a.map(n => midiLabel(n)).join(', ') : 'none';
+const midiLabel = n => { const [k, v] = n.split(':'); return k === 'cc' ? ({ 64: 'Sustain pedal', 66: 'Sostenuto pedal', 67: 'Soft pedal' }[v] || 'Controller ' + v) : k === 'note' ? 'Note ' + v : 'Program ' + (Number(v) + 1); };
+async function midiSetup() {
+  const M = await import('./midi.js'), A = await import('./app.js');
+  const map = structuredClone(state.settings.midiMap); let on = state.settings.midiTurns;
+  const lists = {}, status = h('div', { class: 'small muted' }, 'Sustain pedal turns forward and soft pedal turns back. To use something else, tap “Learn” and press it.');
+  const render = () => { for (const w of ['next', 'prev']) lists[w].replaceChildren(...map[w].map((n, i) => h('span', { class: 'chip' }, midiLabel(n), h('button', { class: 'x', 'aria-label': 'Remove ' + midiLabel(n), onclick: () => { map[w].splice(i, 1); render(); } }, '×')))); };
+  const enable = async () => {
+    try { await A.startMidi(); on = true; await setSetting('midiTurns', true); const names = M.inputNames(); status.textContent = names.length ? 'Connected: ' + names.join(', ') + '.' : 'MIDI is on. Plug in or switch on a pedal; it’s picked up automatically.'; return true; }
+    catch { status.textContent = 'MIDI access was not allowed. You can allow it in the browser’s site settings.'; return false; }
+  };
+  const learn = async w => { if (!on && !(await enable())) return; status.textContent = `Press the pedal or key for “${w === 'next' ? 'Next page' : 'Previous page'}”…`;
+    M.learn(n => { if (!map[w].includes(n)) map[w].push(n); status.textContent = `Added “${midiLabel(n)}”.`; render(); }); };
+  lists.next = h('div', { class: 'chips' }); lists.prev = h('div', { class: 'chips' }); render();
+  const sw = h('input', { type: 'checkbox', checked: on, 'aria-label': 'Turn pages with MIDI', onchange: async () => { if (sw.checked) sw.checked = await enable(); else { on = false; M.stop(); await setSetting('midiTurns', false); status.textContent = 'MIDI page turning is off.'; } } });
+  sheet('MIDI Pedals & Controllers', h('div', { class: 'dlg' },
+    h('label', { class: 'row gap' }, h('b', { class: 'grow' }, 'Turn pages with MIDI'), sw), status,
+    h('div', { class: 'row gap' }, h('b', { style: { width: '110px' } }, 'Next page'), lists.next, btn('Learn', () => learn('next'), { class: 'sm' })),
+    h('div', { class: 'row gap' }, h('b', { style: { width: '110px' } }, 'Previous page'), lists.prev, btn('Learn', () => learn('prev'), { class: 'sm' })),
+    h('div', { class: 'row gap end' }, btn('Defaults', () => { Object.assign(map, structuredClone(DEFAULT_SETTINGS.midiMap)); render(); }), btn('Save', async () => { await setSetting('midiMap', map); toast('MIDI pedals saved'); import('./util.js').then(u => u.closeTopSheet()); }, { class: 'primary' }))),
+    { size: 'small', onClose: () => M.cancelLearn() });
+}
 
 function pedalSetup() {
   const keys = structuredClone(state.settings.pedalKeys);

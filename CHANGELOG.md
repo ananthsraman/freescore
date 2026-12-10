@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- **MIDI pedal page turning (opt-in).** In *Settings › Page Turning › MIDI pedals & controllers*, a sustain pedal turns forward and a soft pedal turns back, and *Learn* maps any other pedal, key or button. It uses the same double-turn guard as Bluetooth pedals. It needs Web MIDI (Chrome or Edge on Mac, Windows or Android; Safari on iPad doesn't offer it). The MIDI permission is only requested when you turn it on.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added

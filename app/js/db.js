@@ -121,6 +121,8 @@ export const DEFAULT_SETTINGS = {
   displayMode: 'fit',         // fit | width | zoom
   pencilOnly: true,           // Apple Pencil draws, finger turns/pans
   pedalKeys: { next: ['ArrowRight', 'ArrowDown', 'PageDown', ' '], prev: ['ArrowLeft', 'ArrowUp', 'PageUp'] },
+  midiTurns: false,           // MIDI pedals turn pages (opt-in: asks for the browser's MIDI permission)
+  midiMap: { next: ['cc:64'], prev: ['cc:67'] }, // sustain pedal forward, soft pedal back
   keepAwake: true,
   libraryView: 'grid',
   librarySort: 'title',

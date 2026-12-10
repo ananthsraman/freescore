@@ -21,6 +21,7 @@ async function boot() {
   onChange(debounce(what => { renderSidebar(); if (!app.suppressRender) Lib.rerender(); if (what === 'settings') applyTheme(); }, 60));
   setupDrop();
   setupKeys();
+  if (state.settings.midiTurns) startMidi().catch(e => console.warn('MIDI', e));
   requestPersistence();
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && !globalThis.SL_DB_NAME) {
     navigator.serviceWorker.register('sw.js').then(reg => {
@@ -236,3 +237,10 @@ boot().catch(err => {
   document.getElementById('app').replaceChildren(h('div', { class: 'empty' }, h('h3', {}, 'Standlight could not start'), h('p', {}, String(err && err.message || err)),
     h('p', { class: 'small' }, 'If you are in Private Browsing, storage is disabled. Open Standlight in a normal Safari tab or from the Home Screen.')));
 });
+
+// MIDI pedals (opt-in, see midi.js): turns go through the reader's pedal handler, so the double-turn guard applies
+export async function startMidi() {
+  const M = await import('./midi.js'); if (!M.supported()) return false;
+  M.onTurn(dir => import('./viewer.js').then(v => v.pedalTurn(dir)));
+  return M.start();
+}
