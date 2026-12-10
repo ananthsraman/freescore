@@ -615,7 +615,15 @@ const rerenderSharp = debounce(async () => {
   }
 }, 250);
 
-// ---------- Keyboard & pedals (Bluetooth page turners send arrow/page keys) ----------
+// ---------- Keyboard & pedals (Bluetooth page turners send arrow/page keys; MIDI pedals come through midi.js) ----------
+// Double-turn guard: some pedals bounce, so a second press this soon is ignored. Works the same for keys and MIDI.
+export function pedalTurn(dir) {
+  if (!V.open) return false;
+  const gap = state.settings.pedalDebounce ?? 350, now = performance.now();
+  if (now - (V.lastPedal || 0) < gap) return false;
+  V.lastPedal = now;
+  dir === 'next' ? next() : prev(); return true;
+}
 function onKey(e) {
   if (!V.open) return;
   if (e.target.matches && e.target.matches('input, textarea, select, [contenteditable]')) return;
@@ -628,11 +636,8 @@ function onKey(e) {
   const isNext = (pk.next || []).includes(k), isPrev = (pk.prev || []).includes(k);
   if (isNext || isPrev) {
     e.preventDefault();
-    // Double-turn guard: a held key auto-repeats, and some pedals bounce — ignore both.
-    const gap = state.settings.pedalDebounce ?? 350, now = performance.now();
-    if (e.repeat || now - (V.lastPedal || 0) < gap) return;
-    V.lastPedal = now;
-    isNext ? next() : prev(); return;
+    if (!e.repeat) pedalTurn(isNext ? 'next' : 'prev');
+    return;
   }
   const map = {
     Escape: () => V.annotating ? import('./annotate.js').then(a => a.stopAnnotating()) : closeViewer(),

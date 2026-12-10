@@ -1162,6 +1162,34 @@ test('Backups made before the rename (.freescore, freescore.json) still restore'
   const I = await import('../js/importer.js'); assert(I.ACCEPT_ALL.includes('.standlight'), 'picker accepts .standlight');
 });
 
+test('MIDI pedals turn pages: press not release, mapped only, guarded, learnable', async () => {
+  const M = await import('../js/midi.js'), A = await import('../js/app.js'), Vw = await import('../js/viewer.js');
+  // a fake MIDI device, so the test needs no hardware or permission
+  const input = { id: 'fake', name: 'Test Pedal', onmidimessage: null };
+  const realReq = navigator.requestMIDIAccess; let asked = 0;
+  navigator.requestMIDIAccess = async () => { asked++; return { inputs: new Map([['fake', input]]), onstatechange: null }; };
+  const send = bytes => input.onmidimessage({ data: new Uint8Array(bytes), target: input });
+  try {
+    eq(M.pressName([0xb0, 64, 127], 'x'), 'cc:64'); eq(M.pressName([0xb0, 64, 127], 'x'), null, 'held controller does not repeat');
+    eq(M.pressName([0xb0, 64, 0], 'x'), null, 'release ignored'); eq(M.pressName([0x90, 60, 0]), null, 'note-on at velocity 0 is a release');
+    eq(M.pressName([0x91, 60, 90]), 'note:60'); eq(M.pressName([0xc0, 2]), 'pc:2'); eq(M.label('cc:67'), 'Soft pedal');
+    assert(!state.settings.midiTurns, 'off by default'); eq(asked, 0, 'no MIDI permission asked until turned on');
+    for (const [k, v] of [['halfPage', false], ['scrollMode', false], ['twoUp', false]]) await D.setSetting(k, v);
+    const sc = await addScore(5, 'Midi.pdf'); await Vw.openScore(sc.id, { page: 0 }); await sleep(300); const p0 = Vw.V.page;
+    await D.setSetting('pedalDebounce', 0); await A.startMidi(); eq(asked, 1);
+    send([0xb0, 64, 127]); await sleep(250); const p1 = Vw.V.page; assert(p1 > p0, 'sustain pedal turns forward');
+    send([0xb0, 64, 0]); await sleep(150); eq(Vw.V.page, p1, 'releasing does nothing');
+    send([0xb0, 67, 127]); await sleep(250); eq(Vw.V.page, p0, 'soft pedal turns back');
+    send([0xb0, 67, 0]); send([0xb0, 10, 127]); await sleep(200); eq(Vw.V.page, p0, 'an unmapped controller does nothing');
+    await D.setSetting('pedalDebounce', 5000); send([0x90, 62, 100]); let learned = null; M.learn(n => learned = n); send([0x90, 62, 100]); eq(learned, 'note:62', 'Learn reports the next press');
+    await D.setSetting('midiMap', { next: ['note:62'], prev: [] }); Vw.V.lastPedal = 0; send([0x90, 62, 100]); await sleep(250); eq(Vw.V.page, p1, 'learned note turns');
+    send([0x90, 62, 100]); await sleep(250); eq(Vw.V.page, p1, 'double-turn guard applies to MIDI');
+    await Vw.closeViewer(); await sleep(200); Vw.V.lastPedal = 0; send([0x90, 62, 100]); await sleep(150); assert(!Vw.V.open, 'no turns once the reader is closed');
+  } finally {
+    M.stop(); navigator.requestMIDIAccess = realReq; await D.setSetting('midiMap', D.DEFAULT_SETTINGS.midiMap); await D.setSetting('pedalDebounce', 350); await D.setSetting('twoUp', D.DEFAULT_SETTINGS.twoUp);
+  }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
