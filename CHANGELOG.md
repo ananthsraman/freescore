@@ -11,6 +11,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - The tour's practice setlist plays the two Arban bookmarks before the MusicXML part (existing tour libraries are updated in place), and the drone step uses the Arban book's key.
 
 ### Fixed
+- MusicXML songs, piano music and quartets (for example from OpenScore) are now engraved at a print size that suits their number of staves. Schubert's *Die Forelle* now fills 4 pages instead of 16.
 - The built-in IMSLP search failed in every browser: the app's security policy (correctly) blocks IMSLP's script. IMSLP searches and *Look up on IMSLP* now open IMSLP's own site.
 
 ### Added

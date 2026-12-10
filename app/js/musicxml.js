@@ -80,7 +80,15 @@ function prepareXml(xml, semis, inLabel) {
   if (semis && inLabel) xml = xml.replace(/<part-name>([^<]*)<\/part-name>/g, (m, n) => `<part-name>${n.replace(/\s*\(concert pitch\)|\s*in C\b/i, '')} in ${inLabel}</part-name>`);
   return xml;
 }
-export async function musicXmlToPdf(xml, { semis = 0, title = '', inLabel = '' } = {}) {
+// Staves in one system decide the print size: a one-staff part at about printed-part size,
+// voice-and-piano or piano at about the size of a printed song or piano score.
+export function zoomFor(osmd) {
+  let staves = 0;
+  try { for (const inst of osmd.Sheet.Instruments) staves += inst.Staves.length; } catch { staves = 1; }
+  return staves <= 1 ? 1.45 : staves === 2 ? 1.05 : staves === 3 ? 0.85 : 0.75;
+}
+
+export async function musicXmlToPdf(xml, { semis = 0, title = '', inLabel = '', zoom = 0 } = {}) {
   xml = prepareXml(xml, semis, inLabel);
   await loadOsmd();
   const O = window.opensheetmusicdisplay;
@@ -91,7 +99,7 @@ export async function musicXmlToPdf(xml, { semis = 0, title = '', inLabel = '' }
     const osmd = new O.OpenSheetMusicDisplay(host, { backend: 'svg', autoResize: false, pageFormat: 'Letter_P', pageBackgroundColor: '#FFFFFF', drawTitle: true, drawComposer: true, drawPartNames: true, drawingParameters: 'default' });
     await osmd.load(xml);
     try { osmd.EngravingRules.PageTopMargin = 9; osmd.EngravingRules.PageBottomMargin = 6; } catch { }
-    osmd.zoom = 1.45; // closer to printed part size; OSMD's default is tiny on a tablet
+    osmd.zoom = zoom || zoomFor(osmd); // a single part reads larger; songs and piano scores need room for their systems
     if (semis) { osmd.TransposeCalculator = new O.TransposeCalculator(); osmd.Sheet.Transpose = semis; osmd.updateGraphic(); }
     osmd.render();
     const svgs = [...host.querySelectorAll('svg')];
