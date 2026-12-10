@@ -41,14 +41,6 @@ Got a MusicXML part? It transposes in one tap, too.
 
 <sub>Screenshots show an iPad held upright, the way it sits on a music stand: one whole page at a time.</sub>
 
-## Why I built it
-
-I play trumpet and read all my music from an iPad. The established apps are good, but I kept running into
-the same problems that come up again and again in user reviews: markings that lag or shift, sync that can't
-be undone, backups that leave out the actual PDFs, features held back for a subscription, and no way to open
-MusicXML. freeScore is my attempt at a reader that is **free, reliable with your data, and built around how
-musicians actually practice.**
-
 ## Features
 
 | | |
