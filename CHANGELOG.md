@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Fixed
+- On a phone, opening a tool panel (metronome, tuner, drone, Takes…) shrinks the others to their title bar, so several tools no longer stack up and cover the music. They keep running, and on an iPad or computer nothing changes.
 - On a phone, the Practice Dashboard's 6-month grid now opens on the current week instead of six months ago.
 
 ## [1.4.0] - 2026-12-10
