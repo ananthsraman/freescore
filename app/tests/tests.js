@@ -850,8 +850,9 @@ test('Top bar fits on a phone: deep folder paths shorten, nothing spills sideway
     assert(items.some(x => x.includes('Probe A / Probe B')), 'the … menu lists the hidden levels: ' + items);
     document.querySelectorAll('.popmenu, .menu-shade').forEach(e => e.remove());
   } finally { await L.purgeScore(sc); A.go({ name: 'home' }); }
-  // the real app at iPhone width: no screen's top bar spills sideways or puts a button over the title
-  const frame = document.createElement('iframe'); frame.style.cssText = 'position:fixed;left:0;top:0;width:375px;height:812px;border:0;visibility:hidden';
+  // the real app on an iPhone (375 px) and an upright iPad (820 px): no top bar spills sideways or puts a button over the title
+  for (const [fw, fh] of [[375, 812], [820, 1180]]) {
+  const frame = document.createElement('iframe'); frame.style.cssText = `position:fixed;left:0;top:0;width:${fw}px;height:${fh}px;border:0;visibility:hidden`;
   frame.src = '../index.html#t=' + Date.now(); document.body.append(frame);
   try {
     await new Promise(r => frame.onload = r); await new Promise(r => setTimeout(r, 1500));
@@ -865,8 +866,11 @@ test('Top bar fits on a phone: deep folder paths shorten, nothing spills sideway
       const h1 = top.querySelector('h1'); if (h1) assert(h1.scrollWidth <= h1.clientWidth + 1, name + ': title cut off (' + h1.textContent + ')');
       const tb = top.firstElementChild.getBoundingClientRect();
       for (const o of [...top.children].slice(1)) { const b = o.getBoundingClientRect(); assert(b.top >= tb.bottom - 2 || b.left >= tb.right - 1, name + ': ' + (o.className || o.tagName) + ' overlaps the title'); }
+      // labeled buttons shrink to their icon here, but keep a name for VoiceOver and a tooltip
+      for (const o of top.querySelectorAll(':scope > .btn')) { const sp = o.querySelector('span'); if (sp && o.querySelector('svg')) { eq(getComputedStyle(sp).display, 'none', fw + ': ' + o.title + ' shows only its icon'); assert(o.title, 'icon button keeps its name'); } }
     }
   } finally { frame.remove(); }
+  }
 });
 test('Every screen renders without errors', async () => {
   const A = await import('../js/app.js'); const e0 = errors.length;
