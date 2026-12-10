@@ -78,7 +78,7 @@ One record per piece of music. The PDF is `files/<fileId>`.
 | `links[]` | Jump links: `{id, from, to}` between two page positions, e.g. D.S. to the segno. |
 | `buttons[]` | Tap buttons on a page: `{id, uid, x, y, action, label}`. |
 | `flags[]` | Flagged pages: `{uid, at}`. |
-| `audio[]` | `{id, fileId, name, kind: "track" or "recording", speed, pitch, loop}`. |
+| `audio[]` | `{id, fileId, name, kind: "track" or "recording", speed, pitch, loop}`. Recordings (takes) can also have `at` (time recorded), `dur` (seconds), `section: {id, title}` (`id` is a bookmark id, or `"whole"` for the whole piece), `pages` (a list of `[seconds, pageIndex]` pairs: which page was showing from when), `bpm` (the metronome tempo, if it was running), `best` (the starred take for its section) and `note`. |
 | `spots[]` | [Practice Spots](#practice-spots). |
 | `noteLog[]` | Dated notes: `{id, at, text}`. `notes` holds an older single free-text note. |
 | `beatsPerPage`, `turnTimes` | Automatic page-turn timing for the metronome and audio. |

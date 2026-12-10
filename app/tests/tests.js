@@ -1190,6 +1190,51 @@ test('MIDI pedals turn pages: press not release, mapped only, guarded, learnable
   }
 });
 
+test('Takes: record the whole piece or a section, pages follow, star the best, compare', async () => {
+  const K = await import('../js/takes.js'), Vw = await import('../js/viewer.js');
+  // a fake microphone: a tone from Web Audio, so MediaRecorder records real audio without a device or permission
+  const ctx = new AudioContext(), osc = ctx.createOscillator(), dest = ctx.createMediaStreamDestination(); osc.connect(dest); osc.start();
+  const realGUM = navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia = async () => dest.stream;
+  try {
+    for (const [k, v] of [['halfPage', false], ['scrollMode', false], ['twoUp', 'never']]) await D.setSetting(k, v);
+    const sc = await addScore(6, 'Takes.pdf');
+    const mv = { id: D.uid('b_'), scoreId: sc.id, title: 'II. Andante', start: 3, end: 5, createdAt: Date.now() }; await D.saveBookmark(mv);
+    eq(K.sectionsFor(sc).map(s => s.title), ['Whole piece', 'II. Andante']);
+    eq(K.sectionAt(sc, 3).id, mv.id, 'page 4 is in the Andante'); eq(K.sectionAt(sc, 0).id, K.WHOLE);
+    await Vw.openScore(sc.id, { page: 3 }); await sleep(300);
+    await K.openTakes(sc); await sleep(200);
+    const panel = document.querySelector('.takes-panel'); assert(panel, 'Takes panel opens');
+    eq(panel.querySelector('select').value, mv.id, 'defaults to the section you are in');
+    const rec = () => [...panel.querySelectorAll('button')].find(b => /Record|Stop/.test(b.innerText));
+    // take 1: whole piece, turning one page while recording
+    panel.querySelector('select').value = K.WHOLE; panel.querySelector('select').dispatchEvent(new Event('change'));
+    rec().click(); await sleep(400); eq(Vw.V.page, 0, 'recording the whole piece starts at page 1');
+    await Vw.next(); await sleep(700); rec().click(); await sleep(500);
+    let all = K.takesFor(sc); eq(all.length, 1, 'one take saved'); const t1 = all[0];
+    eq(t1.section.id, K.WHOLE); assert(t1.dur >= 0.8, 'duration ' + t1.dur); assert((await D.getFileBlob(t1.fileId)).size > 0, 'audio stored');
+    eq(t1.pages.map(p => p[1]), [0, 1], 'page turn remembered'); eq(K.pageAt(t1, 0), 0); eq(K.pageAt(t1, t1.pages[1][0] + 0.05), 1, 'page follows the recording');
+    // takes 2 and 3: the Andante section
+    const sel = panel.querySelector('select'); sel.value = mv.id; sel.dispatchEvent(new Event('change'));
+    for (let i = 0; i < 2; i++) { await Vw.goPage(4); rec().click(); await sleep(400); eq(Vw.V.page, 2, 'a take starts at the top of its section'); await sleep(400); rec().click(); await sleep(500); }
+    eq(K.takesFor(sc, mv.id).length, 2); eq(K.takesFor(sc, mv.id).map(t => t.name), ['II. Andante · take 1', 'II. Andante · take 2']);
+    eq(K.grouped(sc).map(g => [g.section.title, g.takes.length]), [['Whole piece', 1], ['II. Andante', 2]]);
+    // star the first Andante take; compare plays latest then best
+    const [a1, a2] = K.takesFor(sc, mv.id);
+    await K.toggleBest(sc, a1); assert(a1.best && !a2.best); await K.toggleBest(sc, a2); assert(!a1.best && a2.best, 'one best per section'); await K.toggleBest(sc, a1);
+    eq(K.compareQueue(sc, mv.id).map(t => t.id), [a2.id, a1.id], 'compare: latest, then best');
+    // older recordings (no section) still show, under Whole piece
+    sc.audio.push({ id: D.uid('a'), fileId: t1.fileId, name: 'Old recording', kind: 'recording', at: 1 }); await D.saveScore(sc);
+    eq(K.takesFor(sc, K.WHOLE).length, 2, 'older recordings count as whole-piece takes');
+    // a deleted bookmark keeps its takes, under the saved name
+    D.state.bookmarks.delete(mv.id); eq(K.grouped(sc).find(g => g.section.id === mv.id)?.takes.length, 2, 'takes survive a deleted bookmark');
+    const n = sc.audio.length; await K.deleteTake(sc, a2); eq(sc.audio.length, n - 1);
+    assert(panel.innerText.includes('II. Andante'), 'panel lists the section'); assert(D.scoreFileIds(sc).includes(a1.fileId), 'takes are in backups');
+  } finally {
+    navigator.mediaDevices.getUserMedia = realGUM; osc.stop(); ctx.close();
+    (await import('../js/tools.js')).closePanel('takes'); await Vw.closeViewer(); await D.setSetting('twoUp', D.DEFAULT_SETTINGS.twoUp);
+  }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
