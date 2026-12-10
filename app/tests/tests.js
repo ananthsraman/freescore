@@ -872,6 +872,30 @@ test('Top bar fits on a phone: deep folder paths shorten, nothing spills sideway
   } finally { frame.remove(); }
   }
 });
+test('Keyboard only: tiles, rows and sidebar items can be focused and opened with Enter or Space', async () => {
+  const A = await import('../js/app.js'), D = await import('../js/db.js');
+  const sc = D.newScore({ title: 'Keyboard probe', composers: ['Probe'], path: 'KB/Inner' }); await D.saveScore(sc); await D.loadState();
+  const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  try {
+    A.go({ name: 'folder', path: 'KB' }); await sleep(400);
+    const tile = [...document.querySelectorAll('.folder-tile')].find(e => e.textContent.includes('Inner')); assert(tile, 'folder tile');
+    eq([tile.tabIndex, tile.getAttribute('role')], [0, 'button'], 'folder tile is reachable and announced as a button');
+    tile.focus(); key(tile, 'Enter'); await sleep(400); eq(A.app.route.path, 'KB/Inner', 'Enter opens the folder');
+    const card = [...document.querySelectorAll('.card, .lrow')].find(e => e.dataset.id === sc.id); assert(card, 'score card');
+    eq(card.getAttribute('aria-label'), 'Keyboard probe, Probe', 'card has a spoken name');
+    card.focus(); key(card, ' '); await sleep(700);
+    assert(document.getElementById('viewer'), 'Space opens the score'); eq(Vw.V.score.id, sc.id);
+    Vw.closeViewer(); await sleep(300);
+    // every sidebar entry with text can be reached
+    const unreachable = [...document.querySelectorAll('#sidebar .sb-item')].filter(e => e.offsetParent && e.tabIndex < 0).map(e => e.textContent.trim());
+    eq(unreachable, [], 'sidebar items reachable');
+    // focus ring is visible for keyboard focus
+    const css = [...document.styleSheets].flatMap(ss => { try { return [...ss.cssRules].map(r => r.cssText); } catch { return []; } }).join('\n');
+    assert(/:focus-visible\s*\{[^}]*outline: 2px solid/.test(css), 'a visible :focus-visible outline is defined');
+    // a real button is untouched: no role added, still a button
+    assert(!document.querySelector('button[role=button]'), 'native buttons keep their own role');
+  } finally { await (await import('../js/library.js')).purgeScore(sc); A.go({ name: 'home' }); }
+});
 test('Every screen renders without errors', async () => {
   const A = await import('../js/app.js'); const e0 = errors.length;
   const routes = [{ name: 'home' }, { name: 'all' }, { name: 'folder', path: '' }, { name: 'folder', path: 'Brass' }, { name: 'setlists' }, { name: 'setlist', id: window.__sl.id }, { name: 'bookmarks' }, { name: 'recent' }, { name: 'search', q: 'sonatina' },

@@ -110,6 +110,8 @@ export function scoreRow(s, ctx) {
   return row;
 }
 function wireItem(el, s, ctx) {
+  el.tabIndex = 0; el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', [s.title, s.composers?.join(', ')].filter(Boolean).join(', '));
   el.addEventListener('click', () => {
     if (sel.on) { sel.ids.has(s.id) ? sel.ids.delete(s.id) : sel.ids.add(s.id); refreshSelection(); return; }
     openScore(s.id, { list: ctx.list, listTitle: ctx.listTitle });

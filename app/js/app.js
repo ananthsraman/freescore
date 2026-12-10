@@ -218,6 +218,9 @@ function setupDrop() {
 function setupKeys() {
   window.addEventListener('keydown', e => {
     if (document.getElementById('viewer')) return; // viewer handles its own keys
+    // Enter or Space on a focused tile, row or sidebar item opens it, like a button
+    const t = e.target;
+    if ((e.key === 'Enter' || e.key === ' ') && t?.getAttribute?.('role') === 'button' && t.tagName !== 'BUTTON' && !e.defaultPrevented && !e.repeat) { e.preventDefault(); t.click(); return; }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); go({ name: 'search', q: '' }); }
     if (e.key === 'Escape') closeTopSheet();
   });

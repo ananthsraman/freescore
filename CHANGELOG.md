@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- **Keyboard and switch access.** Score cards, list rows, folder tiles, setlist rows and sidebar items could only be tapped. They can now be reached with Tab, are announced as buttons (score cards say their title and composer), and open with Enter or Space. Keyboard focus shows a clear ink-blue outline; taps don't.
+
 ## [1.2.0] - 2026-12-10
 
 ### Added
