@@ -1,8 +1,8 @@
 // Builds a small demo library from real, public-domain music, so a new user can try every feature at once:
 // folders, bookmarks with movements, a setlist, and a full score linked to its trumpet part.
 // Every file is a Mutopia Project edition marked "Public Domain"; sources are listed in THIRD_PARTY_NOTICES.md.
-import { state, uid, saveBookmark, saveSetlist, saveScore } from './db.js';
-import { toast } from './util.js';
+import { state, uid, saveBookmark, saveSetlist, saveScore, setSetting } from './db.js';
+import { toast, count } from './util.js';
 
 const KIT = 'demo-kit/';
 export async function fetchKit(file) {
@@ -55,4 +55,23 @@ export async function makeDemo() {
   toast('Demo library ready — look in Library › Demo', 4000);
   const { go } = await import('./app.js');
   go({ name: 'folder', path: 'Demo' });
+}
+
+// Demo pieces from early versions were placeholder music made up for the demo, with markings that no longer
+// matched anything. Libraries that tried those demos still hold them. Move them to Recently Deleted once
+// (restorable for 30 days, and undoable from the message), so only real public-domain editions remain.
+// Matched only by the made-up composer names those demos used, or the old tour's folder and tag.
+const OLD_DEMO_COMPOSERS = new Set(['freeScore Demo', 'freeScore Ensemble', 'A. Demo (b. 2026)']);
+export function oldDemoScores() {
+  return [...state.scores.values()].filter(s => !s.deletedAt && !s.hub &&
+    ((s.composers || []).some(c => OLD_DEMO_COMPOSERS.has(c)) || (s.path === 'Lesson Demo' && (s.tags || []).includes('lesson-demo'))));
+}
+export async function retireOldDemo() {
+  if (state.settings.oldDemoRetired) return 0;
+  const old = oldDemoScores();
+  for (const s of old) { s.deletedAt = Date.now(); await saveScore(s); }
+  await setSetting('oldDemoRetired', 1);
+  if (old.length) toast(`${count(old.length, 'old demo piece')} moved to Recently Deleted`, 6000,
+    { label: 'Undo', fn: async () => { for (const s of old) { s.deletedAt = 0; await saveScore(s); } } });
+  return old.length;
 }
