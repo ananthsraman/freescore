@@ -507,6 +507,26 @@ test('Restore (merge) brings back a permanently deleted score with its PDF', asy
   assert(state.scores.has(S1.id), 'score back'); assert(await D.getFileBlob(state.scores.get(S1.id).fileId), 'PDF back'); closeSheets();
   S1 = state.scores.get(S1.id);
 });
+test('MusicXML scores survive backup and restore: source file, transposed copy, links, and transposing again', async () => {
+  const X = await import('../js/musicxml.js'), B = await import('../js/backup.js');
+  const xml = await (await fetch('demo-kit/minuet-in-g-concert.musicxml')).text();
+  const r = await I.importItems([{ file: new File([xml], 'Roundtrip Minuet.musicxml'), rel: '' }], 'RT', { silent: true });
+  const orig = r.scores[0], copy = await X.transposeCopy(orig, 2, 'B♭ instruments');
+  const srcId = orig.source.fileId; eq(copy.source.fileId, srcId, 'the copy shares the original MusicXML');
+  const file = new File([await B.buildBackupZip()], 'rt.freescore');
+  await L.purgeScore(state.scores.get(copy.id)); await L.purgeScore(state.scores.get(orig.id));
+  assert(!state.scores.has(orig.id) && !state.scores.has(copy.id), 'both gone');
+  assert(!(await D.getFileBlob(srcId)), 'the MusicXML file went with them');
+  const p = B.restoreBackup(file); await sleep(300);
+  [...document.querySelectorAll('.sheet .gi.click')].find(e => /^Merge/.test(e.innerText)).click(); await p; await sleep(300); closeSheets();
+  const o2 = state.scores.get(orig.id), c2 = state.scores.get(copy.id);
+  assert(o2 && c2, 'both back'); eq(c2.source.semis, 2); assert(c2.related.includes(o2.id) && o2.related.includes(c2.id), 'still linked both ways');
+  const back = await D.getFileBlob(srcId); assert(back, 'MusicXML file restored');
+  assert(X.isMusicXml(await back.text()), 'restored file is the MusicXML text');
+  assert(await D.getFileBlob(c2.fileId), 'engraved PDF of the copy restored');
+  const again = await X.transposeCopy(o2, 7, 'F instruments'); eq(again.source.semis, 7); assert(again.pageCount >= 1, 'transposing after restore engraves pages');
+  for (const s of [again, c2, o2]) await L.purgeScore(state.scores.get(s.id));
+});
 test('Sync: newest edit wins per item, deletions carry over, restore point first', async () => {
   const Sy = await import('../js/sync.js');
   const remote = JSON.parse(JSON.stringify(await Sy.localManifest())); const later = Date.now() + 60000;
