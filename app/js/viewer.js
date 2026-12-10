@@ -640,6 +640,7 @@ function onKey(e) {
     b: () => quickBookmark(), f: () => toggleFlag(), a: () => toggleAnnotate(), m: () => import('./tools.js').then(t => t.metronomeCommand('toggle')),
     t: () => import('./tools.js').then(t => t.openTool('tuner')), g: () => goToPageDlg(), o: () => pageOverview(), d: () => displayOptions(), n: () => nextItem(), p: () => prevItem(),
     s: () => setSetting('scrollMode', !state.settings.scrollMode).then(() => show()), h: () => setSetting('halfPage', !state.settings.halfPage).then(() => show()),
+    '?': () => shortcutsSheet(),
   };
   if (stageLocked() && !['Home', 'End', 'n', 'p', 'm'].includes(k)) { if (k.length === 1) stageHint(); return; }
   if (!e.metaKey && !e.ctrlKey && map[k]) { e.preventDefault(); map[k](); }
@@ -859,6 +860,19 @@ function bookmarksMenu(anchor) {
     bms.length ? { label: 'Manage Bookmarks…', icon: 'settings', fn: () => manageBookmarks() } : null,
   ], { title: 'Bookmarks' });
 }
+// ---------- Keyboard shortcuts sheet (? key, or … › Keyboard Shortcuts). Same list as docs/USER_GUIDE.md ----------
+const SHORTCUTS = [
+  ['→ ↓ Page Down Space', 'Next page (pedals)'], ['← ↑ Page Up', 'Previous page'], ['Home / End', 'First / last page'],
+  ['B', 'Bookmark this page'], ['F', 'Flag this page'], ['A', 'Annotate'], ['⌘Z / ⇧⌘Z', 'Undo / redo ink'],
+  ['M', 'Start or stop the metronome'], ['T', 'Tuner'], ['G', 'Go to page…'], ['O', 'Page overview'], ['D', 'Display options'],
+  ['N / P', 'Next / previous piece in a setlist'], ['S', 'Continuous scrolling on or off'], ['H', 'Half-page turns on or off'],
+  ['Escape', 'Close the nearest menu or panel, then the score'], ['?', 'This list'],
+];
+export function shortcutsSheet() {
+  const rows = SHORTCUTS.map(([k, d]) => h('div', { class: 'kb-row' }, h('span', { class: 'k' }, h('kbd', {}, k)), h('span', {}, d)));
+  sheet('Keyboard Shortcuts', h('div', { class: 'kb-list' }, ...rows,
+    h('p', { class: 'small muted' }, 'With Stage Lock on, only page turns, Home, End, N, P and M work. Other pedal keys can be learned in Settings › Page Turning.')), { size: 'small' });
+}
 async function quickBookmark() {
   const sc = V.score;
   const n = [...state.bookmarks.values()].filter(b => b.scoreId === sc.id).length + 1;
@@ -938,6 +952,7 @@ function toolsMenu(anchor) {
   menu(anchor, [
     ...narrow, ...(narrow.length ? ['-'] : []),
     { label: 'Score Info', icon: 'info', fn: () => import('./library.js').then(l => l.editScore(sc)) },
+    { label: 'Keyboard Shortcuts', icon: 'text', hint: '?', fn: () => shortcutsSheet() },
     { label: 'Annotate', icon: 'pen', hint: 'A', fn: () => toggleAnnotate() },
     { label: 'Links (repeats & jumps)', icon: 'link', fn: () => import('./links.js').then(m => m.linksEditor()) },
     { label: 'Rehearsal Marks', icon: 'text', hint: (sc.marks || []).length ? (sc.marks || []).map(m => m.label).slice(0, 6).join(' ') : 'tap the letters', fn: () => import('./links.js').then(m => m.marksEditor()) },

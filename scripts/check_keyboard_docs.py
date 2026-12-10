@@ -5,7 +5,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 code = (root / 'app/js/viewer.js').read_text()
 m = re.search(r"const map = \{(.*?)\n  \};", code, re.S)
 if not m: sys.exit('check_keyboard_docs: could not find the reader key map in viewer.js')
-code_keys = set(re.findall(r"(?:^|[\s,{])([A-Za-z]+): \(\) =>", m.group(1)))
+code_keys = set(re.findall(r"(?:^|[\s,{])([A-Za-z]+): \(\) =>", m.group(1))) | set(re.findall(r"'([^']+)': \(\) =>", m.group(1)))
 guide = (root / 'docs/USER_GUIDE.md').read_text()
 t = re.search(r"<!-- reader-keys.*?-->(.*?)<!-- /reader-keys -->", guide, re.S)
 if not t: sys.exit('check_keyboard_docs: reader-keys table missing from USER_GUIDE.md')

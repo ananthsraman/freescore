@@ -228,6 +228,12 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 .vtitle .t { font-weight: 700; } .vtitle .c { font-size: 12px; color: var(--muted); }
 .vbar .btn { min-height: 38px; }
 .vbar .btn.icon-only { width: 40px; }
+.kb-list { display: grid; gap: 6px; }
+.kb-row { display: flex; align-items: baseline; gap: 12px; }
+.kb-row .k { flex: 0 0 150px; }
+.kb-row kbd { display: inline-block; width: auto; font: 600 13px/1.5 ui-monospace, Menlo, monospace; color: var(--text); padding: 1px 7px; }
+@media (max-width: 560px) { .kb-row .k { flex-basis: 112px; } }
+.kb-list p { margin: 10px 0 0; }
 /* Seek strip: fast page navigation */
 .seek { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 2px; scroll-behavior: smooth; }
 .seek .sp { flex: none; width: 46px; cursor: pointer; text-align: center; font-size: 10px; color: var(--muted); }
