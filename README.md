@@ -59,12 +59,13 @@ musicians actually practice.**
 | **Practicing** | Practice Spots with a tempo ladder and recorded takes you can compare, a metronome that follows each movement's tempo, drone, tuner, recorder, and a practice log with goals. |
 | **Library** | Smart setlists, dated notes on scores and setlists, a duplicate finder and an import-time duplicate check, Find Music (search OpenScore, Mutopia, IMSLP and CPDL; plus CC0 MusicXML from OpenScore as a bonus), and import from forScore backups. |
 | **Your data** | One-file backups that include every PDF, daily restore points, two-way device sync (newest edit wins, undoable), and Shared Hubs from Google Drive, Dropbox or OneDrive folders. |
+| **Accessibility** | Every control has a VoiceOver name. The library and reader work fully from a keyboard or switch control, with a visible focus ring (press **?** in the reader for the shortcuts). Text meets WCAG AA contrast in the light and dark themes, and layouts fit every iPad window size, from Slide Over to Stage Manager. |
 | **Privacy** | No account, no ads, no tracking. Nothing leaves the device unless you back up, sync or share. |
 | **MusicXML (bonus)** | If a part does come as `.musicxml` or `.mxl`, it is engraved into pages you can mark up, and re-engraved in one tap for B♭, E♭ or F instruments. PDFs and scans get a guided conversion. |
 
 ## Engineering highlights
 
-- **No build step, no framework.** About 8,300 lines of vanilla JavaScript and CSS across 29 native ES modules, with
+- **No build step, no framework.** About 8,800 lines of vanilla JavaScript and CSS across 32 native ES modules, with
   lazy `import()` for anything not needed at startup. Vendored libraries: PDF.js, pdf-lib, fflate and
   OpenSheetMusicDisplay.
 - **Offline-first PWA.** Network-first service worker with a versioned app-shell cache, IndexedDB for all data, and a
@@ -110,7 +111,7 @@ Or open http://localhost:8765/tests.html to watch the tests run in the browser.
 app/                  the whole web app; deployed as-is to GitHub Pages
   index.html          app shell + Content Security Policy
   sw.js               service worker (offline cache)
-  js/                 29 ES modules (see docs/ARCHITECTURE.md)
+  js/                 32 ES modules (see docs/ARCHITECTURE.md)
   css/app.css         all styling, light and dark
   vendor/             PDF.js, pdf-lib, fflate, OpenSheetMusicDisplay
   tests.html, tests/  in-browser test suite

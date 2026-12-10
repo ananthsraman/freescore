@@ -1,6 +1,6 @@
 # Architecture
 
-freeScore is a static Progressive Web App: an `index.html`, a service worker, 29 native ES modules and a handful of
+freeScore is a static Progressive Web App: an `index.html`, a service worker, 32 native ES modules and a handful of
 vendored libraries. There is no build step, bundler or server. The `app/` folder is deployed exactly as it is in the
 repository.
 
