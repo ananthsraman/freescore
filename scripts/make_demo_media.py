@@ -22,7 +22,7 @@ W, H = 1180, 820
 
 # (tour step, seconds on screen, caption title, caption text). Condensed from the tour's "Say" lines.
 SCENES = [
-    (0, 6.0, "Your music library", "The PDFs you already play from, in folders and setlists on your device. Free, offline, no account."),
+    (0, 6.5, "Real folders, like Files", "Folders inside folders. Importing a zip, a folder or a Google Drive folder keeps its structure."),
     (1, 8.5, "Page turns you can trust", "Tap or press a pedal to turn. Stage Lock blocks stray taps, and pedals have a double-turn guard."),
     (2, 9.0, "Markings, made for brass", "Pencil, highlighter and brass stamps: valve fingerings, mutes, T-K tonguing, doits and falls."),
     (3, 7.5, "A tempo for every section", "Bookmarks keep their own tempo: 108 for Arban No. 28, 60 for the long-note studies."),
@@ -291,6 +291,20 @@ def make_gif(frames_dir, index, out_gif, fps=8, width=760):
     return len(q)
 
 
+def update_pages(seconds, mb):
+    """Keep app/demo.html (title, transcript, file size) and the README link in step with SCENES and the new video."""
+    import html, re
+    dp = ROOT / "app" / "demo.html"; d = dp.read_text()
+    items = "\n".join(f"    <li><b>{html.escape(t, quote=False)}.</b> {html.escape(c, quote=False)}</li>" for _, _, t, c in SCENES)
+    d, n1 = re.subn(r"(<h2>What the video shows</h2>\s*<ol>\n)[\s\S]*?(\n  </ol>)", lambda m: m.group(1) + items + m.group(2), d)
+    d, n2 = re.subn(r"in \d+ seconds", f"in {seconds} seconds", d)
+    d = re.sub(r"\d+-second demo", f"{seconds}-second demo", d)
+    d, n3 = re.subn(r"\(MP4, [\d.]+ MB\)", f"(MP4, {mb:.1f} MB)", d)
+    assert n1 == 1 and n2 >= 1 and n3 == 1, "app/demo.html no longer matches the expected layout"
+    dp.write_text(d)
+    rp = ROOT / "README.md"; rp.write_text(re.sub(r"\d+-second demo", f"{seconds}-second demo", rp.read_text()))
+
+
 async def main():
     OUT.mkdir(parents=True, exist_ok=True); SITE.mkdir(parents=True, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="fs-demo-")); frames_dir = work / "frames"; frames_dir.mkdir()
@@ -310,6 +324,7 @@ async def main():
             size = await encode(p, frames_dir, index, SITE / "freescore-demo.mp4")
             prog = make_progressive(SITE / "freescore-demo.mp4")
             print(f"wrote app/media/freescore-demo.mp4 ({size / 1e6:.1f} MB{', progressive' if prog else ', fragmented'})")
+            update_pages(round(index["end"]), (SITE / "freescore-demo.mp4").stat().st_size / 1e6)
     finally:
         server.terminate()
     make_poster(frames_dir, index, SITE / "demo-poster.jpg")

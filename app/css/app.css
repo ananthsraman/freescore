@@ -102,6 +102,7 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 .folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .folder-tile { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; min-height: 58px; }
 .folder-tile .fi { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; color: #fff; flex: none; }
+.folder-tile .fi.plain { background: var(--accent-2); color: var(--accent); }
 .folder-tile.drop { outline: 2px dashed var(--accent); }
 .folder-tile .grow { min-width: 0; }
 

@@ -6,8 +6,8 @@
 
 **A free, offline-first sheet-music reader and practice studio for iPad and the web.**
 
-Read and mark up the PDFs you already play from, turn pages with a tap or a pedal, run setlists on stage,
-and practice hard passages with a tempo ladder. Free, offline, no account; everything stays on your device.
+Read and mark up the PDFs you already play from, keep them in real folders, turn pages with a tap or a pedal,
+run setlists on stage, and practice hard passages with a tempo ladder. Free, offline, no account; everything stays on your device.
 Got a MusicXML part? It transposes in one tap, too.
 
 [![Tests](https://github.com/ananthsraman/freescore/actions/workflows/ci.yml/badge.svg)](https://github.com/ananthsraman/freescore/actions/workflows/ci.yml)
@@ -56,9 +56,10 @@ musicians actually practice.**
 | | |
 |---|---|
 | **Reading** | Two-up pages, half-page turns, an optional next-page preview strip, continuous scroll, crop and rotate, D.C./D.S. jump links, rehearsal-mark jumps ("go to letter F"), Bluetooth pedals with a double-turn guard, a Stage Lock that ignores stray taps, and an opt-in Performance mode for setlists that keeps the screen awake, hides messages and shows the next piece on the last page. |
+| **Folders** | Real nested folders, like the Files app. Importing a zip, a folder, a Google Drive folder or a Shared Hub keeps its folder structure, and one score can appear in several folders without being copied. |
 | **Markings** | Pressure-sensitive pens and highlighter, shapes, text, layers and about 160 stamps (including stacked valve fingerings, mutes and T-K tonguing). Saved the moment the pen lifts. |
 | **Practicing** | Practice Spots with a tempo ladder and recorded takes you can compare, a metronome that follows each movement's tempo, drone, tuner, recorder, and a practice log with goals. |
-| **Library** | Real folder paths, aliases (one score in many folders), smart setlists, dated notes on scores and setlists, a duplicate finder and an import-time duplicate check, Find Music (search OpenScore, Mutopia, IMSLP and CPDL; plus CC0 MusicXML from OpenScore as a bonus), and import from forScore backups. |
+| **Library** | Smart setlists, dated notes on scores and setlists, a duplicate finder and an import-time duplicate check, Find Music (search OpenScore, Mutopia, IMSLP and CPDL; plus CC0 MusicXML from OpenScore as a bonus), and import from forScore backups. |
 | **Your data** | One-file backups that include every PDF, daily restore points, two-way device sync (newest edit wins, undoable), and Shared Hubs from Google Drive, Dropbox or OneDrive folders. |
 | **Privacy** | No account, no ads, no tracking. Nothing leaves the device unless you back up, sync or share. |
 | **MusicXML (bonus)** | If a part does come as `.musicxml` or `.mxl`, it is engraved into pages you can mark up, and re-engraved in one tap for B♭, E♭ or F instruments. PDFs and scans get a guided conversion. |
@@ -81,7 +82,7 @@ musicians actually practice.**
 - **Security by default.** A strict Content Security Policy (no inline or `eval`'d script), a link opener that only
   allows web addresses and uses `noopener`, sanitized third-party hub data, and OAuth with PKCE for
   Dropbox and OneDrive: tokens live in memory only, and only allowlisted API hosts are contacted.
-- **Tested in a real browser.** 61 tests run in a real browser against a throwaway database, covering import, sync
+- **Tested in a real browser.** 62 tests run in a real browser against a throwaway database, covering import, sync
   rules, every reader layout, pen accuracy, backup and restore, cloud hubs (against simulated APIs) and security
   checks. CI runs them headlessly with Playwright on every pull request.
 - **Decisions backed by measurements.** In-app music recognition was prototyped and then rejected:
@@ -115,7 +116,7 @@ app/                  the whole web app; deployed as-is to GitHub Pages
   css/app.css         all styling, light and dark
   vendor/             PDF.js, pdf-lib, fflate, OpenSheetMusicDisplay
   tests.html, tests/  in-browser test suite
-  demo.html, media/   the 90-second demo video page
+  demo.html, media/   the 77-second demo video page
 scripts/              headless test runner, screenshot and demo-video generators
 docs/                 user guide, architecture notes, screenshots, README GIF
 .github/              CI, Pages deployment, issue and PR templates

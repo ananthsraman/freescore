@@ -5,10 +5,12 @@ import { state, uid, saveScore, saveBookmark, saveSetlist, setSetting, putAnnota
 import { h, icon, btn, toast, closeMenus } from './util.js';
 
 const FOLDER = 'Demo Tour';
+// Real nested folders, as a teacher's library would have them
+const ETUDES = FOLDER + '/Etudes', MINUET = FOLDER + '/Repertoire/Minuet in G';
 
 // ---------- Demo content (built once, from real public-domain music; see THIRD_PARTY_NOTICES.md) ----------
-const CONTENT_V = 3; // bump when the demo pieces change, so an older tour library is rebuilt
-async function ensureLessonDemo() {
+const CONTENT_V = 4; // bump when the demo pieces change, so an older tour library is rebuilt
+export async function ensureLessonDemo() {
   const ids = state.settings.lessonDemo || {};
   const alive = id => id && state.scores.get(id) && !state.scores.get(id).deletedAt;
   // v2 → v3: same pieces; the setlist now plays the two Arban bookmarks before the MusicXML part
@@ -17,6 +19,11 @@ async function ensureLessonDemo() {
     sl.items = [...sl.items].sort((a, b) => rank(a) - rank(b)); await saveSetlist(sl);
     ids.v = 3; await setSetting('lessonDemo', { ...ids });
   }
+  // v3 → v4: same pieces, moved from one flat folder into nested folders
+  if (ids.v === 3) {
+    for (const [k, to] of [['etude', ETUDES], ['concert', MINUET], ['bflat', MINUET]]) { const sc = state.scores.get(ids[k]); if (sc && sc.path === FOLDER) { sc.path = to; await saveScore(sc); } }
+    ids.v = 4; await setSetting('lessonDemo', { ...ids });
+  }
   if (ids.v === CONTENT_V && alive(ids.concert) && alive(ids.bflat) && alive(ids.etude) && state.setlists.get(ids.setlist)) return ids;
   toast('Setting up the demo (one time, a few seconds)…', 4000);
   const { addPdf } = await import('./importer.js');
@@ -24,13 +31,13 @@ async function ensureLessonDemo() {
   const { fetchKit } = await import('./demo.js');
   // 1. A concert-pitch MusicXML melody: the Minuet in G, BWV Anh. 114 (attr. Petzold), public domain
   const xml = new TextDecoder().decode(await fetchKit('minuet-in-g-concert.musicxml'));
-  const concert = (await X.importMusicXml(new File([xml], 'Minuet in G (concert pitch).musicxml'), FOLDER)).score;
+  const concert = (await X.importMusicXml(new File([xml], 'Minuet in G (concert pitch).musicxml'), MINUET)).score;
   Object.assign(concert, { title: 'Minuet in G (concert pitch)', composers: ['Christian Petzold (attr.)'], genres: ['Baroque', 'Minuet'], tags: ['lesson-demo'], key: 'G major', bpm: 112, status: 'Learning' });
   await saveScore(concert);
   const bflat = await X.transposeCopy(concert, 2, 'B♭ instruments (trumpet)');
   bflat.title = 'Minuet in G (B♭ trumpet)'; bflat.key = 'A major'; bflat.bpm = 112; bflat.tags = ['lesson-demo']; await saveScore(bflat);
   // 2. Arban's First Studies for cornet/trumpet, with bookmarks (each with its own tempo), markings and a practice spot
-  const etude = (await addPdf(await fetchKit('arban-first-studies.pdf'), { name: 'Arban - First Studies.pdf', path: FOLDER, dedupe: false, meta: { genres: ['Etude'], tags: ['lesson-demo', 'technique'], key: 'C major', bpm: 60, difficulty: 2, status: 'Learning', instruments: ['Trumpet'] } })).score;
+  const etude = (await addPdf(await fetchKit('arban-first-studies.pdf'), { name: 'Arban - First Studies.pdf', path: ETUDES, dedupe: false, meta: { genres: ['Etude'], tags: ['lesson-demo', 'technique'], key: 'C major', bpm: 60, difficulty: 2, status: 'Learning', instruments: ['Trumpet'] } })).score;
   Object.assign(etude, { title: 'Arban — First Studies', composers: ['J.-B. Arban'] });
   const bA = { id: uid('b_'), scoreId: etude.id, title: 'Nos. 1–5 — Long notes', start: 1, end: 1, bpm: 60, createdAt: Date.now() };
   const bB = { id: uid('b_'), scoreId: etude.id, title: 'No. 28 — Staccato', start: 8, end: 9, bpm: 108, createdAt: Date.now() };
@@ -81,9 +88,9 @@ const S = id => state.scores.get(state.settings.lessonDemo?.[id]);
 // ---------- Steps ----------
 // say: what to tell your teacher (keep it short); vs: the forScore comparison, for reference.
 const STEPS = [
-  { title: 'Meet freeScore', say: 'This is freeScore, a sheet-music reader for the PDFs I already play from. It’s free, works offline with no account, and fixes the things forScore users complain about.',
-    vs: 'forScore: $25 plus a $15/year Pro subscription; Apple devices only.',
-    run: async () => { await closeViewer(); (await import('./app.js')).go({ name: 'folder', path: FOLDER }); } },
+  { title: 'Meet freeScore', say: 'This is freeScore, a sheet-music reader for the PDFs I already play from. My music sits in real folders inside folders, like the Files app, and importing a zip, a folder or a Google Drive folder keeps its structure. It’s free and works offline with no account.',
+    vs: 'forScore organizes scores by metadata, setlists and separate libraries; its folders are for setlists, not scores. forScore: $25 plus a $15/year Pro subscription; Apple devices only.',
+    run: async () => { await closeViewer(); const A = await import('./app.js'); A.revealFolder(MINUET); A.go({ name: 'folder', path: FOLDER }); } },
   { title: 'Page turns you can trust', say: 'On stage I turn pages with a tap or a pedal. Stage Lock stops accidental taps from opening menus, pedals have a double-turn guard, and a bookmark never traps you at its last page.',
     vs: 'Fixes two common forScore complaints: pedal double-turns, and bookmarks that stop page turns.',
     run: async () => { await closeAll(); await closeViewer(); await setSetting('stageLock', true); const sl = state.setlists.get(state.settings.lessonDemo.setlist); const L = await import('./library.js'); L.playSetlist(sl); await sleep(700); toast('Stage Lock on: try tapping the middle of the page', 3000); },

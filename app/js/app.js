@@ -109,6 +109,12 @@ export function longPress(el, fn, ms = 520) {
   el.addEventListener('click', e => { if (fired) { e.stopPropagation(); e.preventDefault(); fired = false; } }, true);
 }
 
+// Open a folder and its parents in the sidebar tree (used by the demo tour).
+export function revealFolder(path) {
+  const parts = path.split('/'); for (let i = 1; i <= parts.length; i++) expanded.add(parts.slice(0, i).join('/'));
+  localStorage.setItem('fs.expanded', JSON.stringify([...expanded])); renderSidebar();
+}
+
 function folderTree(path, depth = 0) {
   const out = [];
   for (const f of childFolders(path)) {
