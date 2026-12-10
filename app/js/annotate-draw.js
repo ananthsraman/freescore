@@ -242,3 +242,29 @@ export function moveItem(it, dx, dy) {
   else if ('x1' in it) { it.x1 += dx; it.x2 += dx; it.y1 += dy; it.y2 += dy; }
   else { it.x += dx; it.y += dy; }
 }
+
+// Spoken names for stamps (VoiceOver reads these; the buttons only show a drawing).
+const STAMP_NAMES = {
+  fx1: 'Fingering x1', thumb: 'Thumb', open: 'Open', stopped: 'Stopped', tongueT: 'Single tongue (T)', tongueTK: 'Double tongue (T-K)', tongueTTK: 'Triple tongue (T-T-K)',
+  mute: 'Mute', 'open-w': 'Open wah', straight: 'Straight mute', cup: 'Cup mute', harmon: 'Harmon mute', flz: 'Flutter tongue', alt: 'Alternate fingering', trig: 'Trigger', doit: 'Doit', fall: 'Fall', scoop: 'Scoop', shake: 'Shake',
+  down: 'Down bow', up: 'Up bow', harm: 'Harmonic', lift: 'Bow lift', sc1: 'String 1', sc2: 'String 2', sc3: 'String 3', sc4: 'String 4', sc5: 'String 5', sc6: 'String 6', pizz: 'Pizzicato', arco: 'Arco', spont: 'Sul ponticello', stasto: 'Sul tasto', clegno: 'Col legno',
+  consord: 'Con sordino', senzasord: 'Senza sordino', wb: 'Whole bow', lh: 'Lower half', uh: 'Upper half', tip: 'At the tip', frog: 'At the frog',
+  accent: 'Accent', stacc: 'Staccato', stacciss: 'Staccatissimo', tenuto: 'Tenuto', marcato: 'Marcato', fermata: 'Fermata', breath: 'Breath mark', caesura: 'Caesura', trill: 'Trill', mordent: 'Mordent', turn: 'Turn', vib: 'Vibrato', novib: 'No vibrato',
+  cresc: 'Crescendo', dim: 'Diminuendo', decresc: 'Decrescendo', 'hairpin<': 'Crescendo hairpin', 'hairpin>': 'Diminuendo hairpin',
+  sharp: 'Sharp', flat: 'Flat', natural: 'Natural', dsharp: 'Double sharp', dflat: 'Double flat', cautsharp: 'Courtesy sharp', cautflat: 'Courtesy flat', cautnat: 'Courtesy natural',
+  segno: 'Segno', coda: 'Coda', repL: 'Start repeat', repR: 'End repeat',
+  glasses: 'Glasses: look ahead', eye: 'Watch', warn: 'Warning', warn2: 'Careful', q: 'Question', watch: 'Watch the conductor', count: 'Count', breathe: 'Breathe', slow: 'Slow down', rush: "Don't rush", tune: 'Tune', shift: 'Shift', arrowup: 'Arrow up', arrowdown: 'Arrow down', check: 'Check mark', star: 'Star',
+  ped: 'Pedal down', pedup: 'Pedal up', rh: 'Right hand', lhand: 'Left hand', md: 'Main droite (right hand)', mg: 'Main gauche (left hand)', una: 'Una corda', tre: 'Tre corde',
+};
+export function stampName(st) {
+  const id = typeof st === 'string' ? st : st?.id || '';
+  if (STAMP_NAMES[id]) return STAMP_NAMES[id];
+  let m;
+  if ((m = id.match(/^f(\d)$/))) return 'Finger ' + m[1];
+  if ((m = id.match(/^vlv(\d+)$/))) { const v = m[1].split(''); return v[0] === '0' ? 'Open (no valves)' : v.length === 1 ? 'Valve ' + v[0] : 'Valves ' + v.slice(0, -1).join(', ') + ' and ' + v.at(-1); }
+  if ((m = id.match(/^str(I+V?|IV)$/))) return 'String ' + m[1];
+  if ((m = id.match(/^r([A-Z])$/))) return 'Rehearsal mark ' + m[1];
+  if ((m = id.match(/^[dtn]_(.+)$/))) return m[1];
+  const obj = typeof st === 'object' ? st : STAMP_MAP.get(id);
+  return obj?.text || obj?.name || id;
+}

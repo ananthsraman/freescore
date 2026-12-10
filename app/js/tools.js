@@ -180,7 +180,7 @@ function updateMetroUI() {
   const set = (k, v) => { M[k] = v; saveM(); updateMetroUI(); };
   const bpmEl = h('div', { class: 'big-num center', title: 'Tap to type' }, String(M.bpm));
   bpmEl.addEventListener('click', async () => { const v = await promptDlg('Tempo (BPM)', { value: String(M.bpm), ok: 'Set' }); if (+v) set('bpm', clamp(Math.round(+v), 20, 400)); });
-  const slider = h('input', { type: 'range', min: 20, max: 300, value: M.bpm, oninput: e => { M.bpm = +e.target.value; bpmEl.textContent = M.bpm; nameEl.textContent = tempoName(M.bpm); }, onchange: saveM });
+  const slider = h('input', { type: 'range', min: 20, max: 300, value: M.bpm, 'aria-label': 'Tempo (beats per minute)', oninput: e => { M.bpm = +e.target.value; bpmEl.textContent = M.bpm; nameEl.textContent = tempoName(M.bpm); }, onchange: saveM });
   const nameEl = h('div', { class: 'center muted small' }, tempoName(M.bpm));
   const beats = h('div', { class: 'beats' }, M.accents.map((lv, i) => h('div', { class: 'beat lvl' + lv, title: 'Tap: accent → normal → silent', onclick: () => { M._userAcc = true; M.accents[i] = (lv + 2) % 3; saveM(); updateMetroUI(); } }, String(i + 1))));
   const sel = (k, opts) => h('select', { style: { width: 'auto' }, onchange: e => set(k, isNaN(+e.target.value) ? e.target.value : +e.target.value) }, opts.map(([v, l]) => h('option', { value: v, selected: M[k] == v }, l)));
@@ -260,8 +260,8 @@ async function openTuner() {
   const meter = h('div', { class: 'tuner-meter' }, needle);
   const hist = h('canvas', { class: 'tuner-hist', width: 680, height: 160 });
   const level = h('div', { class: 'meter-bar' }, h('i'));
-  const a4in = h('input', { type: 'number', value: a4(), min: 400, max: 480, step: 0.5, style: { width: '80px' }, onchange: e => setSetting('a4', clamp(+e.target.value, 400, 480)) });
-  const tr = h('select', { style: { width: 'auto' }, onchange: e => T.transpose = +e.target.value }, TRANSPOSE.map(([v, l]) => h('option', { value: v }, l)));
+  const a4in = h('input', { type: 'number', 'aria-label': 'Reference pitch A (Hz)', value: a4(), min: 400, max: 480, step: 0.5, style: { width: '80px' }, onchange: e => setSetting('a4', clamp(+e.target.value, 400, 480)) });
+  const tr = h('select', { 'aria-label': 'Show note names for', style: { width: 'auto' }, onchange: e => T.transpose = +e.target.value }, TRANSPOSE.map(([v, l]) => h('option', { value: v }, l)));
   const p = panel('tuner', 'Tuner', h('div', {},
     note, cents, meter, hist, h('div', { style: { margin: '8px 0' } }, level),
     h('div', { class: 'row gap wrap small' }, 'A4 =', a4in, 'Hz', tr),
@@ -379,7 +379,7 @@ function updateDroneUI() {
       btn(D.playing ? 'Stop' : 'Play', () => D.playing ? stopDrone() : startDrone(), { class: 'primary', icon: D.playing ? 'stop' : 'play' }),
       btn('Oct +', () => { D.midi = Math.min(96, D.midi + 12); re(); }, { class: 'sm' })),
     h('div', { class: 'row gap wrap', style: { justifyContent: 'center', marginTop: '10px' } },
-      h('select', { style: { width: 'auto' }, onchange: e => { D.timbre = e.target.value; re(); } }, Object.entries(TIMBRES).map(([k, l]) => h('option', { value: k, selected: D.timbre === k }, l))),
+      h('select', { 'aria-label': 'Drone sound', style: { width: 'auto' }, onchange: e => { D.timbre = e.target.value; re(); } }, Object.entries(TIMBRES).map(([k, l]) => h('option', { value: k, selected: D.timbre === k }, l))),
       btn('+5th', () => { D.fifth = !D.fifth; re(); }, { class: 'sm' + (D.fifth ? ' on' : '') }),
       btn('+8va', () => { D.octave = !D.octave; re(); }, { class: 'sm' + (D.octave ? ' on' : '') }),
       btn('+M3', () => { D.third = D.third === 1 ? 0 : 1; re(); }, { class: 'sm' + (D.third === 1 ? ' on' : '') }),
@@ -488,7 +488,7 @@ async function drawAudio() {
         btn(el.paused ? 'Play' : 'Pause', () => { el.paused ? el.play() : el.pause(); setTimeout(drawAudio, 50); }, { icon: el.paused ? 'play' : 'pause', class: 'primary' }),
         btn('−5s', () => el.currentTime = Math.max(0, el.currentTime - 5), { class: 'sm' }), btn('+5s', () => el.currentTime += 5, { class: 'sm' }),
         h('span', { id: 'au-time', class: 'small muted grow', style: { textAlign: 'right' } })),
-      (() => { const r = h('input', { type: 'range', id: 'au-pos', min: 0, max: el.duration || 1, step: 0.1, value: el.currentTime }); r.addEventListener('pointerdown', () => r._drag = true); r.addEventListener('change', () => { el.currentTime = +r.value; r._drag = false; }); return r; })(),
+      (() => { const r = h('input', { type: 'range', id: 'au-pos', 'aria-label': 'Playback position', min: 0, max: el.duration || 1, step: 0.1, value: el.currentTime }); r.addEventListener('pointerdown', () => r._drag = true); r.addEventListener('change', () => { el.currentTime = +r.value; r._drag = false; }); return r; })(),
       h('label', { class: 'field' }, `Speed ${Math.round((t.speed || 1) * 100)}% (pitch preserved)`, h('input', { type: 'range', min: 0.4, max: 1.5, step: 0.05, value: t.speed || 1, onchange: async e => { t.speed = +e.target.value; el.playbackRate = t.speed; await saveScore(sc); drawAudio(); } })),
       h('div', { class: 'row gap wrap' },
         btn('Set A', () => { AU.loop = { a: el.currentTime, b: AU.loop?.b > el.currentTime ? AU.loop.b : el.duration }; drawAudio(); }, { class: 'sm' }),

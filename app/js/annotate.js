@@ -3,7 +3,7 @@
 import { state, putAnnotations, saveScore, setSetting, uid } from './db.js';
 import { cropFor } from './pdf.js';
 import { V, show, annRec, redrawAnnotations, updateChrome } from './viewer.js';
-import { drawItems, drawItem, STAMPS, STAMP_CATS, STAMP_MAP, drawStamp, hitItem, itemBounds, moveItem, registerCustomStamps } from './annotate-draw.js';
+import { drawItems, drawItem, STAMPS, STAMP_CATS, STAMP_MAP, drawStamp, hitItem, itemBounds, moveItem, registerCustomStamps, stampName } from './annotate-draw.js';
 import { h, icon, btn, menu, toast, sheet, promptDlg, confirmDlg, $, $$, clamp, debounce } from './util.js';
 
 const COLORS = ['#111111', '#1a5fb4', '#c01c28', '#2f9e44', '#e66100', '#9141ac', '#f5c211', '#ffffff'];
@@ -132,7 +132,7 @@ export function stampPicker(startCat) {
       h('div', { class: 'stamp-grid' }, STAMPS.filter(s => s.cat === cat).map(s => {
         const cv = h('canvas', { width: 88, height: 88 });
         const ctx = cv.getContext('2d'); drawStamp(ctx, s.id, 44, 44, 64, '#111');
-        return h('button', { class: A.stamp === s.id ? 'on' : '', onclick: () => { A.stamp = s.id; A.tool = 'stamp'; sh.close(); refreshTb(); } }, cv);
+        return h('button', { class: A.stamp === s.id ? 'on' : '', 'aria-label': stampName(s), title: stampName(s), onclick: () => { A.stamp = s.id; A.tool = 'stamp'; sh.close(); refreshTb(); } }, cv);
       })),
       h('div', { class: 'row gap', style: { marginTop: '12px' } },
         btn('New text stamp…', async () => { const t = await promptDlg('Stamp text', { placeholder: 'e.g. “listen to oboe”' }); if (t) { const cs = { id: 'c_' + uid(), kind: 'text', text: t, italic: true }; await setSetting('customStamps', [...(state.settings.customStamps || []), cs]); registerCustomStamps([cs]); A.stamp = cs.id; cat = 'Custom'; draw(); } }, { icon: 'plus', class: 'sm' }),
