@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- On a phone, the Practice Dashboard's 6-month grid now opens on the current week instead of six months ago.
+
 ## [1.4.0] - 2026-12-10
 
 ### Changed
