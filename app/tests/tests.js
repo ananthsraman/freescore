@@ -946,6 +946,24 @@ test('Text contrast meets WCAG AA in the light and dark themes', async () => {
   const css = [...document.styleSheets].flatMap(ss => { try { return [...ss.cssRules].map(r => r.cssText); } catch { return []; } });
   eq(css.filter(r => /background(-color)?: var\(--accent\)[;\s]/.test(r) && /(^|[\s;{])color: (#fff|white|rgb\(255, 255, 255\))/.test(r)), [], 'white on accent');
 });
+test('Score Info opens for downloaded PDFs and MusicXML scores', async () => {
+  const L = await import('../js/library.js');
+  const pdf = D.newScore({ title: 'From the web', source: 'https://example.org/score.pdf' });
+  const xml = D.newScore({ title: 'Engraved', source: { kind: 'musicxml', fileId: 'f_x', semis: 2 } });
+  const plain = D.newScore({ title: 'Plain' });
+  eq(L.sourceNote(pdf), ' · from https://example.org/score.pdf');
+  eq(L.sourceNote(xml), ' · engraved from MusicXML (transposed up 2 semitones)');
+  eq(L.sourceNote({ source: { kind: 'musicxml', semis: -1 } }), ' · engraved from MusicXML (transposed down 1 semitone)');
+  eq(L.sourceNote({ source: { kind: 'musicxml', semis: 0 } }), ' · engraved from MusicXML');
+  eq(L.sourceNote(plain), '');
+  for (const sc of [pdf, xml, plain]) {
+    await D.saveScore(sc); await D.loadState();
+    L.editScore(state.scores.get(sc.id)); await sleep(250);
+    assert(document.querySelector('.sheet-wrap'), 'Score Info opened for ' + sc.title);
+    U.closeTopSheet(); document.querySelectorAll('.sheet-wrap').forEach(e => e.remove());
+    await L.purgeScore(state.scores.get(sc.id));
+  }
+});
 test('Every screen renders without errors', async () => {
   const A = await import('../js/app.js'); const e0 = errors.length;
   const routes = [{ name: 'home' }, { name: 'all' }, { name: 'folder', path: '' }, { name: 'folder', path: 'Brass' }, { name: 'setlists' }, { name: 'setlist', id: window.__sl.id }, { name: 'bookmarks' }, { name: 'recent' }, { name: 'search', q: 'sonatina' },

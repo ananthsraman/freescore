@@ -86,6 +86,14 @@ function thumbEl(s, cls = '') {
 }
 function labelDots(s) { return (s.labels || []).map(l => h('span', { class: 'dot', style: { background: LABEL_COLORS[l] || hashColor(l) } })); }
 
+/** " · from …" for Score Info. `source` is a URL or name for downloaded PDFs, or {kind: 'musicxml', semis} for MusicXML imports. */
+export function sourceNote(s) {
+  const src = s.source;
+  if (!src) return '';
+  if (typeof src === 'string') return ` · from ${src.slice(0, 60)}`;
+  if (src.kind === 'musicxml') return ' · engraved from MusicXML' + (src.semis ? ` (transposed ${src.semis > 0 ? 'up' : 'down'} ${Math.abs(src.semis)} semitone${Math.abs(src.semis) === 1 ? '' : 's'})` : '');
+  return '';
+}
 export function scoreCard(s, ctx) {
   const card = h('div', { class: 'card', draggable: 'true', 'data-id': s.id },
     h('div', { class: 'thumb' }, thumbEl(s), h('div', { class: 'labels' }, labelDots(s)),
@@ -949,7 +957,7 @@ export function editScore(s, draft = null) {
   const body = h('div', { class: 'live-edit' },
     h('div', { class: 'row gap', style: { marginBottom: '14px', alignItems: 'flex-start' } },
       s.thumb ? h('img', { src: s.thumb, style: { width: '84px', borderRadius: '6px', boxShadow: '0 1px 4px rgba(0,0,0,.3)' } }) : null,
-      h('div', { class: 'grow small muted' }, practiceLine, `${s.pageCount} pages · ${fmtBytes(s.size)} · added ${fmtAgo(s.addedAt)}` + (s.openedAt ? ` · played ${fmtAgo(s.openedAt)} (${s.playCount || 0}×)` : '') + (s.source ? ` · from ${s.source.slice(0, 60)}` : '') + (s.hub ? ' · synced from a shared hub' : ''),
+      h('div', { class: 'grow small muted' }, practiceLine, `${s.pageCount} pages · ${fmtBytes(s.size)} · added ${fmtAgo(s.addedAt)}` + (s.openedAt ? ` · played ${fmtAgo(s.openedAt)} (${s.playCount || 0}×)` : '') + sourceNote(s) + (s.hub ? ' · synced from a shared hub' : ''),
         h('div', { class: 'row gap wrap', style: { marginTop: '8px' } },
           btn('Open', () => { sh.close(); openScore(s.id); }, { class: 'sm', icon: 'book' }),
           btn('Pages', () => { sh.close(); import('./pages.js').then(m => m.pageManager(s)); }, { class: 'sm', icon: 'pages' }),
