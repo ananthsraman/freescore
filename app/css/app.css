@@ -341,6 +341,9 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 .dropzone-overlay { position: fixed; inset: 0; z-index: 300; background: rgba(164, 55, 45, .15); border: 4px dashed var(--accent); display: grid; place-items: center; font-size: 24px; font-weight: 700; color: var(--accent); pointer-events: none; }
 
 @media (max-width: 900px) {
+  /* Upright iPad and narrower: labeled top-bar buttons show just their icon (name kept in the tooltip), so the folder name has room */
+  .topbar > .btn:has(> svg) > span { display: none; }
+  .topbar > .btn:has(> svg) { padding-left: 10px; padding-right: 10px; }
   :root { --sidebar: 280px; }
   #shell:not(.no-sidebar) #sidebar { position: fixed; z-index: 60; top: 0; bottom: 0; left: 0; box-shadow: var(--shadow); }
   #shell:not(.no-sidebar)::after { content: ''; position: fixed; inset: 0; z-index: 59; background: rgba(0,0,0,.35); }
