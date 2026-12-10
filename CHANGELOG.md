@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Fixed
+- **Titles fit at every width, including Split View, Slide Over and Stage Manager.** The top bar gives the title or folder path its own row whenever it wouldn't fit, rather than cutting it to "Re…". *New Folder* and *Import Here* show as icons whenever the main area is under 1000 px wide (including landscape with the sidebar open). In Slide Over (320 px) only the current folder's name shows, and Back goes up a level. Section headers such as *Play All* wrap instead of running off the screen.
 - **Keyboard and switch access.** Score cards, list rows, folder tiles, setlist rows and sidebar items could only be tapped. They can now be reached with Tab, are announced as buttons (score cards say their title and composer), and open with Enter or Space. Keyboard focus shows a clear ink-blue outline; taps don't.
 
 ## [1.2.0] - 2026-12-10

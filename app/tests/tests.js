@@ -850,8 +850,8 @@ test('Top bar fits on a phone: deep folder paths shorten, nothing spills sideway
     assert(items.some(x => x.includes('Probe A / Probe B')), 'the … menu lists the hidden levels: ' + items);
     document.querySelectorAll('.popmenu, .menu-shade').forEach(e => e.remove());
   } finally { await L.purgeScore(sc); A.go({ name: 'home' }); }
-  // the real app on an iPhone (375 px) and an upright iPad (820 px): no top bar spills sideways or puts a button over the title
-  for (const [fw, fh] of [[375, 812], [820, 1180]]) {
+  // the real app at Slide Over, iPhone, Split View and upright-iPad widths: no top bar spills sideways or puts a button over the title
+  for (const [fw, fh] of [[320, 1000], [375, 812], [678, 820], [820, 1180]]) { // Slide Over, iPhone, Split View, upright iPad
   const frame = document.createElement('iframe'); frame.style.cssText = `position:fixed;left:0;top:0;width:${fw}px;height:${fh}px;border:0;visibility:hidden`;
   frame.src = '../index.html#t=' + Date.now(); document.body.append(frame);
   try {

@@ -84,8 +84,8 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 .sb-item .tw { width: 18px; display: grid; place-items: center; color: var(--muted); }
 .tree-children { margin-left: 14px; border-left: 1px solid var(--line); padding-left: 4px; }
 
-#main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-top: var(--safe-t); }
-.topbar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; min-height: 56px; border-bottom: 1px solid var(--line); background: var(--bg); }
+#main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-top: var(--safe-t); container: main / inline-size; }
+.topbar { display: flex; flex-wrap: wrap; row-gap: 6px; align-items: center; gap: 8px; padding: 8px 14px; min-height: 56px; border-bottom: 1px solid var(--line); background: var(--bg); }
 .topbar h1 { font-family: var(--serif); font-size: 24px; margin: 0; font-weight: 600; letter-spacing: 0; }
 .searchbox { position: relative; flex: 0 1 340px; }
 .searchbox input { padding-left: 36px; background: var(--bg2); }
@@ -94,15 +94,18 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 .crumbs button { border: 0; background: none; padding: 4px 6px; border-radius: 8px; font-size: 20px; font-weight: 700; color: var(--muted); }
 .crumbs button:last-child { color: var(--text); font-family: var(--serif); font-weight: 600; }
 .crumbs .sep { color: var(--muted); }
-/* The title or folder path asks for its natural width; the search box gives way first, then the path ellipsizes */
-.topbar > .row.grow:first-child { flex: 1 1 auto; }
-.topbar .searchbox { flex-shrink: 50; min-width: 160px; }
+/* The title or folder path keeps its natural width: when the bar is too narrow for it (Split View, Stage Manager,
+   iPad upright with a long folder name) it takes a row of its own and the buttons and search wrap below. Only a
+   title wider than the whole bar is shortened. The search box takes what's left, 160-340 px. */
+.topbar > .row.grow:first-child { flex: 1 0 auto; max-width: 100%; }
+.topbar > .row.grow:first-child > h1 { min-width: 0; }
+.topbar .searchbox { flex: 1 1 200px; min-width: 160px; max-width: 340px; margin-left: auto; }
 .crumbs .mid { display: none; }
 .crumbs button, .crumbs .sep { white-space: nowrap; flex: none; }
 .crumbs button:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #content { flex: 1; overflow-y: auto; padding: 16px 18px calc(40px + var(--safe-b)); -webkit-overflow-scrolling: touch; }
 .toolbar2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-.section-h { display: flex; align-items: center; gap: 8px; margin: 24px 0 8px; font-size: 15px; font-weight: 600; color: var(--text); }
+.section-h { display: flex; flex-wrap: wrap; row-gap: 6px; align-items: center; gap: 8px; margin: 24px 0 8px; font-size: 15px; font-weight: 600; color: var(--text); }
 .section-h:first-child { margin-top: 0; }
 .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
 .empty .ic { width: 56px; height: 56px; opacity: .5; }
@@ -344,10 +347,13 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 
 .dropzone-overlay { position: fixed; inset: 0; z-index: 300; background: rgba(164, 55, 45, .15); border: 4px dashed var(--accent); display: grid; place-items: center; font-size: 24px; font-weight: 700; color: var(--accent); pointer-events: none; }
 
-@media (max-width: 900px) {
-  /* Upright iPad and narrower: labeled top-bar buttons show just their icon (name kept in the tooltip), so the folder name has room */
+/* When the main area is under 1000 px (upright iPad, sidebar open, Split View, Stage Manager), labeled top-bar
+   buttons show just their icon (the name stays in the tooltip and for VoiceOver), so titles and folder names have room */
+@container main (max-width: 1000px) {
   .topbar > .btn:has(> svg) > span { display: none; }
   .topbar > .btn:has(> svg) { padding-left: 10px; padding-right: 10px; }
+}
+@media (max-width: 900px) {
   :root { --sidebar: 280px; }
   #shell:not(.no-sidebar) #sidebar { position: fixed; z-index: 60; top: 0; bottom: 0; left: 0; box-shadow: var(--shadow); }
   #shell:not(.no-sidebar)::after { content: ''; position: fixed; inset: 0; z-index: 59; background: rgba(0,0,0,.35); }
@@ -358,12 +364,16 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 @media (max-width: 560px) {
   #content { padding: 12px 12px 40px; }
   /* Phones: the title (or folder path) gets the whole first row; buttons and search wrap underneath */
-  .topbar { flex-wrap: wrap; row-gap: 6px; padding: 6px 10px; }
+  .topbar { padding: 6px 10px; }
   .topbar > .row.grow:first-child { flex: 1 1 100%; }
   .topbar h1 { font-size: 21px; }
   .crumbs button { font-size: 17px; padding: 4px; }
   .crumbs:has(button.more) > button:first-child, .crumbs:has(button.more) > .sep:nth-child(2) { display: none; } /* "Files" moves into the … menu */
-  .topbar .searchbox { flex: 1 1 150px; min-width: 0; }
+  .topbar .searchbox { flex: 1 1 150px; min-width: 0; max-width: none; }
+}
+@media (max-width: 400px) {
+  /* Slide Over: just the current folder's name; Back goes up a level */
+  .crumbs > :not(:last-child) { display: none !important; }
 }
 
 /* iOS-style switches */
