@@ -8,6 +8,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - **Data format spec** ([docs/DATA_FORMAT.md](docs/DATA_FORMAT.md)): the `.freescore` backup file and every record in it (scores, bookmarks, setlists, Practice Spots, markings), with a compatibility promise. CI fails if the spec misses a backup key, setlist item type or marking type, and a test checks real backups against it.
 
 ### Changed
+- **Phone layout.** On narrow screens the title or folder path gets its own row, with the buttons and search below, so nothing overlaps. Deep folder paths show as *Files / … / parent / folder* (on phones, *… / parent / folder*); tap "…" for the levels in between. The current folder's name shortens last, after the search box.
 - **Folders up front.** The demo tour keeps its music in nested folders (*Demo Tour › Etudes*, *Demo Tour › Repertoire › Minuet in G*; existing tour libraries are moved in place) and opens with the folder tree. The README, user guide and lesson kit lead with real nested folders and imports that keep their structure.
 - Folder tiles use a plain ink-blue folder icon unless you give the folder a color.
 - User-facing text now uses US spelling throughout (practice/practiced, color, license, catalog, organization). Stored data and backups are unchanged.
