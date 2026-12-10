@@ -6,7 +6,7 @@
 The video lives in app/ so GitHub Pages serves it (app/demo.html plays it); the GIF is for the README.
 
 How it works, with no ffmpeg needed:
-1. A fresh browser profile at iPad size (1180x820) builds the demo library and plays the built-in
+1. A fresh browser profile at iPad size (1180x820, shown inside a drawn iPad frame) builds the demo library and plays the built-in
    Demo Tour. Captions replace the tour card, and Chrome's screencast saves timestamped frames.
 2. A second page replays those frames onto a <canvas> in real time, and Chrome's MediaRecorder
    encodes the canvas as H.264 MP4.
@@ -22,20 +22,23 @@ W, H = 1180, 820
 
 # (tour step, seconds on screen, caption title, caption text). Condensed from the tour's "Say" lines.
 SCENES = [
-    (0, 6.5, "Your library", "Folders, setlists and markings, all stored on your device and usable offline."),
-    (1, 6.5, "It opens MusicXML", "Parts from MuseScore, Finale or Sibelius (here, the Minuet in G) become clean pages you can mark up."),
-    (2, 10.0, "One-tap transposition", "Concert pitch to B♭ trumpet in one tap, key signature and all. E♭, F horn and octaves too."),
-    (3, 7.0, "Linked versions", "The concert and B♭ parts are linked: switch between them at the same spot in the piece."),
-    (4, 9.0, "Markings, made for brass", "Pencil, highlighter and brass stamps: valve fingerings, mutes, T-K tonguing, doits and falls."),
-    (5, 9.0, "Practice Spots", "Box a hard passage. Start slow; after three clean reps in a row it offers the next tempo step."),
-    (6, 7.5, "A tempo for every section", "The metronome follows the music: 108 for Arban No. 28, 60 for the long-note studies."),
-    (7, 7.0, "Drone & tuner", "A drone in the piece's key for long tones, and a tuner that can show B♭ note names."),
-    (8, 7.0, "Performance safety", "Stage Lock blocks stray taps on stage, and pedals have a double-turn guard."),
-    (9, 8.0, "Nothing gets lost", "Backups include every PDF. Device sync keeps the newest edit, and any sync can be undone."),
-    (10, 7.5, "Shared Hubs", "A teacher can share a folder from Google Drive, Dropbox or OneDrive; new music just appears."),
+    (0, 6.0, "Your music library", "The PDFs you already play from, in folders and setlists on your device. Free, offline, no account."),
+    (1, 8.5, "Page turns you can trust", "Tap or press a pedal to turn. Stage Lock blocks stray taps, and pedals have a double-turn guard."),
+    (2, 9.0, "Markings, made for brass", "Pencil, highlighter and brass stamps: valve fingerings, mutes, T-K tonguing, doits and falls."),
+    (3, 7.5, "A tempo for every section", "Bookmarks keep their own tempo: 108 for Arban No. 28, 60 for the long-note studies."),
+    (4, 9.0, "Practice Spots", "Box a hard passage. Start slow; after three clean reps in a row it offers the next tempo step."),
+    (5, 6.5, "Drone & tuner", "A drone in the piece's key for long tones, and a tuner that can show B♭ note names."),
+    (6, 7.5, "Nothing gets lost", "Backups include every PDF. Device sync keeps the newest edit, and any sync can be undone."),
+    (7, 7.5, "Got a MusicXML? One-tap transposition", "A bonus for MusicXML parts: concert pitch to B♭ trumpet in one tap, linked to the original."),
+    (8, 7.0, "Shared Hubs", "A teacher can share a folder from Google Drive, Dropbox or OneDrive; new music just appears."),
 ]
 INTRO_S, OUTRO_S = 3.5, 4.5
-GIF_SCENES = {2: (1.2, 7.5), 4: (1.0, 6.5), 5: (0.8, 6.5)}  # scene -> (start, end) seconds within the scene
+GIF_SCENES = {1: (3.2, 7.6), 2: (1.0, 6.8), 4: (0.8, 6.5)}  # scene -> (start, end) seconds within the scene; no MusicXML scene
+
+# The recording is shown inside a landscape iPad: dark rounded bezel, the 1180x820 screen inside it.
+BEZEL, PAD = 40, 36
+FW, FH = W + 2 * (BEZEL + PAD), H + 2 * (BEZEL + PAD)
+PAPER = (236, 232, 225)
 
 async def mark_up(page):
     """Close the stamp sheet and draw a quick pencil circle around a passage."""
@@ -63,7 +66,12 @@ async def clean_reps(page):
     await page.wait_for_timeout(600)
     await page.locator("button:visible").filter(has_text=re.compile(r"^\+$")).first.click(timeout=2000)
 
-ACTIONS = {4: mark_up, 5: clean_reps}
+async def turn_pages(page):
+    """Turn the page the way a Bluetooth pedal does (PageDown)."""
+    await page.wait_for_timeout(3600)
+    await page.keyboard.press("PageDown")  # Arban long notes -> No. 28 (pp. 8-9), the next item in the setlist
+
+ACTIONS = {1: turn_pages, 2: mark_up, 4: clean_reps}
 
 OVERLAY_JS = r"""
 (() => {
@@ -75,7 +83,7 @@ OVERLAY_JS = r"""
       font: 500 19px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; transition: opacity .35s; pointer-events: none; }
     #demo-cap b { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #ff8a5c; margin-bottom: 3px; }
     #demo-card { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      background: radial-gradient(ellipse at 50% 40%, #26262b 0%, #121214 70%); color: #f4f4f5; transition: opacity .6s;
+      background: #161618; color: #f4f4f5; transition: opacity .6s;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     #demo-card .logo { font-size: 64px; font-weight: 300; letter-spacing: -.01em; } #demo-card .logo b { color: #ff8a5c; font-weight: 700; }
     #demo-card .tag { font-size: 22px; color: #c9c9cf; } #demo-card .url { font-size: 18px; color: #ff8a5c; margin-top: 10px; }`;
@@ -98,15 +106,16 @@ OVERLAY_JS = r"""
 """
 
 ENCODER_HTML = """<!doctype html><meta charset=utf-8><body style="margin:0;background:#000">
-<canvas id=c width=%d height=%d></canvas>
+<canvas id=c width=%d height=%d></canvas><img id=bz src="bezel.png" hidden>
 <script>
 window.encode = async (index, fps, mime) => {
-  const c = document.getElementById('c'), g = c.getContext('2d');
+  const c = document.getElementById('c'), g = c.getContext('2d'), bz = document.getElementById('bz'); await bz.decode();
+  const O = %d; const draw = im => { g.drawImage(im, O, O, %d, %d); g.drawImage(bz, 0, 0); };
   const frames = index.frames, end = index.end;
   const load = i => fetch('frames/' + frames[i][1]).then(r => r.blob()).then(createImageBitmap);
   const cache = new Map(); const want = i => { if (i < frames.length && !cache.has(i)) cache.set(i, load(i)); };
   for (let i = 0; i < 40; i++) want(i);
-  let shown = await cache.get(0); g.drawImage(shown, 0, 0, c.width, c.height);
+  let shown = await cache.get(0); draw(shown);
   const rec = new MediaRecorder(c.captureStream(fps), { mimeType: mime, videoBitsPerSecond: 6e6 });
   const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const stopped = new Promise(r => rec.onstop = r);
@@ -119,7 +128,7 @@ window.encode = async (index, fps, mime) => {
       let i = cur; while (i + 1 < frames.length && frames[i + 1][0] <= t) i++;
       if (i !== cur) { shown = await cache.get(i);
         for (let k = cur; k < i; k++) { cache.get(k)?.then(b => b.close()); cache.delete(k); } cur = i; }
-      g.drawImage(shown, 0, 0, c.width, c.height); // redraw every tick: a still canvas emits no frames and the MP4 timeline collapses
+      draw(shown); // redraw every tick: a still canvas emits no frames and the MP4 timeline collapses
       for (let k = cur; k < cur + 40; k++) want(k);
       setTimeout(tick, 1000 / fps);
     };
@@ -130,7 +139,7 @@ window.encode = async (index, fps, mime) => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'demo.mp4'; document.body.append(a); a.click();
   return blob.size;
 };
-</script>""" % (W, H)
+</script>""" % (FW, FH, BEZEL + PAD, W, H)
 
 
 def free_port():
@@ -198,11 +207,12 @@ async def record(p, url, frames_dir):
 async def encode(p, frames_dir, index, out_mp4):
     exe = os.environ.get("CHROME_PATH")
     b = await (p.chromium.launch(executable_path=exe) if exe else p.chromium.launch())
-    ctx = await b.new_context(viewport={"width": W, "height": H}, accept_downloads=True)
+    ctx = await b.new_context(viewport={"width": FW, "height": FH}, accept_downloads=True)
     page = await ctx.new_page()
     async def serve(route):
         path = route.request.url.split("media.localhost/", 1)[1]
         if path == "": return await route.fulfill(body=ENCODER_HTML, content_type="text/html")
+        if path == "bezel.png": return await route.fulfill(path=str(frames_dir.parent / "bezel.png"), content_type="image/png")
         await route.fulfill(path=str(frames_dir / path.split("/", 1)[1]), content_type="image/jpeg")
     await page.route("http://media.localhost/**", serve)
     await page.goto("http://media.localhost/")
@@ -224,16 +234,44 @@ def make_progressive(path):
     tmp.replace(path); return True
 
 
-def make_poster(frames_dir, index, out, scene=2, at=6.0):
-    """Poster frame for the video player: the freshly transposed B♭ part."""
+def make_bezel(out):
+    """Paper background, a soft shadow and a dark landscape iPad body, with a transparent screen to draw the frames under."""
+    from PIL import Image, ImageDraw, ImageFilter
+    S = 2  # draw at 2x, then downsample for smooth corners
+    im = Image.new("RGBA", (FW * S, FH * S), PAPER + (255,))
+    body = (PAD * S, PAD * S, (FW - PAD) * S, (FH - PAD) * S)
+    sh = Image.new("L", im.size, 0); ImageDraw.Draw(sh).rounded_rectangle((body[0], body[1] + 10 * S, body[2], body[3] + 10 * S), 58 * S, fill=90)
+    im.paste((60, 55, 50, 255), None, sh.filter(ImageFilter.GaussianBlur(14 * S)))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle(body, 58 * S, fill=(28, 28, 30, 255), outline=(88, 88, 92, 255), width=2 * S)
+    cam = (FW // 2 * S, (PAD + BEZEL // 2) * S); d.ellipse((cam[0] - 5 * S, cam[1] - 5 * S, cam[0] + 5 * S, cam[1] + 5 * S), fill=(48, 48, 52, 255))
+    hole = Image.new("L", im.size, 0); o = (BEZEL + PAD) * S
+    ImageDraw.Draw(hole).rounded_rectangle((o, o, o + W * S, o + H * S), 20 * S, fill=255)
+    im.putalpha(Image.eval(hole, lambda v: 255 - v))
+    im.resize((FW, FH), Image.LANCZOS).save(out)
+
+
+def in_ipad(frame, bezel):
+    """One recorded frame, composited inside the iPad frame."""
+    from PIL import Image
+    out = Image.new("RGB", (FW, FH), (28, 28, 30))  # dark under the screen so its rounded edge has no light seam
+    out.paste(frame.convert("RGB").resize((W, H)), (BEZEL + PAD, BEZEL + PAD))
+    out.paste(bezel, (0, 0), bezel)
+    return out
+
+
+def make_poster(frames_dir, index, out, scene=2, at=8.2):
+    """Poster frame for the video player: brass stamps and a fresh pencil circle on a real Arban page."""
     from PIL import Image
     t = index["marks"][scene] + at
     name = [f for f in index["frames"] if f[0] <= t][-1][1]
-    Image.open(frames_dir / name).convert("RGB").save(out, quality=82, optimize=True)
+    bezel = Image.open(frames_dir.parent / "bezel.png")
+    in_ipad(Image.open(frames_dir / name), bezel).save(out, quality=84, optimize=True)
 
 
-def make_gif(frames_dir, index, out_gif, fps=8, width=720):
+def make_gif(frames_dir, index, out_gif, fps=8, width=760):
     from PIL import Image
+    bezel = Image.open(frames_dir.parent / "bezel.png")
     frames, marks = index["frames"], index["marks"]
     times = [f[0] for f in frames]
     pick = lambda t: frames[max(0, sum(1 for x in times if x <= t) - 1)][1]
@@ -241,7 +279,7 @@ def make_gif(frames_dir, index, out_gif, fps=8, width=720):
     for k, (a, z) in GIF_SCENES.items():
         t = marks[k] + a
         while t < marks[k] + z:
-            im = Image.open(frames_dir / pick(t)).convert("RGB")
+            im = in_ipad(Image.open(frames_dir / pick(t)), bezel)
             imgs.append(im.resize((width, round(width * im.height / im.width)), Image.LANCZOS)); t += 1 / fps
     # one shared palette from frames across all scenes, so small accents (orange, ink colours) survive
     sample = imgs[::max(1, len(imgs) // 12)]
@@ -267,6 +305,7 @@ async def main():
             else:
                 index = await record(p, f"http://localhost:{port}/", frames_dir)
             (work / "index.json").write_text(json.dumps(index))
+            make_bezel(work / "bezel.png")
             print(f"recorded {len(index['frames'])} frames, {index['end']:.1f}s -> {work}")
             size = await encode(p, frames_dir, index, SITE / "freescore-demo.mp4")
             prog = make_progressive(SITE / "freescore-demo.mp4")
