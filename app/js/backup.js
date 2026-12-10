@@ -10,34 +10,57 @@ import { liveScores } from './model.js';
 const META_STORES = ['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'sessions'];
 
 // ---------- Optional password encryption (WebCrypto; nothing leaves the device) ----------
-// File layout: "FSENC1\n" (7 bytes) + salt (16) + IV (12) + AES-256-GCM ciphertext of the ordinary .freescore zip.
-// Key: PBKDF2-SHA-256, 600,000 iterations. GCM authenticates, so a wrong password or a damaged file fails cleanly.
+// File layout: "FSENC1\n" (7 bytes) + salt (16) + base IV (12) + chunk size (uint32, big-endian), then the
+// ordinary .freescore zip in chunks, each sealed with AES-256-GCM (ciphertext + 16-byte tag). Chunk i uses the base
+// IV with its last 4 bytes XORed with i, and authenticates [i as uint32, 1 if last chunk else 0] as additional data,
+// so chunks can't be reordered, dropped or cut off. Working a chunk at a time keeps memory low for big libraries.
+// Key: PBKDF2-SHA-256, 600,000 iterations. A wrong password or a damaged file fails the first bad chunk cleanly.
 export const ENC_MAGIC = 'FSENC1\n';
 export const ENC_ITERATIONS = 600000;
+export const ENC_CHUNK = 4 * 1024 * 1024;
 const MAGIC_BYTES = new TextEncoder().encode(ENC_MAGIC);
+const HEADER = MAGIC_BYTES.length + 16 + 12 + 4, TAG = 16;
 async function deriveKey(password, salt, iterations = ENC_ITERATIONS) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
-export async function encryptBackup(blob, password) {
+function chunkParams(baseIv, i, last) {
+  const iv = baseIv.slice(); const dv = new DataView(iv.buffer); dv.setUint32(8, dv.getUint32(8) ^ i);
+  const ad = new Uint8Array(5); new DataView(ad.buffer).setUint32(0, i); ad[4] = last ? 1 : 0;
+  return { name: 'AES-GCM', iv, additionalData: ad };
+}
+export async function encryptBackup(blob, password, { chunkSize = ENC_CHUNK, onProgress } = {}) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await deriveKey(password, salt);
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, await blob.arrayBuffer());
-  return new Blob([MAGIC_BYTES, salt, iv, ct], { type: 'application/octet-stream' });
+  const size = new Uint8Array(4); new DataView(size.buffer).setUint32(0, chunkSize);
+  const parts = [MAGIC_BYTES, salt, iv, size], n = Math.max(1, Math.ceil(blob.size / chunkSize));
+  for (let i = 0; i < n; i++) {
+    const plain = await blob.slice(i * chunkSize, (i + 1) * chunkSize).arrayBuffer();
+    parts.push(new Blob([await crypto.subtle.encrypt(chunkParams(iv, i, i === n - 1), key, plain)]));
+    onProgress && onProgress(i + 1, n);
+  }
+  return new Blob(parts, { type: 'application/octet-stream' });
 }
 export async function isEncryptedBackup(file) {
   const head = new Uint8Array(await file.slice(0, MAGIC_BYTES.length).arrayBuffer());
   return head.length === MAGIC_BYTES.length && head.every((b, i) => b === MAGIC_BYTES[i]);
 }
-/** Returns the decrypted .freescore zip as a File, or throws Error('wrong-password'). */
-export async function decryptBackup(file, password) {
-  const m = MAGIC_BYTES.length, buf = await file.arrayBuffer();
-  const salt = new Uint8Array(buf, m, 16), iv = new Uint8Array(buf, m + 16, 12);
+/** Returns the decrypted .freescore zip as a File, or throws Error('wrong-password') (wrong password or damaged file). */
+export async function decryptBackup(file, password, { onProgress } = {}) {
+  const head = new Uint8Array(await file.slice(0, HEADER).arrayBuffer());
+  if (head.length < HEADER) throw new Error('wrong-password');
+  const m = MAGIC_BYTES.length, salt = head.slice(m, m + 16), iv = head.slice(m + 16, m + 28);
+  const chunkSize = new DataView(head.buffer).getUint32(m + 28);
+  if (!chunkSize) throw new Error('wrong-password');
   const key = await deriveKey(password, salt);
-  try {
-    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, new Uint8Array(buf, m + 28));
-    return new File([plain], file.name, { type: 'application/zip' });
-  } catch { throw new Error('wrong-password'); }
+  const body = file.size - HEADER, step = chunkSize + TAG, n = Math.max(1, Math.ceil(body / step)), parts = [];
+  for (let i = 0; i < n; i++) {
+    const ct = await file.slice(HEADER + i * step, HEADER + (i + 1) * step).arrayBuffer();
+    try { parts.push(new Blob([await crypto.subtle.decrypt(chunkParams(iv, i, i === n - 1), key, ct)])); }
+    catch { throw new Error('wrong-password'); }
+    onProgress && onProgress(i + 1, n);
+  }
+  return new File(parts, file.name, { type: 'application/zip' });
 }
 /** Password sheet. confirm: ask twice (when encrypting). Resolves the password, or null if cancelled. */
 export function passwordDlg({ title, confirm = false, note = '', error = '' }) {
@@ -110,7 +133,7 @@ export async function backupNow(target = 'share', { encrypt = false } = {}) {
   const ui = progressUI('Backing up');
   try {
     let blob = await buildBackupZip({ onProgress: (i, n, name) => ui.set(i, n, `Packing ${i}/${n} · ${name || ''}`) });
-    if (password) { ui.set(1, 1, 'Encrypting…'); blob = await encryptBackup(blob, password); password = null; }
+    if (password) { blob = await encryptBackup(blob, password, { onProgress: (i, n) => ui.set(i, n, `Encrypting ${i}/${n}`) }); password = null; }
     const name = `freeScore Backup ${new Date().toISOString().slice(0, 10)}${encrypt ? ' (encrypted)' : ''}.freescore`;
     ui.done(`Backup ready · ${fmtBytes(blob.size)}${encrypt ? ' · encrypted' : ''}`);
     if (target === 'drive') { const { uploadToDrive } = await import('./drive.js'); await uploadToDrive(blob, name); }

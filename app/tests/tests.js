@@ -578,7 +578,8 @@ test('Encrypted backups: AES-GCM round trip, wrong password refused, restore ask
   const enc = await B.encryptBackup(zip, 'correct horse battery');
   const encFile = new File([enc], 'enc.freescore');
   assert(await B.isEncryptedBackup(encFile), 'marked as encrypted'); assert(!(await B.isEncryptedBackup(new File([zip], 'plain.freescore'))), 'a plain backup is not');
-  eq(enc.size, zip.size + 7 + 16 + 12 + 16, 'header + salt + IV + GCM tag');
+  const nChunks = Math.max(1, Math.ceil(zip.size / B.ENC_CHUNK));
+  eq(enc.size, zip.size + 7 + 16 + 12 + 4 + 16 * nChunks, 'header + salt + IV + chunk size + one GCM tag per chunk');
   // the PDFs and manifest are not readable in the encrypted file
   const encText = new TextDecoder('latin1').decode(new Uint8Array(await enc.arrayBuffer()));
   assert(!encText.includes('freescore.json') && !encText.includes('%PDF'), 'no plaintext names or PDFs inside');
@@ -587,6 +588,18 @@ test('Encrypted backups: AES-GCM round trip, wrong password refused, restore ask
   let err = null; try { await B.decryptBackup(encFile, 'wrong password'); } catch (e) { err = e.message; } eq(err, 'wrong-password');
   const bytes = new Uint8Array(await enc.arrayBuffer()); bytes[bytes.length - 40] ^= 1; // one flipped bit
   err = null; try { await B.decryptBackup(new File([bytes], 'x.freescore'), 'correct horse battery'); } catch (e) { err = e.message; } eq(err, 'wrong-password', 'a damaged file is refused, not half-restored');
+  // many small chunks: round trip, and chunks can't be swapped, dropped or cut off
+  const CH = 1000, H = 7 + 16 + 12 + 4, step = CH + 16;
+  const small = new Uint8Array(await (await B.encryptBackup(zip, 'pw-chunks', { chunkSize: CH })).arrayBuffer());
+  const n = Math.ceil(plainBytes.length / CH); assert(n > 5, 'several chunks: ' + n);
+  const round = new Uint8Array(await (await B.decryptBackup(new File([small], 's.freescore'), 'pw-chunks')).arrayBuffer());
+  assert(round.length === plainBytes.length && round.every((b, i) => b === plainBytes[i]), 'multi-chunk round trip is identical');
+  const refused = async bytes => { try { await B.decryptBackup(new File([bytes], 't.freescore'), 'pw-chunks'); return false; } catch (e) { return e.message === 'wrong-password'; } };
+  const swapped = small.slice(); swapped.set(small.slice(H + step, H + 2 * step), H); swapped.set(small.slice(H, H + step), H + step);
+  assert(await refused(swapped), 'swapped chunks refused');
+  assert(await refused(small.slice(0, H + (n - 1) * step)), 'a dropped last chunk is refused (truncation)');
+  assert(await refused(small.slice(0, small.length - 5)), 'a cut-off file is refused');
+  assert(await refused(small.slice(0, 20)), 'a file shorter than the header is refused');
   // the restore flow: wrong password shows an error and asks again; the right one continues to the restore choices
   const p = B.restoreBackup(encFile); await sleep(200);
   const pw = () => document.querySelector('.sheet-wrap input[type=password]');
