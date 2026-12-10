@@ -40,7 +40,9 @@ const PIECES = [
 
 export async function makeDemo() {
   if (!window.PDFLib) { toast('Still loading — try again in a second'); return; }
-  toast('Creating demo library…');
+  const have = [...state.scores.values()].some(s => !s.deletedAt && (s.tags || []).includes('demo') && (s.path || '').startsWith('Demo/'));
+  if (have) { const { go } = await import('./app.js'); go({ name: 'folder', path: 'Demo' }); return; }
+  toast('Adding sample music…');
   const { addPdf } = await import('./importer.js');
   const S = {};
   try {
@@ -56,26 +58,24 @@ export async function makeDemo() {
   await saveSetlist({ id: uid('l_'), title: 'Demo Recital', folder: 'Demo', createdAt: Date.now(), sort: 'manual', smart: null,
     items: [{ type: 'score', id: S.tallis.id }, { type: 'score', id: S.prelude.id }, { type: 'bookmark', id: bm(S.clementi, 'I. Spiritoso')?.id }, { type: 'bookmark', id: bm(S.cello, 'Prélude')?.id },
       { type: 'bookmark', id: bm(S.tromba, 'III. Allegro assai (trumpet)')?.id }, { type: 'placeholder', title: 'Encore (TBD)' }].filter(x => x.type === 'placeholder' || x.id) });
-  toast('Demo library ready — look in Library › Demo', 4000);
+  toast('Sample music added: Library › Demo', 4000);
   const { go } = await import('./app.js');
   go({ name: 'folder', path: 'Demo' });
 }
 
-// Demo pieces from early versions were placeholder music made up for the demo, with markings that no longer
-// matched anything. Libraries that tried those demos still hold them. Move them to Recently Deleted once
-// (restorable for 30 days, and undoable from the message), so only real public-domain editions remain.
+// Demo pieces from early versions were placeholder music made up for the demo, not real music. Remove them for good,
+// including any copies already in Recently Deleted, so only real public-domain editions remain.
 // Matched only by the made-up composer names those demos used, or the old tour's folder and tag.
 const OLD_DEMO_COMPOSERS = new Set(['freeScore Demo', 'freeScore Ensemble', 'A. Demo (b. 2026)']);
 export function oldDemoScores() {
-  return [...state.scores.values()].filter(s => !s.deletedAt && !s.hub &&
+  return [...state.scores.values()].filter(s => !s.hub &&
     ((s.composers || []).some(c => OLD_DEMO_COMPOSERS.has(c)) || (s.path === 'Lesson Demo' && (s.tags || []).includes('lesson-demo'))));
 }
 export async function retireOldDemo() {
-  if (state.settings.oldDemoRetired) return 0;
-  const old = oldDemoScores();
-  for (const s of old) { s.deletedAt = Date.now(); await saveScore(s); }
-  await setSetting('oldDemoRetired', 1);
-  if (old.length) toast(`${count(old.length, 'old demo piece')} moved to Recently Deleted`, 6000,
-    { label: 'Undo', fn: async () => { for (const s of old) { s.deletedAt = 0; await saveScore(s); } } });
+  if (state.settings.oldDemoPurged) return 0;
+  const old = oldDemoScores(), { purgeScore } = await import('./library.js');
+  for (const s of old) await purgeScore(s);
+  await setSetting('oldDemoPurged', 1);
+  if (old.length) toast(`Removed ${count(old.length, 'old placeholder demo piece')}`, 5000);
   return old.length;
 }

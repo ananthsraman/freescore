@@ -310,7 +310,7 @@ function renderHome(content, top) {
           btn('Import Files', () => importSheet(''), { icon: 'import', class: 'primary' }),
           btn('Import from forScore', () => go({ name: 'import', tab: 'forscore' }), { icon: 'import' }),
           btn('Find Music', () => go({ name: 'imslp' }), { icon: 'globe' }),
-          btn('Try a Demo Score', () => import('./demo.js').then(m => m.makeDemo()), { icon: 'music' }),
+          btn('Add Sample Music', () => import('./demo.js').then(m => m.makeDemo()), { icon: 'music' }),
           btn('Demo Tour', () => import('./tour.js').then(m => m.startTour()), { icon: 'play' }))),
       quickTools());
     return;
@@ -342,6 +342,7 @@ function quickTools() {
     t('Scan Pages', 'camera', () => import('./pages.js').then(m => m.scanFlow(''))),
     t('Blank Manuscript', 'pages', () => import('./pages.js').then(m => m.templateFlow(''))),
     t('Random Spot', 'zap', () => import('./spots.js').then(m => m.randomSpot())),
+    t('Sample Music', 'music', () => import('./demo.js').then(m => m.makeDemo())),
     t('Demo Tour', 'play', () => import('./tour.js').then(m => m.startTour())));
 }
 

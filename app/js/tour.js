@@ -1,7 +1,7 @@
 // Guided demo tour: a 5-minute walkthrough that does every step itself. The presenter only taps Next
 // and reads the short "Say" line on the card. Built for showing freeScore to a teacher in a lesson.
 // Start it from Home › Demo Tour, Settings › About, or by opening the app with #tour at the end of the URL.
-import { state, uid, saveScore, saveBookmark, saveSetlist, setSetting, putAnnotations } from './db.js';
+import { db, state, uid, saveScore, saveBookmark, saveSetlist, setSetting, putAnnotations } from './db.js';
 import { h, icon, btn, toast, closeMenus } from './util.js';
 
 const FOLDER = 'Demo Tour';
@@ -12,23 +12,13 @@ const ETUDES = FOLDER + '/Etudes', MINUET = FOLDER + '/Repertoire/Minuet in G';
 export const VIDEO_CIRCLE = { page: 0, cx: 0.378, cy: 0.297, rx: 0.118, ry: 0.046 };
 
 // ---------- Demo content (built once, from real public-domain music; see THIRD_PARTY_NOTICES.md) ----------
-const CONTENT_V = 4; // bump when the demo pieces change, so an older tour library is rebuilt
+const CONTENT_V = 5; // bump when the demo pieces or markings change: older tour copies are removed and rebuilt
 export async function ensureLessonDemo() {
   const ids = state.settings.lessonDemo || {};
   const alive = id => id && state.scores.get(id) && !state.scores.get(id).deletedAt;
-  // v2 → v3: same pieces; the setlist now plays the two Arban bookmarks before the MusicXML part
-  if (ids.v === 2 && state.setlists.get(ids.setlist)) {
-    const sl = state.setlists.get(ids.setlist), rank = it => it.type === 'bookmark' ? 0 : it.type === 'score' ? 1 : 2;
-    sl.items = [...sl.items].sort((a, b) => rank(a) - rank(b)); await saveSetlist(sl);
-    ids.v = 3; await setSetting('lessonDemo', { ...ids });
-  }
-  // v3 → v4: same pieces, moved from one flat folder into nested folders
-  if (ids.v === 3) {
-    for (const [k, to] of [['etude', ETUDES], ['concert', MINUET], ['bflat', MINUET]]) { const sc = state.scores.get(ids[k]); if (sc && sc.path === FOLDER) { sc.path = to; await saveScore(sc); } }
-    ids.v = 4; await setSetting('lessonDemo', { ...ids });
-  }
   if (ids.v === CONTENT_V && alive(ids.concert) && alive(ids.bflat) && alive(ids.etude) && state.setlists.get(ids.setlist)) return ids;
   toast('Setting up the demo (one time, a few seconds)…', 4000);
+  await removeTourCopies();
   const { addPdf } = await import('./importer.js');
   const X = await import('./musicxml.js');
   const { fetchKit } = await import('./demo.js');
@@ -63,6 +53,13 @@ export async function ensureLessonDemo() {
   const out = { v: CONTENT_V, concert: concert.id, bflat: bflat.id, etude: etude.id, setlist: sl.id, bB: bB.id };
   await setSetting('lessonDemo', out);
   return out;
+}
+// Remove every earlier copy of the tour's own pieces (tagged lesson-demo) and its setlist, so a rebuild never leaves
+// stale copies with out-of-date markings behind. Only scores the tour itself created carry that tag.
+export async function removeTourCopies() {
+  const { purgeScore } = await import('./library.js');
+  for (const s of [...state.scores.values()]) if ((s.tags || []).includes('lesson-demo') && !s.hub) await purgeScore(s);
+  for (const l of [...state.setlists.values()]) if (l.folder === FOLDER && l.title === 'This Week') { state.setlists.delete(l.id); await db.del('setlists', l.id); }
 }
 function ellipse(cx, cy, rx, ry) { const p = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2; p.push(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, .5); } return p; }
 

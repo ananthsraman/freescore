@@ -4,6 +4,11 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- **Older demo copies are cleaned up.** Rebuilding the Demo Tour used to leave earlier copies of its pieces behind, with markings that no longer lined up with the music. Now every earlier tour copy is removed and one fresh set is built, with its measured markings. Your own scores are never touched.
+- **Invented placeholder pieces from early demos are removed for good**, including any copies sitting in Recently Deleted.
+- **The real public-domain sample music is easy to find.** *Sample Music* is now always on the Home screen (it used to appear only in an empty library). Tapping it again opens *Library › Demo* instead of adding duplicates.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added
