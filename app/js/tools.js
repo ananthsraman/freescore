@@ -20,12 +20,15 @@ export const noteName = m => NOTE_NAMES[((Math.round(m) % 12) + 12) % 12] + (Mat
 
 // ---------- Floating panels ----------
 const panels = new Map();
+// On a phone there is room for one open panel: expanding one shrinks the others to their title bar (they keep running).
+const narrowScreen = () => innerWidth < 600;
+function focusPanel(el) { if (narrowScreen()) panels.forEach(o => { if (o.el !== el) o.el.classList.add('min'); }); }
 function panel(id, title, body, { width = 360, onClose } = {}) {
-  if (panels.has(id)) { const p = panels.get(id); p.el.classList.remove('min'); p.el.style.zIndex = ++zTop; return p; }
+  if (panels.has(id)) { const p = panels.get(id); p.el.classList.remove('min'); focusPanel(p.el); p.el.style.zIndex = ++zTop; return p; }
   const saved = JSON.parse(localStorage.getItem('fs.panel.' + id) || 'null');
   const el = h('div', { class: 'fpanel', style: { width: width + 'px', left: (saved?.x ?? Math.max(10, innerWidth - width - 20)) + 'px', top: (saved?.y ?? 80 + panels.size * 30) + 'px', zIndex: ++zTop } });
   const head = h('div', { class: 'fp-head' }, h('h3', {}, title),
-    btn('Minimize', () => el.classList.toggle('min'), { icon: 'down', iconOnly: true, class: 'ghost sm' }),
+    btn('Minimize', () => { if (el.classList.toggle('min')) return; focusPanel(el); el.style.zIndex = ++zTop; }, { icon: 'down', iconOnly: true, class: 'ghost sm' }),
     btn('Close', () => close(), { icon: 'close', iconOnly: true, class: 'ghost sm' }));
   const bodyWrap = h('div', { class: 'fp-body' }, body);
   el.append(head, bodyWrap);
@@ -39,6 +42,7 @@ function panel(id, title, body, { width = 360, onClose } = {}) {
   head.addEventListener('pointerup', () => { if (!drag) return; drag = null; fit(); localStorage.setItem('fs.panel.' + id, JSON.stringify({ x: el.offsetLeft, y: el.offsetTop })); });
   const close = () => { el.remove(); panels.delete(id); onClose && onClose(); };
   const p = { el, close, body: bodyWrap };
+  focusPanel(el);
   panels.set(id, p);
   return p;
 }

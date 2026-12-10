@@ -1275,6 +1275,29 @@ test('On a narrow screen the 6-month practice grid opens on the current week', a
   } finally { narrow.replaceWith(); A.go({ name: 'home' }, { replace: true }); }
 });
 
+test('On a phone, opening a tool panel shrinks the other open panels so the music stays visible', async () => {
+  const T = await import('../js/tools.js');
+  const realW = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+  const open = () => [...document.querySelectorAll('.fpanel')].filter(e => !e.classList.contains('min')).length;
+  try {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => 375 });
+    T.openTool('metronome'); await sleep(100); T.openTool('tuner'); await sleep(100); T.openTool('drone'); await sleep(100);
+    eq(document.querySelectorAll('.fpanel').length, 3, 'all three still there'); eq(open(), 1, 'only the newest is expanded');
+    // expanding a shrunk one shrinks the rest
+    const metro = [...document.querySelectorAll('.fpanel')].find(e => /Metronome/.test(e.querySelector('h3').innerText));
+    metro.querySelector('.fp-head button').click(); await sleep(50);
+    assert(!metro.classList.contains('min'), 'metronome expanded'); eq(open(), 1, 'one at a time');
+    ['metronome', 'tuner', 'drone'].forEach(id => T.closePanel(id));
+    // wide screens keep them all open, as before
+    Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => 1200 });
+    T.openTool('metronome'); await sleep(100); T.openTool('tuner'); await sleep(100);
+    eq(open(), 2, 'iPad/desktop: both open');
+  } finally {
+    if (realW) Object.defineProperty(window, 'innerWidth', realW); else delete window.innerWidth;
+    ['metronome', 'tuner', 'drone'].forEach(id => T.closePanel(id));
+  }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
