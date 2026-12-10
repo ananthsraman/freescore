@@ -110,38 +110,46 @@ export async function openTakes(sc) {
     if (!body.isConnected && body.childElementCount) { stopPlayback(); return; }
     const sections = sectionsFor(sc);
     if (!sections.some(s => s.id === chosen.id)) chosen = sections[0];
-    const pick = h('select', { 'aria-label': 'What to record', disabled: !!R.rec, onchange: e => { chosen = sections.find(s => s.id === e.target.value); draw(); } },
+    const pick = h('select', { 'data-fk': 'pick', 'aria-label': 'What to record', disabled: !!R.rec, onchange: e => { chosen = sections.find(s => s.id === e.target.value); draw(); } },
       sections.map(s => h('option', { value: s.id, selected: s.id === chosen.id }, s.id === WHOLE ? 'Whole piece' : `${s.title} (p. ${s.start}${s.end > s.start ? '–' + s.end : ''})`)));
-    const recBtn = btn(R.rec ? `■ Stop · ${fmtDur((performance.now() - R.start) / 1000)}` : '● Record', async () => {
+    const recLabel = () => R.rec ? `■ Stop · ${fmtDur((performance.now() - R.start) / 1000)}` : '● Record';
+    const recBtn = btn(recLabel(), async () => {
       if (R.rec) { clearInterval(timer); const r = await stopRec(); if (r.dur >= 0.5) { const t = await saveTake(sc, { ...r, section: chosen, bpm: T.isMetronomeRunning() ? T.metronomeBpm() : null }); toast(`Saved ${t.name}`); } draw(); return; }
       stopPlayback();
       try { await startRec(chosen); } catch { return toast('Microphone permission is needed to record'); }
-      timer = setInterval(() => { if (!R.rec || !body.isConnected) return clearInterval(timer); draw(); }, 1000); draw();
+      timer = setInterval(() => { if (!R.rec || !body.isConnected) return clearInterval(timer); const s = body.querySelector('[data-fk="rec"] span'); if (s) s.textContent = recLabel(); }, 1000); draw();
     }, { class: 'primary' + (R.rec ? ' danger' : ''), title: 'Record yourself playing this section' });
+    recBtn.dataset.fk = 'rec';
     const groups = grouped(sc);
+    const fk = body.contains(document.activeElement) ? document.activeElement.dataset.fk : null;
     body.replaceChildren(
       h('label', { class: 'field' }, 'What are you recording?', pick),
       h('div', { class: 'row gap', style: { margin: '10px 0' } }, recBtn,
-        h('label', { class: 'row gap small muted', title: 'While a take plays, the reader turns to the pages you were on' }, h('input', { type: 'checkbox', checked: R.follow, onchange: e => { R.follow = e.target.checked; } }), 'Pages follow playback')),
+        h('label', { class: 'row gap small muted', title: 'While a take plays, the reader turns to the pages you were on' }, h('input', { type: 'checkbox', 'data-fk': 'follow', checked: R.follow, onchange: e => { R.follow = e.target.checked; } }), 'Pages follow playback')),
       groups.length ? null : h('div', { class: 'small muted' }, 'No takes yet. Pick the whole piece or a section, tap Record and play. Turn pages as usual: each take remembers where you were.'),
       ...groups.map(({ section, takes }) => {
         const best = takes.find(t => t.best);
         return h('div', { class: 'takes-group' },
           h('div', { class: 'row gap' }, h('b', { class: 'grow' }, section.title), h('span', { class: 'small muted' }, `${takes.length} take${takes.length > 1 ? 's' : ''}${best ? ' · ★ ' + fmtAgo(best.at) : ''}`),
-            takes.length > 1 ? btn('⇄ Compare', () => play(compareQueue(sc, section.id), draw), { class: 'sm', title: best ? 'Play the latest take, then your best' : 'Play the latest take, then the first' }) : null),
+            takes.length > 1 ? keyed(btn('⇄ Compare', () => play(compareQueue(sc, section.id), draw), { class: 'sm', title: best ? 'Play the latest take, then your best' : 'Play the latest take, then the first' }), 'cmp-' + section.id) : null),
           h('div', { class: 'list' }, takes.slice().reverse().map(t => {
             const playing = R.playing?.take === t;
             return h('div', { class: 'lrow take' + (playing ? ' selected' : '') },
-              btn(playing ? 'Stop' : 'Play', () => { if (playing) { stopPlayback(); draw(); } else play([t], draw); }, { icon: playing ? 'stop' : 'play', iconOnly: true, class: 'ghost sm' }),
+              keyed(btn(playing ? 'Stop' : 'Play', () => { if (playing) { stopPlayback(); draw(); } else play([t], draw); }, { icon: playing ? 'stop' : 'play', iconOnly: true, class: 'ghost sm' }), 'play-' + t.id),
               h('div', { class: 'grow' }, h('div', {}, t.name), h('div', { class: 'small muted' }, label(t) + (t.note ? ' · ' + t.note : ''))),
-              h('button', { type: 'button', class: 'btn ghost sm star' + (t.best ? ' on' : ''), 'aria-label': t.best ? 'Unmark best take' : 'Mark as best take', 'aria-pressed': String(!!t.best), title: 'Best take', onclick: async () => { await toggleBest(sc, t); draw(); } }, t.best ? '★' : '☆'),
-              btn('More', e => menu(e.currentTarget, [
+              h('button', { type: 'button', 'data-fk': 'star-' + t.id, class: 'btn ghost sm star' + (t.best ? ' on' : ''), 'aria-label': t.best ? 'Unmark best take' : 'Mark as best take', 'aria-pressed': String(!!t.best), title: 'Best take', onclick: async () => { await toggleBest(sc, t); draw(); } }, t.best ? '★' : '☆'),
+              keyed(btn('More', e => menu(e.currentTarget, [
                 { label: 'Rename…', icon: 'pen', fn: async () => { const v = await promptDlg('Take name', { value: t.name }); if (v) { t.name = v; await saveScore(sc); draw(); } } },
                 { label: t.note ? 'Edit Note…' : 'Add Note…', icon: 'text', fn: async () => { const v = await promptDlg('Note on this take', { value: t.note || '', placeholder: 'e.g. rushed bar 12; good tone' }); if (v != null) { t.note = v; await saveScore(sc); draw(); } } },
                 { label: 'Delete Take', icon: 'trash', danger: true, fn: async () => { if (await confirmDlg(`Delete “${t.name}”?`, { ok: 'Delete', danger: true })) { if (R.playing?.take === t) stopPlayback(); await deleteTake(sc, t); draw(); } } },
-              ]), { icon: 'more', iconOnly: true, class: 'ghost sm' }));
+              ]), { icon: 'more', iconOnly: true, class: 'ghost sm' }), 'more-' + t.id));
           })));
       }));
+    if (fk) body.querySelector(`[data-fk="${fk}"]`)?.focus({ preventScroll: true });
   };
+  // Opened from a menu or the keyboard: start in the panel, not on the page behind it
+  const from = document.activeElement;
   draw();
+  if (!from || from === document.body || from.closest('.popmenu, #viewer')) body.querySelector('[data-fk="pick"]')?.focus({ preventScroll: true });
 }
+const keyed = (el, k) => { el.dataset.fk = k; return el; };
