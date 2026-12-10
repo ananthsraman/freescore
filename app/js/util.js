@@ -6,6 +6,7 @@ for (const P of [Element.prototype, DocumentFragment.prototype]) for (const m of
   P[m] = function (...kids) { return orig.apply(this, kids.flat(Infinity).filter(k => k != null && k !== false)); };
 }
 
+const NATIVE = new Set(['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'LABEL', 'SUMMARY', 'OPTION']);
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -16,6 +17,12 @@ export function h(tag, attrs = {}, ...children) {
     else if (k === 'html') el.innerHTML = v;
     else if (k in el && typeof v !== 'string') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
+  }
+  // Anything clickable that isn't a real control (tiles, rows, sidebar items) can be reached with Tab and is
+  // announced as a button; Enter or Space activates it (see app.js setupKeys).
+  if (attrs && typeof attrs.onclick === 'function' && !NATIVE.has(el.tagName)) {
+    if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
   }
   for (const c of children.flat(Infinity)) {
     if (c == null || c === false) continue;
