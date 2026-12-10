@@ -10,6 +10,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - User-facing text now uses US spelling throughout (practice/practiced, color, license, catalog, organization). Stored data and backups are unchanged.
 
 ### Fixed
+- VoiceOver: every stamp button now has a spoken name ("Valves 1 and 3", "Double tongue (T-K)", "Harmon mute"), and the page slider, metronome tempo, tuner pitch and note names, drone sound, scroll speed and playback position controls are labeled.
 - Libraries that tried an early demo still held its placeholder pieces (for example *Flexibility & Tonguing Studies* and *Morning Fanfare*), with markings that no longer matched anything. They are moved to Recently Deleted once, with Undo; nothing else is touched.
 - Thumbnails of dense pages (the reader's page strip, library cards, menus) showed staves as solid black bars. Pages are now rendered large and shrunk smoothly, at Retina size. Existing thumbnails are rebuilt quietly in the background.
 - Counts read correctly in the singular: "1 score", "1 item", "1 folder" (they said "1 scores").

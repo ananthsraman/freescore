@@ -771,6 +771,25 @@ test('Thumbnails keep staff lines thin (no black bars on dense pages)', async ()
   eq(sc.thumbV, P.THUMB_V, 'thumbnail version recorded');
   await (await import('../js/library.js')).purgeScore(sc);
 });
+test('Accessibility: every visible control has a name VoiceOver can read', async () => {
+  const A = await import('../js/app.js'), V = await import('../js/viewer.js'), T = await import('../js/tools.js'), AD = await import('../js/annotate-draw.js');
+  const named = el => el.matches('input,select,textarea')
+    ? !!(el.labels?.length || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('title') || el.closest('label'))
+    : !!((el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent || '').trim() || el.querySelector('img[alt]:not([alt=""])'));
+  const bad = [];
+  const scan = where => { for (const el of document.querySelectorAll('button, [role=button], input:not([type=hidden]), select, textarea')) if (el.offsetParent !== null && !named(el)) bad.push(where + ': ' + el.outerHTML.slice(0, 90)); };
+  for (const r of [{ name: 'home' }, { name: 'folder', path: 'Demo Tour' }, { name: 'setlists' }, { name: 'dashboard' }, { name: 'backup' }, { name: 'settings' }, { name: 'imslp' }, { name: 'hubs' }]) { A.go(r); await sleep(300); scan(r.name); }
+  const sc = state.scores.get(state.settings.lessonDemo.etude);
+  await V.openScore(sc.id, { page: 7 }); await sleep(800); document.querySelector('#viewer')?.classList.remove('chrome-hidden'); scan('reader');
+  for (const t of ['metronome', 'tuner', 'drone', 'piano']) { T.openTool(t, { score: sc }); await sleep(300); scan(t); T.closePanel(t); }
+  await V.toggleAnnotate(); await sleep(300); scan('pen toolbar'); (await import('../js/annotate.js')).stampPicker('Winds & Brass'); await sleep(300); scan('stamps');
+  document.querySelectorAll('.sheet-wrap').forEach(e => e.remove()); await V.toggleAnnotate(); V.closeViewer(); await sleep(200);
+  eq(bad, [], 'unnamed controls');
+  // every built-in stamp has a readable name, not its internal id
+  const raw = AD.STAMPS.filter(st => { const n = AD.stampName(st); return !n || (n === st.id && /[a-z][A-Z]|^[a-z]+\d|_/.test(st.id)); }).map(st => st.id);
+  eq(raw, [], 'stamps without a spoken name');
+  eq(AD.stampName('vlv13'), 'Valves 1 and 3'); eq(AD.stampName('vlv123'), 'Valves 1, 2 and 3'); eq(AD.stampName('vlv2'), 'Valve 2'); eq(AD.stampName('tongueTK'), 'Double tongue (T-K)'); eq(AD.stampName('d_mf'), 'mf');
+});
 test('Every screen renders without errors', async () => {
   const A = await import('../js/app.js'); const e0 = errors.length;
   const routes = [{ name: 'home' }, { name: 'all' }, { name: 'folder', path: '' }, { name: 'folder', path: 'Brass' }, { name: 'setlists' }, { name: 'setlist', id: window.__sl.id }, { name: 'bookmarks' }, { name: 'recent' }, { name: 'search', q: 'sonatina' },

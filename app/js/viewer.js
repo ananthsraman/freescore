@@ -696,7 +696,7 @@ function updateBottom(light = false) {
     }
     const io = new IntersectionObserver(ents => ents.forEach(en => { if (en.isIntersecting && !en.target._t) { en.target._t = 1; queueThumb(en.target); } }), { root: strip, rootMargin: '300px' });
     $$('.sp', strip).forEach(c => io.observe(c));
-    const range = h('input', { type: 'range', min: V.range[0], max: V.range[1], value: V.page, step: 1 });
+    const range = h('input', { type: 'range', min: V.range[0], max: V.range[1], value: V.page, step: 1, 'aria-label': 'Page' });
     const label = h('span', { class: 'pg' });
     let pop = null;
     range.addEventListener('input', () => {
@@ -1013,7 +1013,7 @@ function startAutoscroll() {
   if (!state.settings.scrollMode) { setSetting('scrollMode', true).then(() => show()); }
   V.autoscroll = state.settings.autoscrollSpeed || 30; // px per second
   const ctl = h('div', { class: 'vbanner', style: { top: 'auto', bottom: 'calc(150px + var(--safe-b))' } }, icon('scroll', 16),
-    h('input', { type: 'range', min: 5, max: 200, value: V.autoscroll, style: { width: '160px' }, oninput: e => { V.autoscroll = +e.target.value; setSetting('autoscrollSpeed', V.autoscroll); } }),
+    h('input', { type: 'range', min: 5, max: 200, value: V.autoscroll, 'aria-label': 'Scroll speed', style: { width: '160px' }, oninput: e => { V.autoscroll = +e.target.value; setSetting('autoscrollSpeed', V.autoscroll); } }),
     btn('Pause', e => { V.asPaused = !V.asPaused; e.currentTarget.lastChild.textContent = V.asPaused ? 'Play' : 'Pause'; }, { class: 'sm' }),
     btn('Stop', () => stopAutoscroll(), { class: 'sm' }));
   ctl.id = 'as-ctl'; V.el.append(ctl);
