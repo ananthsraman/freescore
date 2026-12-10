@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-10
+
 ### Fixed
 - **Reader toolbar fits in Slide Over and on phones.** Under 400 px wide, *Display* and the *…* menu used to fall off the right edge. Now *Library*, *Flag page* and *Metronome* move into the *…* menu (Metronome is also under Audio tools), *Related* shows just its icon, and the setlist position (e.g. 1/6) stays visible.
 - **Titles fit at every width, including Split View, Slide Over and Stage Manager.** The top bar gives the title or folder path its own row whenever it wouldn't fit, rather than cutting it to "Re…". *New Folder* and *Import Here* show as icons whenever the main area is under 1000 px wide (including landscape with the sidebar open). In Slide Over (320 px) only the current folder's name shows, and Back goes up a level. Section headers such as *Play All* wrap instead of running off the screen.
