@@ -11,6 +11,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - **Keyboard section in the user guide**: library navigation (Tab, Enter or Space, ⌘K, Escape), pedal keys, a table of the reader's single-key shortcuts, ink undo/redo, and what Stage Lock allows. CI checks that the table matches the keys the reader actually handles.
 
 ### Changed
+- The demo page shows just the video; the "What the video shows" list under it is removed. The captions in the video still describe each scene.
 - A new test presses every reader shortcut listed in the user guide and checks its effect, including which keys Stage Lock lets through.
 
 ## [1.2.2] - 2026-12-10
