@@ -38,7 +38,7 @@ GIF_SCENES = {1: (3.2, 7.6), 2: (1.0, 6.8), 4: (0.8, 6.5)}  # scene -> (start, e
 # The recording is shown inside an upright iPad: dark rounded bezel, the 820x1180 screen inside it.
 BEZEL, PAD = 40, 36  # canvas is FW x FH = 972 x 1332: keep app/demo.html's video aspect-ratio in step
 FW, FH = W + 2 * (BEZEL + PAD), H + 2 * (BEZEL + PAD)
-PAPER = (236, 232, 225)
+PAPER = (228, 231, 236)
 
 async def mark_up(page):
     """Close the stamp sheet and draw a quick pencil circle around a passage."""
@@ -82,12 +82,12 @@ OVERLAY_JS = r"""
     #demo-cap { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 9999; max-width: min(700px, calc(100vw - 56px)); width: max-content;
       background: rgba(12,12,14,.86); color: #f4f4f5; border-radius: 14px; padding: 12px 20px 13px; box-shadow: 0 8px 30px rgba(0,0,0,.45);
       font: 500 19px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; transition: opacity .35s; pointer-events: none; }
-    #demo-cap b { display: block; font-size: 14px; font-weight: 600; color: #b8cbec; margin-bottom: 2px; }
+    #demo-cap b { display: block; font-size: 14px; font-weight: 600; color: #f6c27a; margin-bottom: 2px; }
     #demo-card { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      background: #f7f4ee; color: #23211e; transition: opacity .6s;
+      background: #15171b; color: #f4f5f7; transition: opacity .6s;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    #demo-card .logo { font-family: 'Iowan Old Style', Palatino, Georgia, serif; font-size: 66px; font-weight: 400; } #demo-card .logo b { color: #2b4c7e; font-weight: 600; }
-    #demo-card .tag { font-size: 22px; color: #5d584f; } #demo-card .url { font-size: 18px; color: #2b4c7e; margin-top: 10px; }`;
+    #demo-card .logo { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif; font-size: 66px; font-weight: 700; letter-spacing: -0.02em; } #demo-card .logo b { color: #f2a43a; font-weight: 700; }
+    #demo-card .tag { font-size: 22px; color: #c9ccd3; } #demo-card .url { font-size: 18px; color: #f2a43a; margin-top: 10px; }`;
   document.head.append(css);
   window.__cap = (t, s) => {
     let el = document.getElementById('demo-cap');
@@ -163,7 +163,7 @@ async def record(p, url, frames_dir):
         const T = await import('./js/tour.js'); await T.startTour(0); await new Promise(r => setTimeout(r, 1500)); T.endTour();
         (await import('./js/app.js')).go({ name: 'home' });
     }""")  # build the lesson demo off camera
-    await page.evaluate("__card('A free, offline sheet-music reader for iPad')")
+    await page.evaluate("__card('Your music, in its best light.')")
     await page.wait_for_timeout(800)
 
     frames, t0, n = [], None, [0]

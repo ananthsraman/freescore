@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Changed
+- **A new look.** Clean neutral surfaces, system type throughout instead of serif headings, and one warm amber accent, in light and dark themes. There's a new app icon (a stand light over a pair of notes), and the demo video, highlights GIF and screenshots are refreshed. Every control is in the same place and works the same way.
 - **freeScore is now Standlight:** *Your music, in its best light.* The new name is used in the app, the install name, the README, the docs and the demo page, and the address is now ananthsraman.github.io/standlight. Your library, backups and settings are untouched. Backup files keep the `.freescore` extension, and Google Drive backups and sync keep using an existing "freeScore …" folder.
 
 ### Fixed
