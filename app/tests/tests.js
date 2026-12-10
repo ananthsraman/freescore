@@ -671,7 +671,7 @@ test('Dropbox hub: lists subfolders, follows pages, syncs like Drive hubs', asyn
     assert(m.seen.filter(r => r.url.includes('dropboxapi')).every(r => r.o.headers.Authorization === 'Bearer tok-dbx'), 'token sent only to Dropbox');
     // update in place keeps markings; removal → Recently Deleted; local deletion respected
     const bId = sc('dbx:id:b').id, bUid = sc('dbx:id:b').pages[0].uid, xId = hb.items['dbx:id:x'].scoreId;
-    const ann = await D.getAnnotations(bId, bUid); ann.items.push({ t: 'pen', pts: [[1, 1], [2, 2]] }); await D.putAnnotations(ann);
+    const ann = await D.getAnnotations(bId, bUid); ann.items.push({ t: 'ink', c: '#000', w: .003, a: 1, l: 'L1', p: [.2, .2, .5, .3, .3, .5] }); await D.putAnnotations(ann);
     sub = { entries: [{ '.tag': 'file', id: 'id:b', name: 'Clarke 2.pdf', content_hash: 'h2-new' }], has_more: false }; files['/Etudes/Clarke 2.pdf'] = pdfB2;
     rootPages[1] = { entries: [], has_more: false };
     const aId = hb.items['dbx:id:a'].scoreId; const a = state.scores.get(aId); a.deletedAt = Date.now(); await D.saveScore(a);
@@ -789,6 +789,22 @@ test('Accessibility: every visible control has a name VoiceOver can read', async
   const raw = AD.STAMPS.filter(st => { const n = AD.stampName(st); return !n || (n === st.id && /[a-z][A-Z]|^[a-z]+\d|_/.test(st.id)); }).map(st => st.id);
   eq(raw, [], 'stamps without a spoken name');
   eq(AD.stampName('vlv13'), 'Valves 1 and 3'); eq(AD.stampName('vlv123'), 'Valves 1, 2 and 3'); eq(AD.stampName('vlv2'), 'Valve 2'); eq(AD.stampName('tongueTK'), 'Double tongue (T-K)'); eq(AD.stampName('d_mf'), 'mf');
+});
+test('Backups match the documented data format (docs/DATA_FORMAT.md)', async () => {
+  const F = await import('../js/format.js'), B = await import('../js/backup.js');
+  const zip = new Uint8Array(await (await B.buildBackupZip({ title: 'format test' })).arrayBuffer());
+  const files = await new Promise((res, rej) => window.fflate.unzip(zip, (e, o) => e ? rej(e) : res(o)));
+  const m = JSON.parse(new TextDecoder().decode(files['freescore.json']));
+  eq(m.format, F.BACKUP_FORMAT); eq(m.version, F.BACKUP_VERSION);
+  eq(Object.keys(m).sort(), [...F.BACKUP_KEYS].sort(), 'top-level keys');
+  const types = new Set(m.annotations.flatMap(a => a.items.map(i => i.t)));
+  eq([...types].filter(t => !F.ITEM_TYPES.includes(t)), [], 'undocumented marking types');
+  eq([...new Set(m.setlists.flatMap(s => s.items.map(i => i.type)))].filter(t => !F.SETLIST_ITEM_TYPES.includes(t)), [], 'undocumented setlist item types');
+  for (const s of m.scores) if (!s.deletedAt) assert(!s.fileId || files['files/' + s.fileId], 'PDF included for ' + s.title);
+  // every marking kind the app can draw is documented
+  const src = await (await fetch('../js/annotate-draw.js')).text();
+  const drawn = new Set([...src.matchAll(/case '([a-z]+)'/g)].map(x => x[1]));
+  eq([...drawn].filter(t => !F.ITEM_TYPES.includes(t)), [], 'drawable kinds missing from format.js');
 });
 test('Every screen renders without errors', async () => {
   const A = await import('../js/app.js'); const e0 = errors.length;
