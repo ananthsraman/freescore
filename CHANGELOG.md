@@ -10,6 +10,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - User-facing text now uses US spelling throughout (practice/practiced, color, license, catalog, organization). Stored data and backups are unchanged.
 
 ### Fixed
+- Thumbnails of dense pages (the reader's page strip, library cards, menus) showed staves as solid black bars. Pages are now rendered large and shrunk smoothly, at Retina size. Existing thumbnails are rebuilt quietly in the background.
 - Counts read correctly in the singular: "1 score", "1 item", "1 folder" (they said "1 scores").
 
 ## [1.1.0] - 2026-12-10

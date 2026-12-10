@@ -734,6 +734,19 @@ test('Engraving size follows the number of staves (songs and quartets fit on few
   eq(X.zoomFor(fake([1, 1, 1, 1])), 0.75, 'string quartet');
   eq(X.zoomFor({}), 1.45, 'unreadable sheet falls back to part size');
 });
+test('Thumbnails keep staff lines thin (no black bars on dense pages)', async () => {
+  const { addPdf } = await import('../js/importer.js'); const P = await import('../js/pdf.js'); const { fetchKit } = await import('../js/demo.js');
+  const sc = (await addPdf(await fetchKit('bach-prelude-c-bwv846.pdf'), { name: 'thumb-test.pdf', path: 'Tests', dedupe: false })).score;
+  // How dark the page really is (rendered large, then averaged) vs how dark its thumbnail is
+  const ink = async src => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = 60; c.height = Math.round(60 * im.height / im.width);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += 255 - d[i]; return t / (d.length / 4) / 255; };
+  const big = await P.renderEntry(sc, sc.pages[0], 1600 / (await P.pageSize(sc, sc.pages[0])).w, 1);
+  const truth = await ink(big.toDataURL()), thumb = await ink(sc.thumb);
+  assert(thumb < truth * 1.6 + 0.02, `thumbnail ink ${thumb.toFixed(3)} vs page ${truth.toFixed(3)}`);
+  const im = new Image(); im.src = sc.thumb; await im.decode(); assert(im.width >= 320, 'sharp on a Retina card: ' + im.width + 'px');
+  eq(sc.thumbV, P.THUMB_V, 'thumbnail version recorded');
+  await (await import('../js/library.js')).purgeScore(sc);
+});
 test('Every screen renders without errors', async () => {
   const A = await import('../js/app.js'); const e0 = errors.length;
   const routes = [{ name: 'home' }, { name: 'all' }, { name: 'folder', path: '' }, { name: 'folder', path: 'Brass' }, { name: 'setlists' }, { name: 'setlist', id: window.__sl.id }, { name: 'bookmarks' }, { name: 'recent' }, { name: 'search', q: 'sonatina' },
