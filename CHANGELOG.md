@@ -12,6 +12,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - **Light theme: sidebar headings and counts are a touch darker,** meeting the 4.5:1 contrast minimum (they were 4.4:1). A test now checks the theme colors in both themes.
 
 ### Changed
+- A new test backs up a MusicXML score and its transposed copy, deletes both permanently, restores, and transposes again, checking that the original MusicXML file and the links between versions come back.
 - A new test opens every non-destructive score menu action, reader menu entry and Score Info button for both a PDF and a MusicXML score and fails on any error, so a crash like the MusicXML Score Info one can't slip through again.
 
 ## [1.2.1] - 2026-12-10
