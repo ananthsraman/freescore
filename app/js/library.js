@@ -1,5 +1,5 @@
 // Library views: home, folders (file-path browser), lists, setlists, bookmarks, categories, search, trash.
-import { state, db, saveScore, saveSetlist, saveBookmark, saveFolder, setSetting, uid, notify, newScore, putFile, getFileBlob } from './db.js';
+import { state, db, saveScore, saveSetlist, saveBookmark, saveFolder, setSetting, uid, notify, newScore, putFile, getFileBlob, rememberPlace } from './db.js';
 import { h, icon, btn, menu, toast, sheet, confirmDlg, promptDlg, $, $$, fmtDur, fmtAgo, fmtBytes, cleanPath, parentPath, baseName, joinPath, isUnder, hashColor, LABEL_COLORS, count, norm, pickFiles, debounce, saveFile, safeOpen } from './util.js';
 import * as M from './model.js';
 import { app, go, back, toggleSidebar, longPress, currentFolder } from './app.js';
@@ -502,7 +502,7 @@ function renderSearch(content, top, r) {
   const out = h('div');
   const run = () => {
     const q = input.value.trim();
-    r.q = q; try { sessionStorage.setItem('fs.route', JSON.stringify(r)); } catch { }
+    r.q = q; try { sessionStorage.setItem('fs.route', JSON.stringify(r)); } catch { } rememberPlace({ route: r });
     if (q === 'is:favorite') { out.replaceChildren(collection(M.liveScores().filter(s => s.favorite), { showPath: true })); return; }
     if (!q) {
       const rec = (state.settings.recent || []).slice(0, 12).map(x => state.scores.get(x.id)).filter(Boolean);

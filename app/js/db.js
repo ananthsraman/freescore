@@ -286,3 +286,10 @@ export async function requestPersistence() {
 export async function storageEstimate() {
   try { return await navigator.storage.estimate(); } catch { return null; }
 }
+
+// ---------- Where you were: reopening the app returns you to the same score, page and setlist position, or library page ----------
+// Kept on this device only (localStorage), per library database, so the test page never touches the real one.
+const PLACE_KEY = 'sl.place.' + (globalThis.SL_DB_NAME || 'library');
+export function recallPlace() { try { return JSON.parse(localStorage.getItem(PLACE_KEY)) || {}; } catch { return {}; } }
+export function rememberPlace(patch) { try { localStorage.setItem(PLACE_KEY, JSON.stringify({ ...recallPlace(), ...patch, at: Date.now() })); } catch { } }
+
