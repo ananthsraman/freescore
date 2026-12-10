@@ -502,7 +502,7 @@ test('Older tour libraries move into nested folders in place (no rebuild)', asyn
   eq(out.etude, ids.etude, 'same scores kept'); eq(state.settings.lessonDemo.v, 4);
   eq(state.scores.get(ids.etude).path, 'Demo Tour/Etudes'); eq(state.scores.get(ids.bflat).path, 'Demo Tour/Repertoire/Minuet in G');
 });
-test('Tour markings and Practice Spot sit on the printed music, not on blank paper', async () => {
+test('Every pre-made marking, spot and the video circle sit on the printed music', async () => {
   const P = await import('../js/pdf.js'); const ids = state.settings.lessonDemo; const sc = state.scores.get(ids.etude);
   // Render a page and measure a box in it: how much is ink, and how many full-width staff lines cross it.
   async function measure(idx, b) {
@@ -524,8 +524,32 @@ test('Tour markings and Practice Spot sit on the printed music, not on blank pap
     } else if (it.t === 'text') {
       const s = it.s || .025, b0 = { x1: it.x, y1: it.y, x2: it.x + it.text.length * s * .55, y2: it.y + s * 1.2 };
       const r = await measure(0, b0); assert(r.ink < 0.02, `text note should sit in clear space, not over the music (ink ${r.ink.toFixed(3)})`);
-    }
+    } else assert(false, 'unchecked marking type ' + it.t + ': add a check for it here');
   }
+  // the circle the demo video draws live
+  const T = await import('../js/tour.js'); const c = T.VIDEO_CIRCLE;
+  const v = await measure(c.page, { x1: c.cx - c.rx * .7, y1: c.cy - c.ry * .7, x2: c.cx + c.rx * .7, y2: c.cy + c.ry * .7 });
+  assert(v.lines >= 5 && v.ink > 0.05, `video circle should surround notes (lines ${v.lines}, ink ${v.ink.toFixed(3)})`);
+  // every Practice Spot and pre-made marking anywhere in the demo library and tour
+  const demoScores = [...state.scores.values()].filter(s => !s.deletedAt && ((s.tags || []).some(t => t === 'demo' || t === 'lesson-demo')));
+  for (const s of demoScores) for (const sp of s.spots || []) {
+    const i = s.pages.findIndex(p => p.uid === sp.uid); const cv = await P.renderEntry(s, s.pages[i], 1.5, 1);
+    const W = cv.width, H = cv.height, d = cv.getContext('2d').getImageData(sp.x * W, sp.y * H, sp.w * W, sp.h * H).data; let k = 0; for (let j = 0; j < d.length; j += 4) if (d[j] < 128) k++;
+    assert(k / (d.length / 4) > 0.05, `spot “${sp.title}” on ${s.title} has music in it`);
+  }
+});
+test('Placeholder pieces from early demos are retired once, undoably, and real music is kept', async () => {
+  const M = await import('../js/demo.js'); const was = state.settings.oldDemoRetired; await D.setSetting('oldDemoRetired', 0);
+  const mk = async (o) => { const s = { id: D.uid('s_'), title: o.title, path: o.path, composers: o.composers || [], tags: o.tags || [], pages: [], addedAt: Date.now() }; await D.saveScore(s); return s; };
+  const a = await mk({ title: 'Morning Fanfare', path: 'Lesson Demo', composers: ['freeScore Demo'], tags: ['lesson-demo'] });
+  const b = await mk({ title: 'Evening Song', path: 'Demo/Warm-ups', composers: ['freeScore Ensemble'] });
+  const keep = await mk({ title: 'My own etude', path: 'Lesson Demo', composers: ['Kopprasch'] });
+  const n = await M.retireOldDemo();
+  assert(n >= 2, 'retired ' + n); assert(a.deletedAt && b.deletedAt, 'placeholder pieces moved to Recently Deleted'); assert(!keep.deletedAt, "the user's own music is untouched");
+  const ids = state.settings.lessonDemo; assert(!state.scores.get(ids.etude).deletedAt, 'current tour music kept');
+  eq(await M.retireOldDemo(), 0, 'only once');
+  const L = await import('../js/library.js'); for (const s of [a, b, keep]) await L.purgeScore(s);
+  await D.setSetting('oldDemoRetired', was || 0);
 });
 test('No reminders by default: the backup reminder is off until the user turns it on', async () => {
   eq(D.DEFAULT_SETTINGS.backupReminderDays, 0, "default is off");

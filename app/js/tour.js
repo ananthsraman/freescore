@@ -7,6 +7,9 @@ import { h, icon, btn, toast, closeMenus } from './util.js';
 const FOLDER = 'Demo Tour';
 // Real nested folders, as a teacher's library would have them
 const ETUDES = FOLDER + '/Etudes', MINUET = FOLDER + '/Repertoire/Minuet in G';
+// The pencil circle the demo video draws live (scripts/make_demo_media.py reads this): bars 2–3 of Arban No. 2,
+// the first A and B fingered 1-2 and 2, as fractions of page 1. Tests check it surrounds those notes.
+export const VIDEO_CIRCLE = { page: 0, cx: 0.378, cy: 0.297, rx: 0.118, ry: 0.046 };
 
 // ---------- Demo content (built once, from real public-domain music; see THIRD_PARTY_NOTICES.md) ----------
 const CONTENT_V = 4; // bump when the demo pieces change, so an older tour library is rebuilt

@@ -48,9 +48,10 @@ async def mark_up(page):
     import math
     # Circle bars 2-3 of Arban No. 2 (page 1). Coordinates are fractions of the printed page, measured from its
     # staff lines, and converted to screen pixels from where the page actually sits, so the circle lands on the music.
-    box = await page.locator(".pageslot[data-idx='0']").first.bounding_box()
-    cx, cy = box["x"] + 0.378 * box["width"], box["y"] + 0.297 * box["height"]
-    rx, ry = 0.118 * box["width"], 0.046 * box["height"]
+    c = await page.evaluate("import('./js/tour.js').then(T => T.VIDEO_CIRCLE)")  # shared with the tests
+    box = await page.locator(f".pageslot[data-idx='{c['page']}']").first.bounding_box()
+    cx, cy = box["x"] + c["cx"] * box["width"], box["y"] + c["cy"] * box["height"]
+    rx, ry = c["rx"] * box["width"], c["ry"] * box["height"]
     await page.mouse.move(cx + rx, cy); await page.mouse.down()
     for k in range(1, 41):
         a = k / 40 * 2.1 * math.pi
