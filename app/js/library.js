@@ -1,6 +1,6 @@
 // Library views: home, folders (file-path browser), lists, setlists, bookmarks, categories, search, trash.
 import { state, db, saveScore, saveSetlist, saveBookmark, saveFolder, setSetting, uid, notify, newScore, putFile, getFileBlob } from './db.js';
-import { h, icon, btn, menu, toast, sheet, confirmDlg, promptDlg, $, $$, fmtDur, fmtAgo, fmtBytes, cleanPath, parentPath, baseName, joinPath, isUnder, hashColor, LABEL_COLORS, norm, pickFiles, debounce, saveFile } from './util.js';
+import { h, icon, btn, menu, toast, sheet, confirmDlg, promptDlg, $, $$, fmtDur, fmtAgo, fmtBytes, cleanPath, parentPath, baseName, joinPath, isUnder, hashColor, LABEL_COLORS, norm, pickFiles, debounce, saveFile, safeOpen } from './util.js';
 import * as M from './model.js';
 import { app, go, back, toggleSidebar, longPress, currentFolder } from './app.js';
 import { importItems, itemsFromFileList, itemsFromDataTransfer, ACCEPT_ALL } from './importer.js';
@@ -26,7 +26,7 @@ export async function renderRoute(route) {
   if (pages[r.name]) return pages[r.name](content, top, r);
   const ext = {
     hubs: ['./hubs.js', 'renderHubs'], hub: ['./hubs.js', 'renderHub'], tools: ['./tools.js', 'renderToolsPage'],
-    dashboard: ['./dashboard.js', 'renderDashboard'], imslp: ['./discover.js', 'renderImslp'], web: ['./discover.js', 'renderWeb'],
+    dashboard: ['./dashboard.js', 'renderDashboard'], imslp: ['./find.js', 'renderFind'], web: ['./discover.js', 'renderWeb'],
     drive: ['./drive.js', 'renderDrive'], backup: ['./backup.js', 'renderBackup'], settings: ['./settings.js', 'renderSettings'],
   }[r.name];
   if (ext) { const mod = await import(ext[0]); return mod[ext[1]](content, top, r); }
@@ -295,7 +295,7 @@ function renderHome(content, top) {
         h('div', { class: 'row gap', style: { justifyContent: 'center', flexWrap: 'wrap', marginTop: '16px' } },
           btn('Import Files', () => importSheet(''), { icon: 'import', class: 'primary' }),
           btn('Switch from forScore', () => go({ name: 'import', tab: 'forscore' }), { icon: 'zap' }),
-          btn('Search IMSLP', () => go({ name: 'imslp' }), { icon: 'globe' }),
+          btn('Find Music', () => go({ name: 'imslp' }), { icon: 'globe' }),
           btn('Try a Demo Score', () => import('./demo.js').then(m => m.makeDemo()), { icon: 'music' }),
           btn('5-Minute Demo Tour', () => import('./tour.js').then(m => m.startTour()), { icon: 'play' }))),
       quickTools());
@@ -505,7 +505,7 @@ function renderSearch(content, top, r) {
     if (res.scores.length) parts.push(h('div', { class: 'section-h' }, `Scores (${res.scores.length})`, h('span', { class: 'grow' }), btn('Save as Smart Setlist', () => saveSearchAsSmart(q), { class: 'sm', icon: 'smart' })), h('div', { class: 'list' }, res.scores.slice(0, 200).map(s => scoreRow(s, { showPath: true, list: res.scores.map(x => x.id) }))));
     if (res.bookmarks.length) parts.push(h('div', { class: 'section-h' }, 'Bookmarks'), bookmarkList(res.bookmarks));
     if (res.text.length) parts.push(h('div', { class: 'section-h' }, 'Text found inside PDFs'), h('div', { class: 'list' }, res.text.slice(0, 60).map(s => scoreRow(s, { showPath: true }))));
-    if (!parts.length) parts.push(empty('search', 'No results', `Nothing matches “${q}”.`, btn('Search IMSLP for it', () => go({ name: 'imslp', q }), { icon: 'globe' })));
+    if (!parts.length) parts.push(empty('search', 'No results', `Nothing matches “${q}”.`, btn('Find music for it', () => go({ name: 'imslp', q }), { icon: 'globe' })));
     out.replaceChildren(...parts);
   };
   input.addEventListener('input', debounce(run, 120));
@@ -875,33 +875,9 @@ function tagInput(values, suggestions, placeholder) {
   return wrap;
 }
 
-// Fill metadata from IMSLP: search by the current title (+ composer), pick the right work, apply.
-async function imslpLookup(d, done) {
-  const D = await import('./discover.js');
-  const q = h('input', { type: 'search', value: [d.title, (d.composers || [])[0]].filter(Boolean).join(' ') });
-  const list = h('div', { class: 'list', style: { marginTop: '10px' } }, h('div', { class: 'lrow muted' }, 'Searching…'));
-  const run = async () => {
-    list.replaceChildren(h('div', { class: 'lrow muted' }, 'Searching…'));
-    try {
-      const r = await D.imslpSearch(q.value);
-      list.replaceChildren(...(r.length ? r.slice(0, 20).map(t => { const w = D.splitWorkTitle(t); return h('div', { class: 'lrow', onclick: () => apply(t) }, icon('music', 18), h('div', { class: 'grow' }, h('div', { class: 'ttl' }, w.title), h('div', { class: 'sub' }, w.composer))); }) : [h('div', { class: 'lrow muted' }, 'No matches — try fewer words')]));
-    } catch (e) { list.replaceChildren(h('div', { class: 'lrow muted' }, 'Could not reach IMSLP (offline?)')); }
-  };
-  const apply = async t => {
-    const w = D.splitWorkTitle(t);
-    const n = { ...d, title: w.title, composers: w.composer ? [w.composer, ...(d.composers || []).filter(c => { const last = x => norm(x).split(/\s+/).pop(); return c !== w.composer && last(c) !== last(w.composer); })].slice(0, 3) : d.composers };
-    try {
-      const info = (await D.imslpWork(t)).info || {};
-      if (info['Key'] && !d.key) n.key = info['Key'].replace(/\s+/g, ' ').slice(0, 30);
-      if (info['Opus/Catalogue Number'] && !d.reference) n.reference = info['Opus/Catalogue Number'].slice(0, 60);
-      if (info['Piece Style']) n.genres = [...new Set([...(d.genres || []), info['Piece Style'].split(/[;,]/)[0].trim()])];
-      if (info['Instrumentation']) n.tags = [...new Set([...(d.tags || []), ...info['Instrumentation'].split(/[;,]/).map(x => x.trim().toLowerCase()).filter(x => x && x.length < 25).slice(0, 3)])];
-    } catch { }
-    sh.close(); toast('Filled in from IMSLP — review and Save'); done(n);
-  };
-  q.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
-  const sh = sheet('Look up on IMSLP', h('div', {}, h('div', { class: 'row gap' }, q, btn('Search', run, { class: 'primary' })), list), { size: 'small' });
-  run();
+// Look the piece up on IMSLP's own site (IMSLP doesn't let web apps read its catalogue directly).
+function imslpLookup(d) {
+  safeOpen('https://imslp.org/index.php?title=Special:Search&search=' + encodeURIComponent([d.title, (d.composers || [])[0]].filter(Boolean).join(' ')));
 }
 
 // keep "related" links symmetric: if A lists B, B lists A (and removals propagate)
@@ -976,7 +952,7 @@ export function editScore(s, draft = null) {
           btn('Open', () => { sh.close(); openScore(s.id); }, { class: 'sm', icon: 'book' }),
           btn('Pages', () => { sh.close(); import('./pages.js').then(m => m.pageManager(s)); }, { class: 'sm', icon: 'pages' }),
           btn('Audio', () => { sh.close(); import('./tools.js').then(m => m.openTool('audio', { score: s })); }, { class: 'sm', icon: 'music' }),
-          btn('Look up on IMSLP', () => imslpLookup(d, filled => { sh.close(); editScore(s, filled); }), { class: 'sm', icon: 'globe' })))),
+          btn('Look up on IMSLP', () => imslpLookup(d), { class: 'sm', icon: 'globe' })))),
     h('div', { class: 'form' },
       f('Title', inp('title'), true),
       f('Composers', tagInput(d.composers, M.categoryValues('composers').map(x => x[0]), 'Add composer…'), true),
@@ -1038,7 +1014,7 @@ export function importSheet(dest = '') {
       opt('zip', 'Compressed Folder (.zip)', 'iPad tip: in Files, long-press a folder › Compress, then pick the .zip here. Folder structure is preserved.', async () => go_(await pickFiles({ accept: '.zip,application/zip' }))),
       opt('camera', 'Scan With Camera', 'Photograph pages; they become one PDF', () => { s.close(); import('./pages.js').then(m => m.scanFlow(dest)); }),
       opt('drive', 'Google Drive', 'Browse your Drive and import files or entire folder trees', () => { s.close(); go({ name: 'drive' }); }),
-      opt('globe', 'IMSLP', 'Search 800,000+ public-domain scores', () => { s.close(); go({ name: 'imslp' }); }),
+      opt('globe', 'Find Music', 'Search OpenScore, Mutopia, IMSLP and CPDL', () => { s.close(); go({ name: 'imslp' }); }),
       opt('link', 'From a Link', 'Paste a direct PDF link', async () => { const u = await promptDlg('PDF link', { placeholder: 'https://…/score.pdf' }); if (u) { s.close(); try { const r = await (await import('./importer.js')).importFromUrl(u, dest); toast('Imported ' + r.score.title); } catch (e) { toast(e.message, 6000); } } }),
       opt('zap', 'Switch from forScore', 'Bring your library, metadata and setlists over', () => { s.close(); go({ name: 'import', tab: 'forscore' }); }),
       opt('pages', 'Blank Manuscript', 'Staff paper, piano staves, guitar tab, lined, grid', () => { s.close(); import('./pages.js').then(m => m.templateFlow(dest)); })),

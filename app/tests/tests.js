@@ -52,6 +52,77 @@ test('Importing the same file twice is detected as a duplicate', async () => {
   const bytes = await makePdf(2, 'Dup'); await I.addPdf(bytes, { name: 'Dup.pdf', path: 'Tests' });
   const r = await I.addPdf(bytes, { name: 'Dup again.pdf', path: 'Tests' }); assert(r.duplicate, 'second import flagged duplicate');
 });
+test('Find music: OpenScore / Mutopia / IMSLP / CPDL with mocked libraries, licences, safe imports', async () => {
+  const F = await import('../js/find.js'); F.resetCaches();
+  const minuet = await (await fetch('demo-kit/minuet-in-g-concert.musicxml')).text();
+  const seen = [];
+  const RAW = 'https://raw.githubusercontent.com/';
+  const routes = {
+    [RAW + 'OpenScore/Lieder/main/data/corpus_conversion.json']: JSON.stringify([
+      { out: '../scores/Schubert,_Franz/Winterreise,_D.911/01_-_Gute_Nacht/lc1.mxl' },
+      { out: '../scores/Evil,_\u202eMallory/_/Bad_<img src=x onerror=alert(1)>/lc2.mxl' },
+      { out: '../scores/../../etc/passwd/lc3.mxl' }]),
+    [RAW + 'OpenScore/StringQuartets/main/data/scores.tsv']: 'id\tpath\tname\n42\tSchubert,_Franz/String_Quartet_No.14\tString Quartet No.14 in D minor\nx\tbad\tbad',
+    'https://api.github.com/repos/MutopiaProject/MutopiaProject/git/trees/master?recursive=1': JSON.stringify({ tree: [
+      { path: 'ftp/SchubertF/D899/impromptu-1/impromptu-1.ly' }, { path: 'ftp/SchubertF/D899/impromptu-1/impromptu-1-lys/notes.ly' },
+      { path: 'ftp/SchubertF/D780/moment-3/moment-3.ly' }, { path: 'ftp/BachJS/BWV1007/prelude/prelude.ly' }] }),
+    [RAW + 'MutopiaProject/MutopiaProject/master/ftp/SchubertF/D899/impromptu-1/impromptu-1.ly']: '\\version "2.18"\n\\header {\n  title = "Impromptu No. 1"\n  composer = "Franz Schubert"\n  license = "Public Domain"\n  source = "Breitkopf, 1888"\n}\n',
+    [RAW + 'MutopiaProject/MutopiaProject/master/ftp/SchubertF/D780/moment-3/moment-3.ly']: '\\header {\n  title = \\markup { \\bold "Moment" }\n  poet = \\markup { \\column {\n  \\line { "x" } } }\n  mutopiatitle = "Moment musical No. 3"\n  copyright = "Creative Commons Attribution-ShareAlike 4.0"\n}\n',
+    [RAW + 'OpenScore/Lieder/main/scores/Schubert%2C_Franz/Winterreise%2C_D.911/01_-_Gute_Nacht/lc1.mxl']: minuet,
+  };
+  const realFetch = F.net.fetch;
+  F.net.fetch = async (url, opts) => { seen.push([url, opts && opts.credentials]); return url in routes ? new Response(routes[url]) : new Response('nope', { status: 404 }); };
+  try {
+    // only the libraries' own hosts
+    assert(F.allowedUrl(RAW + 'OpenScore/Lieder/main/x.mxl') && !F.allowedUrl(RAW + 'someone/else/x.mxl') && !F.allowedUrl('https://evil.example/OpenScore/x') && !F.allowedUrl('http://raw.githubusercontent.com/OpenScore/x'), 'host allowlist');
+    let res = await F.findMusic('schubert', 'all');
+    const libs = res.results.map(r => r.library);
+    assert(libs.includes('OpenScore') && libs.includes('Mutopia') && libs.includes('IMSLP') && libs.includes('CPDL'), 'all libraries: ' + libs);
+    eq(res.errors, []);
+    const os = res.results.filter(r => r.library === 'OpenScore');
+    eq(os.map(r => r.title), ['01 - Gute Nacht', 'String Quartet No.14 in D minor']);
+    eq(os[0].composer, 'Franz Schubert'); eq(os[0].licence, 'cc0'); assert(/OpenScore Lieder · Winterreise, D.911/.test(os[0].edition), os[0].edition);
+    assert(os.every(F.importable), 'OpenScore is one-tap');
+    assert(seen.every(([, c]) => c === 'omit'), 'no cookies sent');
+    // hostile metadata: sanitised, path traversal dropped
+    res = await F.findMusic('mallory', 'openscore');
+    eq(res.results.length, 1); const bad = res.results[0];
+    assert(!/\u202e/.test(bad.title + bad.composer), 'direction override removed'); eq(F.clean('a\u0007b\u200bc_d'), 'abc d'); eq(bad.composer, 'Mallory Evil');
+    eq((await F.findMusic('passwd', 'openscore')).results.length, 0, 'path traversal skipped');
+    // Mutopia: licence read from the LilyPond header; never one-tap (PDFs live on mutopiaproject.org)
+    const mut = (await F.findMusic('schubert', 'mutopia')).results; eq(mut.length, 2);
+    for (const r of mut) await F.mutopiaDetails(r);
+    const imp = mut.find(r => /Impromptu/.test(r.title)), mom = mut.find(r => /Moment/.test(r.title));
+    eq(imp.licence, 'pd'); assert(/Breitkopf, 1888/.test(imp.edition)); eq(mom.licence, ''); assert(/ShareAlike/.test(mom.licenceText));
+    assert(!F.importable(imp) && !F.importable(mom), 'Mutopia opens the site');
+    eq(mom.composer, 'F. Schubert', 'Mutopia composer code expanded'); eq(F.mutopiaName('BachJS'), 'J. S. Bach'); eq(imp.composer, 'Franz Schubert', 'header composer preferred');
+    // IMSLP / CPDL alone: only a link to their own search
+    for (const lib of ['imslp', 'cpdl']) { const r = (await F.findMusic('ave verum', lib)).results; eq(r.length, 1); assert(r[0].link && !F.importable(r[0]) && r[0].licenceText, lib); }
+    assert((await F.findMusic('ave verum', 'imslp')).results[0].siteUrl.startsWith('https://imslp.org/'));
+    // unclear licence can't be imported even if asked
+    let threw = false; try { await F.importResult({ ...os[0], licence: '' }); } catch { threw = true; } assert(threw, 'unclear licence refused');
+    // one-tap import of a CC0 OpenScore file (the mock serves the real public-domain Minuet MusicXML)
+    const sc = await F.importResult(os[0]);
+    eq(sc.title, '01 - Gute Nacht'); eq(sc.composers, ['Franz Schubert']); eq(sc.source.kind, 'musicxml'); eq(sc.path, 'OpenScore/Franz Schubert');
+    assert(/CC0/.test(sc.noteLog[0].text) && /github\.com\/OpenScore/.test(sc.noteLog[0].text), 'source and licence kept in a note');
+    // the screen: picker inside the existing route, default All, remembers the last choice
+    await D.setSetting('findSource', 'bogus');
+    (await import('../js/app.js')).go({ name: 'imslp', q: 'schubert' }); await sleep(500);
+    const chips = () => [...document.querySelectorAll('.find-sources .chip')];
+    eq(chips().map(c => c.textContent), ['All libraries', 'OpenScore', 'Mutopia', 'IMSLP', 'CPDL']);
+    eq(chips().find(c => c.classList.contains('on')).dataset.source, 'all', 'default All');
+    const rows = [...document.querySelectorAll('.find-row')]; assert(rows.length >= 4, 'results shown');
+    assert(rows.every(r => /Licence:/.test(r.textContent)), 'licence on every result');
+    const osRow = rows.find(r => r.dataset.library === 'OpenScore'); assert([...osRow.querySelectorAll('button')].some(b => b.textContent === 'Import'));
+    const imRow = rows.find(r => r.dataset.library === 'IMSLP'); assert(![...imRow.querySelectorAll('button')].some(b => b.textContent === 'Import'), 'IMSLP opens the site');
+    assert(!document.querySelector('.find-row img'), 'metadata rendered as text');
+    chips().find(c => c.dataset.source === 'mutopia').click(); await sleep(300);
+    eq(state.settings.findSource, 'mutopia', 'remembered');
+    assert([...document.querySelectorAll('.find-row')].every(r => r.dataset.library === 'Mutopia'));
+    await D.setSetting('findSource', 'all');
+    await L.purgeScore(sc);
+  } finally { F.net.fetch = realFetch; F.resetCaches(); }
+});
 test('Duplicate check on import: keep both / merge / skip, and silent when there\'s no match', async () => {
   const bytes = await (await D.getFileBlob(S1.fileId)).arrayBuffer(); const ex = state.scores.get(S1.id);
   const file = () => new File([bytes.slice(0)], 'Study again.pdf', { type: 'application/pdf' });

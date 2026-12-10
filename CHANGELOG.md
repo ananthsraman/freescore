@@ -4,7 +4,11 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- The built-in IMSLP search failed in every browser: the app's security policy (correctly) blocks IMSLP's script. IMSLP searches and *Look up on IMSLP* now open IMSLP's own site.
+
 ### Added
+- **Find Music**: one search across OpenScore, Mutopia, IMSLP and CPDL, with a library picker (remembered). Every result shows licence and edition. One-tap import only for CC0 OpenScore MusicXML; Mutopia, IMSLP and CPDL open their own sites.
 - **Duplicate check on import**: importing a PDF you already have asks *Keep both*, *Merge* (one score shown in both folders) or *Skip*, with an option to apply it to the rest of the import. Nothing is shown when there's no match.
 - **Notes** on scores and setlists: plain dated notes in Score Info and a setlist's Info & Notes, saved straight away and included in backups and syncs (not in shared hubs).
 - **Record and compare in Practice Spots**: record a take inside a spot, play the latest, or compare it with an earlier one. Takes keep their tempo, stay on the device, and are included in backups and syncs.

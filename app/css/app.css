@@ -403,3 +403,8 @@ kbd { font: 12px ui-monospace, monospace; background: var(--bg3); border-radius:
 .tour-card .tc-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); cursor: pointer; }
 .tour-card .tc-dots i.on { background: var(--accent); }
 .tour-card.min { width: auto; }
+/* Find Music */
+.find-sources { margin-bottom: 12px; }
+.find-row { align-items: flex-start; }
+.find-row .lic { font-weight: 600; }
+.find-row .sub { white-space: normal; }

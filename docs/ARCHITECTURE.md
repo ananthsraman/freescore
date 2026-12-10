@@ -30,7 +30,7 @@ flowchart LR
 | Reading | `viewer.js` (layouts, page turns, pedals, Stage Lock), `pdf.js` (rendering), `pages.js` (rearrange, crop), `links.js` (jump links, page buttons) |
 | Markings | `annotate.js` (editing, live ink), `annotate-draw.js` (pure drawing + stamp library) |
 | Practice | `tools.js` (metronome, tuner, drone, recorder), `spots.js` (Practice Spots), `dashboard.js` (log, goals) |
-| Import / export | `importer.js`, `forscore.js` (forScore migration), `musicxml.js`, `export.js`, `discover.js` (IMSLP) |
+| Import / export | `importer.js`, `forscore.js` (forScore migration), `musicxml.js`, `export.js`, `find.js` (Find Music: OpenScore/Mutopia search, host allowlist, licence gating), `discover.js` (web shortcuts) |
 | Data safety | `backup.js` (backups, restore points), `sync.js`, `drive.js`, `hubs.js`, `cloudhubs.js` (Dropbox, OneDrive) |
 | Onboarding | `demo.js` (generated demo library), `tour.js` (guided demo), `settings.js` |
 
@@ -99,7 +99,7 @@ PDF with pdf-lib. The original XML is stored next to the PDF, so a transposition
 
 ## Testing
 
-`app/tests.html` runs 58 tests in a real browser against a throwaway database (`freescore-test`), so a real library is
+`app/tests.html` runs 59 tests in a real browser against a throwaway database (`freescore-test`), so a real library is
 never touched. They cover PDF, image, ChordPro, zip and MusicXML import; forScore plist parsing; search and smart rules;
 duplicates; every reader layout; pedal debounce; Stage Lock; per-movement tempos; pen-stroke accuracy; annotation
 anchoring; export; backup and restore; sync merges; the demo tour; Dropbox and OneDrive hubs against simulated APIs; the

@@ -168,7 +168,7 @@ export function renderSidebar() {
       sbItem('Dashboard', 'chart', { name: 'dashboard' })),
     h('div', { class: 'sb-section' },
       h('div', { class: 'sb-title' }, 'Find Music'),
-      sbItem('IMSLP', 'globe', { name: 'imslp' }),
+      sbItem('Find Music', 'globe', { name: 'imslp' }),
       sbItem('Web', 'globe', { name: 'web' }),
       sbItem('Google Drive', 'drive', { name: 'drive' })),
     h('div', { class: 'sb-section' },
