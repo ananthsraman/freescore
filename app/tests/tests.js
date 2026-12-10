@@ -572,6 +572,40 @@ test('MusicXML scores survive backup and restore: source file, transposed copy, 
   const again = await X.transposeCopy(o2, 7, 'F instruments'); eq(again.source.semis, 7); assert(again.pageCount >= 1, 'transposing after restore engraves pages');
   for (const s of [again, c2, o2]) await L.purgeScore(state.scores.get(s.id));
 });
+test('Encrypted backups: AES-GCM round trip, wrong password refused, restore asks for the password', async () => {
+  const B = await import('../js/backup.js');
+  const zip = await B.buildBackupZip(); const plainBytes = new Uint8Array(await zip.arrayBuffer());
+  const enc = await B.encryptBackup(zip, 'correct horse battery');
+  const encFile = new File([enc], 'enc.freescore');
+  assert(await B.isEncryptedBackup(encFile), 'marked as encrypted'); assert(!(await B.isEncryptedBackup(new File([zip], 'plain.freescore'))), 'a plain backup is not');
+  eq(enc.size, zip.size + 7 + 16 + 12 + 16, 'header + salt + IV + GCM tag');
+  // the PDFs and manifest are not readable in the encrypted file
+  const encText = new TextDecoder('latin1').decode(new Uint8Array(await enc.arrayBuffer()));
+  assert(!encText.includes('freescore.json') && !encText.includes('%PDF'), 'no plaintext names or PDFs inside');
+  const back = new Uint8Array(await (await B.decryptBackup(encFile, 'correct horse battery')).arrayBuffer());
+  eq(back.length, plainBytes.length); assert(back.every((b, i) => b === plainBytes[i]), 'decrypts to the identical zip');
+  let err = null; try { await B.decryptBackup(encFile, 'wrong password'); } catch (e) { err = e.message; } eq(err, 'wrong-password');
+  const bytes = new Uint8Array(await enc.arrayBuffer()); bytes[bytes.length - 40] ^= 1; // one flipped bit
+  err = null; try { await B.decryptBackup(new File([bytes], 'x.freescore'), 'correct horse battery'); } catch (e) { err = e.message; } eq(err, 'wrong-password', 'a damaged file is refused, not half-restored');
+  // the restore flow: wrong password shows an error and asks again; the right one continues to the restore choices
+  const p = B.restoreBackup(encFile); await sleep(200);
+  const pw = () => document.querySelector('.sheet-wrap input[type=password]');
+  assert(pw(), 'restore asks for the password');
+  pw().value = 'nope'; pw().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(1500);
+  assert([...document.querySelectorAll('.sheet-wrap [role=alert]')].some(e => /doesn't open/.test(e.textContent)), 'wrong password explained');
+  pw().value = 'correct horse battery'; pw().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(1500);
+  const merge = [...document.querySelectorAll('.sheet .gi.click')].find(e => /^Merge/.test(e.innerText)); assert(merge, 'then the usual Sync / Merge / Replace choice');
+  merge.click(); await p; await sleep(300); closeSheets();
+  // the backup sheet asks twice and insists on 8+ characters
+  const q = B.passwordDlg({ title: 'Encrypt Backup', confirm: true }); await sleep(100);
+  const [a, b] = document.querySelectorAll('.sheet-wrap input[type=password]'); assert(a && b, 'asks twice');
+  a.value = 'short'; b.value = 'short'; a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(50);
+  assert(/8 characters/.test(document.querySelector('.sheet-wrap [role=alert]').textContent), 'too short refused');
+  a.value = 'longenough1'; b.value = 'longenough2'; a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(50);
+  assert(/match/.test(document.querySelector('.sheet-wrap [role=alert]').textContent), 'mismatch refused');
+  b.value = 'longenough1'; a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); eq(await q, 'longenough1', 'accepted');
+  closeSheets();
+});
 test('Sync: newest edit wins per item, deletions carry over, restore point first', async () => {
   const Sy = await import('../js/sync.js');
   const remote = JSON.parse(JSON.stringify(await Sy.localManifest())); const later = Date.now() + 60000;
