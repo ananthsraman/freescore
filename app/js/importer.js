@@ -9,7 +9,7 @@ const ext = n => (n.match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
 export const IMAGE_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'bmp', 'tif', 'tiff'];
 export const TEXT_EXT = ['txt', 'md', 'chordpro', 'cho', 'crd', 'lrc'];
 export const AUDIO_EXT = ['mp3', 'm4a', 'aac', 'wav', 'aif', 'aiff', 'caf', 'ogg', 'flac'];
-export const ACCEPT_ALL = '.pdf,.musicxml,.mxl,.xml,.zip,.4sc,.4sb,.4ss,.freescore,.csv,.tsv,.txt,.md,.cho,.chordpro,image/*,application/pdf,application/zip';
+export const ACCEPT_ALL = '.pdf,.musicxml,.mxl,.xml,.zip,.4sc,.4sb,.4ss,.standlight,.freescore,.csv,.tsv,.txt,.md,.cho,.chordpro,image/*,application/pdf,application/zip';
 
 // ---------- Progress UI ----------
 export function progressUI(title) {
@@ -273,7 +273,7 @@ export async function importItems(items, destFolder = '', opts = {}) {
         const { importForScoreFile } = await import('./forscore.js');
         const r = await importForScoreFile(w.file, path, ui);
         res.added += r.added; res.scores.push(...r.scores);
-      } else if (e === 'freescore') {
+      } else if (e === 'standlight' || e === 'freescore') { // .freescore: backups from before the rename
         const { restoreBackup } = await import('./backup.js');
         ui && ui.close();
         await restoreBackup(w.file);

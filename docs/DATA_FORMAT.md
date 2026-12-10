@@ -1,6 +1,6 @@
 # Standlight data format
 
-This page describes the `.freescore` backup file and the records inside it: scores, bookmarks, setlists, markings and the rest. Any program that wants to read or write a Standlight library needs exactly this, a future native iPad app included.
+This page describes the `.standlight` backup file and the records inside it: scores, bookmarks, setlists, markings and the rest. Any program that wants to read or write a Standlight library needs exactly this, a future native iPad app included.
 
 The names listed in [`app/js/format.js`](../app/js/format.js) are checked against this page in CI (`scripts/check_data_format.py`), and the browser tests check that real backups use only those names.
 
@@ -14,11 +14,11 @@ The names listed in [`app/js/format.js`](../app/js/format.js) are checked agains
 
 ## The backup file
 
-A `.freescore` file is a zip archive containing:
+A `.standlight` file is a zip archive containing:
 
 | Entry | Content |
 |---|---|
-| `freescore.json` | The manifest: every record below, as JSON (UTF-8). |
+| `standlight.json` | The manifest: every record below, as JSON (UTF-8). |
 | `files/<fileId>` | The bytes of one stored file: a score's PDF, an audio track, a recording or a Practice Spot take. No extension; the type follows from the record that points to it. |
 
 ### Encrypted backups
@@ -38,11 +38,13 @@ A backup saved with a password is the same zip, encrypted in chunks so large lib
 - So each stored chunk is *C* + 16 bytes except the last, chunks can't be reordered or dropped, and a file cut off at a chunk boundary fails because its new last chunk wasn't sealed as last.
 - Any failed tag check means the password is wrong or the file is damaged. Nothing should be restored in that case.
 
-### `freescore.json`
+Backups made before the app was renamed have the older extension, manifest name and format string. Readers should accept them too; the contents are otherwise identical.
+
+### `standlight.json`
 
 | Key | Type | Meaning |
 |---|---|---|
-| `format` | string | Always `"freescore-backup"`. Reject the file if it differs. |
+| `format` | string | Always `"standlight-backup"`. Reject the file if it differs. |
 | `version` | number | Format version, currently `1`. It changes only if older readers would misread the file. |
 | `created` | time | When the backup was made. |
 | `title` | string | A label, e.g. "Standlight Backup". |

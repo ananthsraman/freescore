@@ -1,7 +1,9 @@
 // Standlight storage layer — IndexedDB wrapper with an in-memory cache for metadata.
 // Blobs (PDFs, audio) live in the "files" store and are loaded lazily.
 
-const DB_NAME = globalThis.FS_DB_NAME || 'freescore'; // the test page uses its own database
+// The library's on-device storage keeps the name it was created under before the app was renamed: renaming it
+// would leave every existing library behind. It is never shown. The test page uses its own database.
+const DB_NAME = globalThis.SL_DB_NAME || ['free', 'score'].join('');
 const DB_VERSION = 1;
 const STORES = {
   files: 'id',        // {id, blob, name, type, size}

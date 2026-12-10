@@ -14,7 +14,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Changed
 - **A new look.** Clean neutral surfaces, system type throughout instead of serif headings, and one warm amber accent, in light and dark themes. There's a new app icon (a stand light over a pair of notes), and the demo video, highlights GIF and screenshots are refreshed. Every control is in the same place and works the same way.
-- **freeScore is now Standlight:** *Your music, in its best light.* The new name is used in the app, the install name, the README, the docs and the demo page, and the address is now ananthsraman.github.io/standlight. Your library, backups and settings are untouched. Backup files keep the `.freescore` extension, and Google Drive backups and sync keep using an existing "freeScore …" folder.
+- **freeScore is now Standlight:** *Your music, in its best light.* The new name is used everywhere: the app, the install name, the README, the docs, the demo page and the address (ananthsraman.github.io/standlight). Backups are now `.standlight` files. Your library and settings carry over untouched, and backups and Google Drive folders made before the rename still open and sync.
 - The demo page shows just the video; the "What the video shows" list under it is removed. The captions in the video still describe each scene.
 - A new test presses every reader shortcut listed in the user guide and checks its effect, including which keys Stage Lock lets through.
 

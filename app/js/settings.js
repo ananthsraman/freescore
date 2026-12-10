@@ -79,7 +79,7 @@ export async function renderSettings(content, top) {
     group('About & Install', [
       h('div', { class: 'gi', style: { display: 'block' } },
         h('div', {}, h('b', {}, 'Standlight'), ' · ', h('i', {}, 'Your music, in its best light.')),
-        h('div', { class: 'small muted', style: { marginTop: '4px' } }, 'A free, open sheet-music reader for musicians. Formerly freeScore.'),
+        h('div', { class: 'small muted', style: { marginTop: '4px' } }, 'A free, open sheet-music reader for musicians.'),
         h('div', { class: 'small muted', style: { marginTop: '6px' } }, isStandalone() ? '✓ Installed as an app. It works fully offline.' :
           isIOS() ? 'To install: tap the Share button in Safari, then “Add to Home Screen”. Standlight then opens full-screen, works offline and keeps its storage.' :
             'To install on iPad: open this page in Safari › Share › Add to Home Screen.'),

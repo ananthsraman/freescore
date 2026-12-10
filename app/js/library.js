@@ -128,7 +128,7 @@ function wireItem(el, s, ctx) {
   longPress(el, () => scoreMenu(el, s, ctx));
   el.addEventListener('dragstart', e => {
     const ids = sel.on && sel.ids.has(s.id) ? [...sel.ids] : [s.id];
-    e.dataTransfer.setData('application/x-freescore', JSON.stringify({ scores: ids }));
+    e.dataTransfer.setData('application/x-standlight', JSON.stringify({ scores: ids }));
     e.dataTransfer.effectAllowed = 'copyMove';
   });
 }
@@ -278,7 +278,7 @@ export function makeDropTarget(el, target) {
   el.addEventListener('dragleave', () => el.classList.remove('drop'));
   el.addEventListener('drop', async e => {
     el.classList.remove('drop');
-    const internal = e.dataTransfer.getData('application/x-freescore');
+    const internal = e.dataTransfer.getData('application/x-standlight');
     if (internal) {
       e.preventDefault(); e.stopPropagation();
       const { scores } = JSON.parse(internal);

@@ -5,7 +5,7 @@
 //    version wins, whichever device it came from. Nothing is replaced wholesale.
 //  • A restore point is taken before every sync (Backup › Restore Points), so a bad sync is one tap to undo.
 //  • Two transports:
-//      1. Sync file — works everywhere, no accounts: save a .freescore file to iCloud Drive / AirDrop /
+//      1. Sync file — works everywhere, no accounts: save a .standlight file to iCloud Drive / AirDrop /
 //         USB on one device, open it on the other and choose "Sync". (Any Standlight backup works.)
 //      2. Google Drive — one "Sync Now" button: only changed files are transferred, both ways.
 import { state, db, loadState, notify, setSetting, getTombstones, setTombstones, scoreFileIds } from './db.js';
@@ -69,7 +69,7 @@ export async function mergeManifest(manifest, getFile, onProgress) {
 }
 
 export async function localManifest() {
-  const m = { format: 'freescore-sync', version: 1, created: Date.now(), tombstones: await tombstones() };
+  const m = { format: 'standlight-sync', version: 1, created: Date.now(), tombstones: await tombstones() };
   for (const st of [...SYNC_STORES, 'annotations']) m[st] = await db.all(st);
   return m;
 }
