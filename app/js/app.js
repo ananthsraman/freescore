@@ -1,5 +1,5 @@
 // Standlight — app bootstrap, shell, sidebar and router.
-import { state, loadState, onChange, setSetting, requestPersistence, db } from './db.js';
+import { state, loadState, onChange, setSetting, requestPersistence, db, recallPlace, rememberPlace } from './db.js';
 import { h, icon, btn, menu, toast, $, closeTopSheet, closeMenus, debounce, isIOS, isStandalone, hashColor, LABEL_COLORS, cleanPath, baseName, isUnder, promptDlg } from './util.js';
 import { childFolders, liveScores, scoresIn, categoryValues, trashedScores, createFolder, liveBookmarks } from './model.js';
 import * as Lib from './library.js';
@@ -16,8 +16,11 @@ async function boot() {
   if (narrow.matches) $('#shell').classList.add('no-sidebar');
   narrow.addEventListener('change', e => toggleSidebar(!e.matches)); // rotate: landscape shows sidebar, portrait hides it
   renderSidebar();
+  const place = recallPlace();
   const last = (() => { try { return JSON.parse(sessionStorage.getItem('fs.route')); } catch { return null; } })();
-  go(last || { name: 'home' }, { replace: true });
+  go(last || place.route || { name: 'home' }, { replace: true });
+  // Reopen the score you had open, on the same page and setlist position (not when a link asked for something else)
+  if (place.reader && !location.hash && !/[?&](code|error)=/.test(location.search)) restorePlace({ reader: place.reader }).catch(e => console.warn('resume', e));
   onChange(debounce(what => { renderSidebar(); if (!app.suppressRender) Lib.rerender(); if (what === 'settings') applyTheme(); }, 60));
   setupDrop();
   setupKeys();
@@ -82,6 +85,7 @@ export function go(route, opts = {}) {
   if (!opts.replace && !opts.back) { app.history.push(app.route); history.pushState({}, ''); }
   app.route = route;
   try { sessionStorage.setItem('fs.route', JSON.stringify(route)); } catch { }
+  rememberPlace({ route });
   if (matchMedia('(max-width: 900px)').matches) toggleSidebar(false);
   Lib.renderRoute(route);
   renderSidebar();
@@ -244,3 +248,22 @@ export async function startMidi() {
   M.onTurn(dir => import('./viewer.js').then(v => v.pedalTurn(dir)));
   return M.start();
 }
+
+/** Go back to a remembered place: the library page, and the score that was open (page, bookmark, setlist position, list).
+ *  Anything that no longer exists is skipped: a deleted score leaves you on the library page. */
+export async function restorePlace(place) {
+  if (place.route) go(place.route, { replace: true });
+  const r = place.reader; if (!r) return false;
+  const sc = state.scores.get(r.scoreId);
+  if (!sc || sc.deletedAt) { rememberPlace({ reader: null }); return false; }
+  const ctx = { page: r.page };
+  if (r.bookmark && state.bookmarks.get(r.bookmark)) ctx.bookmark = r.bookmark;
+  const sl = r.setlist && state.setlists.get(r.setlist);
+  if (sl) { ctx.setlist = sl.id; ctx.index = r.index || 0; if (r.perform) ctx.perform = true; }
+  else if (r.list?.length) { ctx.list = r.list.filter(id => state.scores.get(id) && !state.scores.get(id).deletedAt); ctx.listTitle = r.listTitle; }
+  const V = await import('./viewer.js');
+  await V.openScore(sc.id, ctx);
+  if (r.half && V.V.open && V.V.mode === 'half') { V.V.half = 1; await V.show(); }
+  return true;
+}
+

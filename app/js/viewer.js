@@ -1,7 +1,7 @@
 // Score viewer: page display (single / two-up / half-page / continuous scroll / fit-width),
 // page turning (tap, swipe, pedals, keyboard, autoturn), seek strip, bookmarks, links, buttons,
 // flags, setlist & folder flow, zoom, display themes, practice tracking.
-import { state, saveScore, saveBookmark, getAnnotations, uid, db, notify, setSetting } from './db.js';
+import { state, saveScore, saveBookmark, getAnnotations, uid, db, notify, setSetting, rememberPlace } from './db.js';
 import { ensurePages, pageSize, renderEntry, cropFor, clearRenderCache } from './pdf.js';
 import { h, icon, btn, menu, toast, sheet, promptDlg, confirmDlg, $, $$, clamp, fmtDur, debounce, LABEL_COLORS, norm, closeMenus } from './util.js';
 import { expandSetlist, pushRecent } from './model.js';
@@ -63,7 +63,7 @@ export async function closeViewer(switching = false) {
   window.removeEventListener('resize', onResize);
   document.removeEventListener('visibilitychange', onVis);
   $('#viewer')?.remove();
-  if (!switching) { wakeLock(false); clearRenderCache(); window.fsCurrentScore = null; window.dispatchEvent(new CustomEvent('fs:scoreclose')); }
+  if (!switching) { wakeLock(false); clearRenderCache(); window.fsCurrentScore = null; rememberPlace({ reader: null }); window.dispatchEvent(new CustomEvent('fs:scoreclose')); }
 }
 
 function logSession() {
@@ -197,6 +197,14 @@ export async function show(first = false, dir = 0) {
   prefetch();
   window.fsCurrentPage = V.page;
   window.dispatchEvent(new CustomEvent('fs:pagechange', { detail: { page: V.page } }));
+  rememberReader();
+}
+// Remember the open score, page and setlist position, so reopening the app comes back here
+function rememberReader() {
+  if (!V.open || !V.score) return;
+  rememberPlace({ reader: { scoreId: V.score.id, page: V.page, half: V.half || 0, bookmark: V.ctx?.bookmark || null,
+    setlist: V.playlist?.setlistId || null, index: V.playlist?.setlistId ? V.playlist.index : null,
+    list: !V.playlist?.setlistId && V.ctx?.list ? V.ctx.list : null, listTitle: V.ctx?.listTitle || null, perform: !!V.perform } });
 }
 
 // The first line of the next page, shown in a strip under the current one. It isn't a page slot, so taps,
@@ -307,7 +315,7 @@ async function showScroll(first) {
     const y = V.stage.scrollTop + innerHeight * 0.35;
     let cur = V.range[0];
     for (const s of slots) { if (s.offsetTop <= y) cur = +s.dataset.idx; else break; }
-    if (cur !== V.page) { V.page = cur; window.fsCurrentPage = cur; updateBottom(true); window.dispatchEvent(new CustomEvent('fs:pagechange', { detail: { page: V.page } })); }
+    if (cur !== V.page) { V.page = cur; window.fsCurrentPage = cur; updateBottom(true); window.dispatchEvent(new CustomEvent('fs:pagechange', { detail: { page: V.page } })); rememberReader(); }
   };
   drawOverlays();
   updateBottom();

@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Changed
+- **Reopening the app picks up exactly where you were:** the open score and page, the bookmark, and your place in a setlist (or list), or the library page you were on if no score was open. A score you closed yourself isn't reopened, and anything deleted since is skipped.
 - **The tour is a tour of the app now, not a script.** Each card explains the feature it shows, with no "Say" lines and no comparisons. It covers more of the app in 12 steps: library, page turns (including MIDI pedals), markings, per-section tempo, Practice Spots, **Takes**, drone and tuner, **practice log**, **Find Music**, backups (including password backups), MusicXML and Shared Hubs. The demo video follows it, with a new scene that records a take.
 
 ### Added

@@ -1237,6 +1237,33 @@ test('Takes: record the whole piece or a section, pages follow, star the best, c
   }
 });
 
+test('Reopening the app returns to the same score, page and setlist position, or the library page', async () => {
+  const A = await import('../js/app.js'), Vw = await import('../js/viewer.js'), L = await import('../js/library.js');
+  for (const [k, v] of [['halfPage', false], ['scrollMode', false], ['twoUp', 'never']]) await D.setSetting(k, v);
+  try {
+    // library page only
+    A.go({ name: 'folder', path: 'Brass/Trumpet/Etudes' }); await sleep(100);
+    let place = D.recallPlace(); eq(place.route, { name: 'folder', path: 'Brass/Trumpet/Etudes' }, 'library page remembered'); eq(place.reader || null, null, 'no score open');
+    // a score in a setlist, a few pages in
+    const a = await addScore(3, 'Resume A.pdf'), b = await addScore(6, 'Resume B.pdf');
+    const sl = { id: D.uid('l_'), title: 'Resume set', createdAt: Date.now(), sort: 'manual', smart: null, items: [{ type: 'score', id: a.id }, { type: 'score', id: b.id }] }; await D.saveSetlist(sl);
+    L.playSetlist(sl, 1); await sleep(700); await Vw.goPage(3); await sleep(200);
+    place = D.recallPlace(); eq([place.reader.scoreId, place.reader.page, place.reader.setlist, place.reader.index], [b.id, 3, sl.id, 1], 'score, page and setlist position remembered');
+    const saved = structuredClone(place);
+    // the app is closed with the score still open (nothing is cleared), then reopened
+    await Vw.closeViewer(true); Vw.V.open = false; document.querySelectorAll('#viewer').forEach(e => e.replaceWith());
+    assert(await A.restorePlace(saved), 'restored');
+    eq([Vw.V.score.id, Vw.V.page, Vw.V.playlist?.setlistId, Vw.V.playlist?.index], [b.id, 3, sl.id, 1], 'same score, page and setlist position');
+    eq(D.recallPlace().route, saved.route, 'same library page underneath');
+    // closing the score on purpose means the next launch opens the library page, not the score
+    await Vw.closeViewer(); eq(D.recallPlace().reader, null, 'a closed score is not reopened');
+    // a remembered score that was deleted since: stay in the library
+    b.deletedAt = Date.now(); await D.saveScore(b);
+    eq(await A.restorePlace({ reader: saved.reader }), false, 'deleted score is skipped'); assert(!Vw.V.open, 'stays in the library');
+    b.deletedAt = 0; await D.saveScore(b);
+  } finally { if (Vw.V.open) await Vw.closeViewer(); await D.setSetting('twoUp', D.DEFAULT_SETTINGS.twoUp); }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
