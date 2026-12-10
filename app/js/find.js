@@ -6,7 +6,7 @@ import { state, setSetting, saveScore } from './db.js';
 import { h, icon, btn, toast, joinPath, safeOpen, pickFiles } from './util.js';
 
 export const SOURCES = [
-  ['all', 'All libraries'], ['openscore', 'OpenScore'], ['mutopia', 'Mutopia'], ['imslp', 'IMSLP'], ['cpdl', 'CPDL'],
+  ['all', 'All libraries'], ['imslp', 'IMSLP'], ['mutopia', 'Mutopia'], ['cpdl', 'CPDL'], ['openscore', 'OpenScore (MusicXML)'],
 ];
 const RAW = 'https://raw.githubusercontent.com/';
 const OPENSCORE = [
@@ -150,10 +150,14 @@ export async function findMusic(q, source = 'all') {
   const want = s => source === 'all' || source === s;
   const out = { results: [], errors: [] };
   const jobs = [];
-  if (want('openscore')) jobs.push(searchOpenScore(q).then(r => out.results.push(...r), e => out.errors.push('OpenScore: ' + e.message)));
-  if (want('mutopia')) jobs.push(searchMutopia(q).then(r => out.results.push(...r), e => out.errors.push('Mutopia: ' + e.message)));
+  let os = [], mu = [];
+  if (want('openscore')) jobs.push(searchOpenScore(q).then(r => { os = r; }, e => out.errors.push('OpenScore: ' + e.message)));
+  if (want('mutopia')) jobs.push(searchMutopia(q).then(r => { mu = r; }, e => out.errors.push('Mutopia: ' + e.message)));
   await Promise.all(jobs);
+  // PDF libraries first; OpenScore's MusicXML is the bonus at the end
+  out.results.push(...mu);
   for (const lib of ['imslp', 'cpdl']) if (want(lib)) out.results.push(siteSearch(lib, q));
+  out.results.push(...os);
   return out;
 }
 
@@ -205,16 +209,17 @@ export async function renderFind(content, top, r) {
   let seq = 0;
   const run = async () => {
     const q = input.value.trim(); r.q = q; const my = ++seq;
-    if (!q) { out.replaceChildren(h('p', { class: 'muted small' }, 'Search free sheet-music libraries. OpenScore files import in one tap as MusicXML (CC0). Mutopia, IMSLP and CPDL open on their own sites, where you can check the licence and download; then import the file here.')); return; }
+    if (!q) { out.replaceChildren(h('p', { class: 'muted small' }, 'Search free sheet-music libraries. IMSLP, Mutopia and CPDL open on their own sites, where you check the licence and download the PDF; then import it here. As a bonus, OpenScore’s CC0 MusicXML files import in one tap.')); return; }
     out.replaceChildren(h('div', { class: 'muted' }, 'Searching…'));
     const { results, errors } = await findMusic(q, source);
     if (my !== seq) return;
     const found = results.filter(x => !x.link);
+    const pdf = results.filter(x => x.library !== 'OpenScore'), xml = results.filter(x => x.library === 'OpenScore');
     out.replaceChildren(
       ...errors.map(e => h('p', { class: 'small muted' }, '⚠︎ ' + e)),
-      h('div', { class: 'section-h' }, `Results (${found.length})`),
-      found.length ? h('div', { class: 'list' }, found.map(resultRow)) : (source === 'imslp' || source === 'cpdl' ? null : h('p', { class: 'muted small' }, 'Nothing found in the searchable libraries. Try the composer’s last name.')),
-      results.some(x => x.link) ? [h('div', { class: 'section-h' }, 'Search on the library’s website'), h('div', { class: 'list' }, results.filter(x => x.link).map(resultRow))] : null);
+      pdf.length ? [h('div', { class: 'section-h' }, 'Sheet music (PDF)'), h('div', { class: 'list' }, pdf.map(resultRow))] : null,
+      xml.length ? [h('div', { class: 'section-h' }, `Bonus: MusicXML from OpenScore (${xml.length})`), h('p', { class: 'small muted' }, 'Free CC0 transcriptions that import in one tap and can be transposed.'), h('div', { class: 'list' }, xml.map(resultRow))] : null,
+      !results.length ? h('p', { class: 'muted small' }, 'Nothing found. Try the composer’s last name.') : null);
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
   drawPicker();

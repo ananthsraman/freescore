@@ -109,7 +109,8 @@ test('Find music: OpenScore / Mutopia / IMSLP / CPDL with mocked libraries, lice
     await D.setSetting('findSource', 'bogus');
     (await import('../js/app.js')).go({ name: 'imslp', q: 'schubert' }); await sleep(500);
     const chips = () => [...document.querySelectorAll('.find-sources .chip')];
-    eq(chips().map(c => c.textContent), ['All libraries', 'OpenScore', 'Mutopia', 'IMSLP', 'CPDL']);
+    eq(chips().map(c => c.textContent), ['All libraries', 'IMSLP', 'Mutopia', 'CPDL', 'OpenScore (MusicXML)']);
+    eq([...document.querySelectorAll('#content .section-h')].map(e => e.textContent.replace(/ \(\d+\)$/, '')), ['Sheet music (PDF)', 'Bonus: MusicXML from OpenScore'], 'PDF libraries first, MusicXML as a bonus');
     eq(chips().find(c => c.classList.contains('on')).dataset.source, 'all', 'default All');
     const rows = [...document.querySelectorAll('.find-row')]; assert(rows.length >= 4, 'results shown');
     assert(rows.every(r => /Licence:/.test(r.textContent)), 'licence on every result');
@@ -482,12 +483,12 @@ test('Lesson demo tour runs all steps without errors', async () => {
   const next = () => [...document.querySelectorAll('.tour-card button')].find(b => /Next|Finish/.test(b.innerText));
   let steps = 1;
   while (next() && !/Finish/.test(next().innerText)) { next().click(); steps++; for (let i = 0; i < 80 && [...document.querySelectorAll('.tour-card button')].some(b => b.innerText.includes('Working')); i++) await sleep(100); await sleep(250); }
-  eq(steps, 11, 'steps'); next().click(); await sleep(300);
+  eq(steps, 9, 'steps'); next().click(); await sleep(300);
   assert(!document.querySelector('.tour-card'), 'card closed'); eq(state.settings.stageLock, false, 'stage lock restored');
   eq(errors.slice(e0), [], 'no errors');
 });
 test('Tour content is real public-domain music', async () => {
-  const ids = state.settings.lessonDemo; eq(ids.v, 2, 'current tour content');
+  const ids = state.settings.lessonDemo; eq(ids.v, 3, 'current tour content'); eq(state.setlists.get(ids.setlist).items.map(i => i.type), ['bookmark', 'bookmark', 'score', 'placeholder'], 'Arban bookmarks before the MusicXML part');
   eq(state.scores.get(ids.etude).title, 'Arban — First Studies'); eq(state.scores.get(ids.etude).pageCount, 16);
   eq(state.scores.get(ids.concert).title, 'Minuet in G (concert pitch)'); eq(state.scores.get(ids.bflat).title, 'Minuet in G (B♭ trumpet)');
   assert(!/Fanfare|Flexibility|freeScore Demo/.test([...state.scores.values()].map(s => s.title + ' ' + (s.composers || []).join(' ')).join(' ')), 'no invented pieces');
@@ -527,19 +528,18 @@ test('No reminders by default: the backup reminder is off until the user turns i
 test('Tour: tapping Next mid-step stops the old step (no leftover toolbars)', async () => {
   const T = await import('../js/tour.js'); const V = await import('../js/viewer.js');
   const nextBtn = () => [...document.querySelectorAll('.tour-card button')].find(b => /Next|Working/.test(b.innerText));
-  await T.startTour(4); await sleep(300); nextBtn().click(); await sleep(150); nextBtn().click(); await sleep(3500);
-  eq(V.V.annotating, false, 'pen toolbar from step 5 closed'); eq(document.querySelectorAll('.atools').length, 0);
-  eq(document.querySelector('.tour-card b')?.innerText, 'Every section has its own tempo'); eq(nextBtn()?.innerText, 'Next', 'card not overwritten by a stale step');
+  await T.startTour(2); await sleep(300); nextBtn().click(); await sleep(150); nextBtn().click(); await sleep(3500);
+  eq(V.V.annotating, false, 'pen toolbar from the markings step closed'); eq(document.querySelectorAll('.atools').length, 0);
+  eq(document.querySelector('.tour-card b')?.innerText, 'Practice Spots'); eq(nextBtn()?.innerText, 'Next', 'card not overwritten by a stale step');
   T.endTour(); await sleep(300);
 });
-test('Tour: leaving the Related menu step leaves nothing blocking taps', async () => {
+test('Tour leads with PDF reading; MusicXML is one later step', async () => {
   const T = await import('../js/tour.js');
-  const nextBtn = () => [...document.querySelectorAll('.tour-card button')].find(b => /Next|Working/.test(b.innerText));
-  const idle = async () => { for (let i = 0; i < 80 && nextBtn()?.innerText.includes('Working'); i++) await sleep(100); };
-  await T.startTour(3); await idle(); assert(document.querySelector('.popmenu'), 'Related menu shown');
-  nextBtn().click(); await sleep(300); await idle();
-  eq(document.querySelectorAll('.popmenu, .menu-shade').length, 0, 'no menu or invisible shade left over');
+  const titles = []; await T.startTour(0); await sleep(300);
+  for (let k = 0; k < 9; k++) { titles.push(document.querySelector('.tour-card b')?.innerText); const n = [...document.querySelectorAll('.tour-card button')].find(b => /Next/.test(b.innerText)); if (!n) break; n.click(); for (let i = 0; i < 80 && [...document.querySelectorAll('.tour-card button')].some(b => b.innerText.includes('Working')); i++) await sleep(100); await sleep(150); }
   T.endTour(); await sleep(300);
+  eq(titles.slice(0, 3), ['Meet freeScore', 'Page turns you can trust', 'Markings, made for brass']);
+  eq(titles.filter(t => /MusicXML|transpos/i.test(t)).length, 1, 'one MusicXML step'); assert(titles.findIndex(t => /MusicXML/.test(t)) >= 6, 'and it comes late');
 });
 // ---------------- Privacy & security ----------------
 test('Security: imported names and titles can’t run code', async () => {

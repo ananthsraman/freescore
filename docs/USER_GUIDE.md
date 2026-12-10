@@ -98,10 +98,10 @@ Apple Pencil draws and fingers turn pages, so there are no stray marks. Pressure
 * **Dashboard**: time today, this week and all time; streaks; a 6-month heatmap; most-practised pieces; repertoire by status; "keep these fresh" reminders; goals with progress rings; and a weekly report to share with a teacher.
 
 ## 7. Finding music
-* **Find Music** (sidebar) searches free sheet-music libraries. Pick *All libraries* or one library; freeScore remembers your last choice. Every result shows its library, licence and edition.
-  * **OpenScore** (Lieder and String Quartets): MusicXML files under CC0. *Import* brings one in with a single tap, into `OpenScore/<composer>`, with the source link and licence saved as a note.
+* **Find Music** (sidebar) searches free sheet-music libraries. PDF libraries are listed first. Pick *All libraries* or one library; freeScore remembers your last choice. Every result shows its library, licence and edition.
   * **Mutopia**: searched in the app, with each piece's licence read from its LilyPond file. *Open site* opens the piece's folder on mutopiaproject.org, where you download the PDF.
   * **IMSLP** and **CPDL** don't let web apps read their catalogues, so *Open* runs your search on their own sites. Licences vary by edition there: check them before you download.
+  * **OpenScore** (Lieder and String Quartets), a bonus: MusicXML files under CC0. *Import* brings one in with a single tap, into `OpenScore/<composer>`, with the source link and licence saved as a note.
   * Only clearly Public Domain or CC0 files download inside the app, and only from the library's own host. Everything else opens the library's site. Downloaded a file? *Import a downloaded file…* is at the bottom of the screen.
 * **Look up on IMSLP** (in any score's Info) opens an IMSLP search for that score's title and composer.
 * **Web**: shortcuts to free music libraries, plus "import from link".
@@ -116,7 +116,7 @@ Apple Pencil draws and fingers turn pages, so there are no stray marks. Pressure
 * Backup reminders.
 
 ## 9. Showing it to someone
-*Home › Demo Tour* is a five-minute guided walk-through that does every step itself (MusicXML, B♭ transposition, brass stamps, Practice Spots, per-movement tempos, Stage Lock, backup and sync). You tap **Next** and read one line per step. It works offline once the app has been opened.
+*Home › Demo Tour* is a five-minute guided walk-through that does every step itself (pedal page turns and Stage Lock, brass stamps, per-section tempos, Practice Spots, drone and tuner, backup and sync, and at the end a MusicXML part transposed for B♭ trumpet). You tap **Next** and read one line per step. It works offline once the app has been opened.
 
 *Home › Try a Demo Score* builds a small library to explore: Bach's *Brandenburg Concerto No. 2* (full score linked to its trumpet part), his *Cello Suite No. 1* and *Prelude in C*, and Tallis's *O nata lux*, plus a recital setlist. The tour uses Arban's *First Studies* and the *Minuet in G*. All of it is real public-domain music from the Mutopia Project; the sources are listed in `THIRD_PARTY_NOTICES.md`.
 

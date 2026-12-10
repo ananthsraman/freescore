@@ -7,10 +7,16 @@ import { h, icon, btn, toast, closeMenus } from './util.js';
 const FOLDER = 'Demo Tour';
 
 // ---------- Demo content (built once, from real public-domain music; see THIRD_PARTY_NOTICES.md) ----------
-const CONTENT_V = 2; // bump when the demo pieces change, so an older tour library is rebuilt
+const CONTENT_V = 3; // bump when the demo pieces change, so an older tour library is rebuilt
 async function ensureLessonDemo() {
   const ids = state.settings.lessonDemo || {};
   const alive = id => id && state.scores.get(id) && !state.scores.get(id).deletedAt;
+  // v2 → v3: same pieces; the setlist now plays the two Arban bookmarks before the MusicXML part
+  if (ids.v === 2 && state.setlists.get(ids.setlist)) {
+    const sl = state.setlists.get(ids.setlist), rank = it => it.type === 'bookmark' ? 0 : it.type === 'score' ? 1 : 2;
+    sl.items = [...sl.items].sort((a, b) => rank(a) - rank(b)); await saveSetlist(sl);
+    ids.v = 3; await setSetting('lessonDemo', { ...ids });
+  }
   if (ids.v === CONTENT_V && alive(ids.concert) && alive(ids.bflat) && alive(ids.etude) && state.setlists.get(ids.setlist)) return ids;
   toast('Setting up the demo (one time, a few seconds)…', 4000);
   const { addPdf } = await import('./importer.js');
@@ -42,7 +48,7 @@ async function ensureLessonDemo() {
   ] });
   // 3. This week's practice as a setlist
   const sl = { id: uid('l_'), title: 'This Week', folder: FOLDER, createdAt: now, sort: 'manual', smart: null,
-    items: [{ type: 'bookmark', id: bA.id }, { type: 'score', id: bflat.id }, { type: 'bookmark', id: bB.id }, { type: 'placeholder', title: 'Sight-reading' }] };
+    items: [{ type: 'bookmark', id: bA.id }, { type: 'bookmark', id: bB.id }, { type: 'score', id: bflat.id }, { type: 'placeholder', title: 'Sight-reading' }] };
   await saveSetlist(sl);
   const out = { v: CONTENT_V, concert: concert.id, bflat: bflat.id, etude: etude.id, setlist: sl.id, bB: bB.id };
   await setSetting('lessonDemo', out);
@@ -75,40 +81,34 @@ const S = id => state.scores.get(state.settings.lessonDemo?.[id]);
 // ---------- Steps ----------
 // say: what to tell your teacher (keep it short); vs: the forScore comparison, for reference.
 const STEPS = [
-  { title: 'Meet freeScore', say: 'This is freeScore, a sheet-music app I set up on my iPad. It does what forScore does, but it’s free, works on any device, and fixes the things forScore users complain about.',
+  { title: 'Meet freeScore', say: 'This is freeScore, a sheet-music reader for the PDFs I already play from. It’s free, works offline with no account, and fixes the things forScore users complain about.',
     vs: 'forScore: $25 plus a $15/year Pro subscription; Apple devices only.',
     run: async () => { await closeViewer(); (await import('./app.js')).go({ name: 'folder', path: FOLDER }); } },
-  { title: 'It opens MusicXML', say: 'Say you send me a part as MusicXML, the file MuseScore, Finale and Sibelius export. Here it’s Bach’s famous Minuet in G. freeScore engraves it into clean pages I can mark up.',
-    vs: 'forScore can’t open MusicXML at all.',
-    run: async () => { await openScore(S('concert').id, { page: 0 }); } },
-  { title: 'One-tap transposition', say: 'It’s in concert pitch, so I tap “Transpose for… B♭ instruments” and it re-engraves the part for trumpet, key signature and all. E♭, F horn and octaves work too.',
-    vs: 'forScore has no way to transpose notation.',
-    run: async () => { await openScore(S('concert').id, { page: 0 }); (await import('./library.js')).transposeDialog(S('concert')); await sleep(2200); document.querySelectorAll('.sheet-wrap').forEach(e => e.remove()); await openScore(S('bflat').id, { page: 0, force: true }); toast('Re-engraved for B♭ trumpet', 2500); } },
-  { title: 'Linked versions', say: 'The concert-pitch and B♭ parts are linked. The Related button switches between them at the same spot in the piece. It works for parts and full scores too.',
-    vs: 'Handy for band parts and full scores, too.',
-    run: async () => { await openScore(S('bflat').id, { page: 0 }); await sleep(300); const b = [...document.querySelectorAll('#viewer button')].find(x => x.title?.includes('related')); b?.click(); } },
-  { title: 'Markings, made for brass', say: 'Pencil, highlighter and a stamp set for brass: stacked valve fingerings, mutes, T-K tonguing, doits and falls. The page moves down so the toolbar never covers the music, and every stroke saves instantly.',
-    vs: 'Common forScore complaints: pen lag, markings that shift, toolbars covering music, extra stamps in the paid Pro tier.',
-    run: async () => { closeMenus(); await openScore(S('etude').id, { page: 0, force: true }); const V = await viewer(); if (!V.V.annotating) await V.toggleAnnotate(); await sleep(500); (await import('./annotate.js')).stampPicker('Winds & Brass'); } },
-  { title: 'Practice Spots', say: 'For hard passages I box them as a Practice Spot. It starts me slow, and after three clean reps in a row it offers the next tempo step, up to my goal. It also shows when I last worked on each spot.',
-    vs: 'Built-in tempo ladder: no separate practice app needed.',
-    run: async () => { await closeAll(); await openScore(S('etude').id, { page: 7 }); const sc = S('etude'); const sp = (sc.spots || [])[0]; if (sp) (await import('./spots.js')).openSpot(sc, sp); } },
-  { title: 'Every section has its own tempo', say: 'Each section remembers its own tempo. The metronome jumps to 108 for Arban No. 28 and back to 60 for the long-note studies as I turn pages.',
-    vs: 'No more resetting the metronome at every movement.',
-    run: async () => { await closeAll(); await openScore(S('etude').id, { bookmark: state.settings.lessonDemo.bB, force: true }); (await tools()).openTool('metronome', { score: S('etude') }); } },
-  { title: 'Drone & tuner', say: 'For long tones there’s a drone that starts in the piece’s key, with an optional fifth and third. The tuner can show B♭ trumpet note names, so they match what’s on my page.',
-    vs: 'Works offline; the drone starts in the piece’s key automatically.',
-    run: async () => { await closeAll(); (await tools()).openTool('drone', { score: S('concert') }); } },
-  { title: 'Performance safety', say: 'For performing, Stage Lock stops accidental taps from opening menus. Pedals have a double-turn guard, and a bookmark never traps you at its last page.',
+  { title: 'Page turns you can trust', say: 'On stage I turn pages with a tap or a pedal. Stage Lock stops accidental taps from opening menus, pedals have a double-turn guard, and a bookmark never traps you at its last page.',
     vs: 'Fixes two common forScore complaints: pedal double-turns, and bookmarks that stop page turns.',
     run: async () => { await closeAll(); await closeViewer(); await setSetting('stageLock', true); const sl = state.setlists.get(state.settings.lessonDemo.setlist); const L = await import('./library.js'); L.playSetlist(sl); await sleep(700); toast('Stage Lock on: try tapping the middle of the page', 3000); },
     leave: async () => { await setSetting('stageLock', false); } },
+  { title: 'Markings, made for brass', say: 'Pencil, highlighter and a stamp set for brass: stacked valve fingerings, mutes, T-K tonguing, doits and falls. The page moves down so the toolbar never covers the music, and every stroke saves instantly.',
+    vs: 'Common forScore complaints: pen lag, markings that shift, toolbars covering music, extra stamps in the paid Pro tier.',
+    run: async () => { closeMenus(); await openScore(S('etude').id, { page: 0, force: true }); const V = await viewer(); if (!V.V.annotating) await V.toggleAnnotate(); await sleep(500); (await import('./annotate.js')).stampPicker('Winds & Brass'); } },
+  { title: 'Every section has its own tempo', say: 'Each section remembers its own tempo. The metronome jumps to 108 for Arban No. 28 and back to 60 for the long-note studies as I turn pages.',
+    vs: 'No more resetting the metronome at every movement.',
+    run: async () => { await closeAll(); await openScore(S('etude').id, { bookmark: state.settings.lessonDemo.bB, force: true }); (await tools()).openTool('metronome', { score: S('etude') }); } },
+  { title: 'Practice Spots', say: 'For hard passages I box them as a Practice Spot. It starts me slow, and after three clean reps in a row it offers the next tempo step, up to my goal. It also shows when I last worked on each spot.',
+    vs: 'Built-in tempo ladder: no separate practice app needed.',
+    run: async () => { await closeAll(); await openScore(S('etude').id, { page: 7 }); const sc = S('etude'); const sp = (sc.spots || [])[0]; if (sp) (await import('./spots.js')).openSpot(sc, sp); } },
+  { title: 'Drone & tuner', say: 'For long tones there’s a drone that starts in the piece’s key, with an optional fifth and third. The tuner can show B♭ trumpet note names, so they match what’s on my page.',
+    vs: 'Works offline; the drone starts in the piece’s key automatically.',
+    run: async () => { await closeAll(); (await tools()).openTool('drone', { score: S('etude') }); } },
   { title: 'Nothing gets lost', say: 'One tap backs up everything, PDFs included, to iCloud, Google Drive or a USB stick. Syncing my iPad and phone keeps the newest edit of every item, and any sync can be undone.',
     vs: 'forScore’s own backups hold markings and metadata, not the PDFs; its help pages say sync changes are permanent.',
     run: async () => { await closeAll(); await closeViewer(); (await import('./app.js')).go({ name: 'backup' }); } },
+  { title: 'Got a MusicXML? One-tap transposition', say: 'If a part does come as MusicXML (from MuseScore, Finale or Sibelius), freeScore engraves it and can transpose it in one tap. Here the Minuet in G goes from concert pitch to B♭ trumpet, linked to the original.',
+    vs: 'A bonus: forScore can’t open or transpose MusicXML.',
+    run: async () => { await openScore(S('concert').id, { page: 0 }); (await import('./library.js')).transposeDialog(S('concert')); await sleep(2200); document.querySelectorAll('.sheet-wrap').forEach(e => e.remove()); await openScore(S('bflat').id, { page: 0, force: true }); toast('Re-engraved for B♭ trumpet', 2500); } },
   { title: 'Shared folders with you', say: 'You could even share a folder of assignments with me as a Shared Hub. Anything you add appears on my iPad automatically, and my markings stay mine. And it’s all free.',
     vs: 'Free, with no subscription; installs from Safari and works offline.',
-    run: async () => { (await import('./app.js')).go({ name: 'hubs' }); } },
+    run: async () => { await closeAll(); await closeViewer(); (await import('./app.js')).go({ name: 'hubs' }); } },
 ];
 
 // ---------- Card UI ----------
@@ -128,10 +128,11 @@ export function endTour() {
 }
 async function goStep(i) {
   if (!T) return;
-  const prev = STEPS[T.i]; if (prev?.leave && i !== T.i) await prev.leave();
+  const prev = STEPS[T.i], from = T.i;
   T.i = Math.max(0, Math.min(STEPS.length - 1, i));
   const st = STEPS[T.i], gen = ++GEN;
-  draw(st, true);
+  draw(st, true); // show the new step as busy at once, before the old one winds down
+  if (prev?.leave && T.i !== from) await prev.leave();
   const before = T.running; if (before) await before; // let an interrupted step wind down first
   if (!T || gen !== GEN) return;
   T.running = Promise.resolve().then(st.run).catch(e => { if (!(e instanceof Superseded)) console.error(e); });
