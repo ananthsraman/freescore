@@ -1,7 +1,7 @@
 {
-  "name": "freeScore",
-  "short_name": "freeScore",
-  "description": "Free sheet music reader, organizer and practice studio",
+  "name": "Standlight",
+  "short_name": "Standlight",
+  "description": "Your music, in its best light. A free sheet-music reader, organizer and practice studio.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,5 +1,5 @@
 // Shared Hubs: subscribe to a library someone else maintains (a teacher, section leader, band
-// librarian). One person updates the hub; everyone's freeScore picks up new/changed/removed parts
+// librarian). One person updates the hub; everyone's Standlight picks up new/changed/removed parts
 // automatically. Your own annotations on hub scores are kept across updates.
 //
 // A hub is either:
@@ -219,9 +219,9 @@ export async function publishHubFlow(folder) {
     items.push({ path: rel, file, title: s.title, composers: s.composers, genres: s.genres, tags: s.tags, key: s.key, bpm: s.bpm || undefined, version: ver });
     fileFor.set(s.id, file);
   }
-  const manifest = { name, notes: notes || '', updated: new Date().toISOString(), generator: 'freeScore', items, setlists: setlists.map(sl => ({ title: sl.title, items: sl.items.filter(it => it.type === 'score' && fileFor.has(it.id)).map(it => fileFor.get(it.id)) })) };
+  const manifest = { name, notes: notes || '', updated: new Date().toISOString(), generator: 'Standlight', items, setlists: setlists.map(sl => ({ title: sl.title, items: sl.items.filter(it => it.type === 'score' && fileFor.has(it.id)).map(it => fileFor.get(it.id)) })) };
   files['hub.json'] = [window.fflate.strToU8(JSON.stringify(manifest, null, 2)), { level: 6 }];
-  files['README.txt'] = [window.fflate.strToU8(`freeScore Hub: ${name}\n\nPublish the CONTENTS of this folder to any website that allows cross-origin requests, e.g.:\n • GitHub: create a public repo, upload everything, then share https://raw.githubusercontent.com/<you>/<repo>/main/hub.json\n • Netlify Drop (app.netlify.com/drop): drag the folder, share https://<site>.netlify.app/hub.json\n\nOr upload the PDFs (keeping subfolders) to a Google Drive folder shared as “Anyone with the link” and share that folder link.\n\nMembers: freeScore › Shared Hubs › Subscribe, paste the link.\nTo update: change the folder in freeScore, Share as Hub again, and re-upload. Everyone syncs automatically.\n`), { level: 6 }];
+  files['README.txt'] = [window.fflate.strToU8(`Standlight Hub: ${name}\n\nPublish the CONTENTS of this folder to any website that allows cross-origin requests, e.g.:\n • GitHub: create a public repo, upload everything, then share https://raw.githubusercontent.com/<you>/<repo>/main/hub.json\n • Netlify Drop (app.netlify.com/drop): drag the folder, share https://<site>.netlify.app/hub.json\n\nOr upload the PDFs (keeping subfolders) to a Google Drive folder shared as “Anyone with the link” and share that folder link.\n\nMembers: Standlight › Shared Hubs › Subscribe, paste the link.\nTo update: change the folder in Standlight, Share as Hub again, and re-upload. Everyone syncs automatically.\n`), { level: 6 }];
   const zip = window.fflate.zipSync(files);
   ui.done('Hub package ready');
   const opts = sheet('Publish “' + name + '”', h('div', { class: 'dlg' },

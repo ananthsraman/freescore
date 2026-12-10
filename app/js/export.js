@@ -1,5 +1,5 @@
 // Exporting & sharing: flattened PDFs (annotations, rearranged pages, crops), zips with folder
-// structure, setlists (.4ss forScore-compatible, combined PDF, text, freeScore package), printing.
+// structure, setlists (.4ss forScore-compatible, combined PDF, text, Standlight package), printing.
 import { state, getFileBlob, getAnnotations, db } from './db.js';
 import { ensurePages, cropFor, renderEntry, pageSize, drawTemplate } from './pdf.js';
 import { drawItems } from './annotate-draw.js';
@@ -18,7 +18,7 @@ export async function buildPdf(score, { annotations = true, start = 1, end = nul
   const out = await PDFDocument.create();
   out.setTitle(score.title); if (score.composers?.length) out.setAuthor(score.composers.join(', '));
   if (score.tags?.length || score.genres?.length) out.setKeywords([...(score.genres || []), ...(score.tags || [])]);
-  out.setCreator('freeScore');
+  out.setCreator('Standlight');
   const visible = new Set((score.layers || []).filter(l => l.visible !== false).map(l => l.id));
   const last = end || score.pages.length;
   for (let i = start - 1; i < last; i++) {
@@ -64,7 +64,7 @@ export async function exportScoreSheet(s) {
     h('label', { class: 'row gap' }, ann, 'Include annotations (flattened)'),
     h('div', { class: 'group' },
       row('pages', 'PDF', 'Share or save to Files / iCloud / Drive / USB / AirDrop', async () => { sh.close(); await sharePdf(s, { annotations: ann.checked }); }),
-      row('zip', 'freeScore Score Package', 'PDF + metadata + annotations + bookmarks + audio — lossless for other freeScore users', async () => { sh.close(); await sharePackage([s.id], safe(s.title)); }),
+      row('zip', 'Standlight Score Package', 'PDF + metadata + annotations + bookmarks + audio — lossless for other Standlight users', async () => { sh.close(); await sharePackage([s.id], safe(s.title)); }),
       row('export', 'Print', 'With your annotations', async () => { sh.close(); await printScore(s, ann.checked); }),
       ...bms.map(b => row('bookmark', 'Bookmark: ' + b.title, `pages ${b.start}–${b.end} as its own PDF`, async () => { sh.close(); const bytes = await buildPdf(s, { annotations: ann.checked, start: b.start, end: b.end }); await saveFile(new Blob([bytes], { type: 'application/pdf' }), safe(b.title) + '.pdf', b.title); })),
       row('pages', 'Original PDF', 'The untouched file you imported', async () => { sh.close(); const blob = await getFileBlob(s.fileId); await saveFile(blob, safe(s.title) + '.pdf', s.title); }))), { size: 'small' });
@@ -84,8 +84,8 @@ export async function printScore(s, annotations = true) {
   else setTimeout(() => { try { w.print(); } catch { } }, 1200);
 }
 
-// Zip of PDFs preserving folder structure (great for USB sticks / sharing with non-freeScore users)
-export async function exportScoresZip(ids, name = 'freeScore Export', basePath = '') {
+// Zip of PDFs preserving folder structure (great for USB sticks / sharing with non-Standlight users)
+export async function exportScoresZip(ids, name = 'Standlight Export', basePath = '') {
   const ann = confirm('Flatten annotations into the PDFs?\n\nOK = include annotations (slower)\nCancel = original PDFs');
   const ui = progressUI('Exporting');
   const files = {};
@@ -104,7 +104,7 @@ export async function exportScoresZip(ids, name = 'freeScore Export', basePath =
   await saveFile(new Blob([zip], { type: 'application/zip' }), safe(name) + '.zip', name);
 }
 
-// Lossless freeScore package (subset of a backup)
+// Lossless Standlight package (subset of a backup)
 export async function sharePackage(ids, name) {
   const { buildBackupZip } = await import('./backup.js');
   const blob = await buildBackupZip({ scoreIds: ids, includeSettings: false, title: name });
@@ -114,7 +114,7 @@ export async function sharePackage(ids, name) {
 export function exportSetlistSheet(sl) {
   const entries = expandSetlist(sl);
   const sh = sheet('Share Setlist', h('div', { class: 'group' },
-    row('zip', 'freeScore Setlist Package', 'Scores + annotations + order; opens in freeScore', async () => { sh.close(); const { buildBackupZip } = await import('./backup.js'); const blob = await buildBackupZip({ scoreIds: [...new Set(entries.filter(e => e.score).map(e => e.score.id))], setlistIds: [sl.id], includeSettings: false, title: sl.title }); await saveFile(blob, safe(sl.title) + '.freescore', sl.title); }),
+    row('zip', 'Standlight Setlist Package', 'Scores + annotations + order; opens in Standlight', async () => { sh.close(); const { buildBackupZip } = await import('./backup.js'); const blob = await buildBackupZip({ scoreIds: [...new Set(entries.filter(e => e.score).map(e => e.score.id))], setlistIds: [sl.id], includeSettings: false, title: sl.title }); await saveFile(blob, safe(sl.title) + '.freescore', sl.title); }),
     row('zap', 'forScore Setlist (.4ss)', 'Open XML format with embedded PDFs — forScore 14.3+ can import it', async () => { sh.close(); await export4ss(sl, entries); }),
     row('pages', 'One Combined PDF', 'Every piece in order with annotations — perfect for printing or a page-turner', async () => { sh.close(); await combinedPdf(sl, entries); }),
     row('zip', 'Zip of PDFs', 'Numbered in setlist order', async () => { sh.close(); await setlistZip(sl, entries); }),

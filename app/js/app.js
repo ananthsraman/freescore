@@ -1,4 +1,4 @@
-// freeScore — app bootstrap, shell, sidebar and router.
+// Standlight — app bootstrap, shell, sidebar and router.
 import { state, loadState, onChange, setSetting, requestPersistence, db } from './db.js';
 import { h, icon, btn, menu, toast, $, closeTopSheet, closeMenus, debounce, isIOS, isStandalone, hashColor, LABEL_COLORS, cleanPath, baseName, isUnder, promptDlg } from './util.js';
 import { childFolders, liveScores, scoresIn, categoryValues, trashedScores, createFolder, liveBookmarks } from './model.js';
@@ -26,7 +26,7 @@ async function boot() {
     navigator.serviceWorker.register('sw.js').then(reg => {
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
-        nw && nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) toast('freeScore updated', 6000, { label: 'Reload', fn: () => location.reload() }); });
+        nw && nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) toast('Standlight updated', 6000, { label: 'Reload', fn: () => location.reload() }); });
       });
     }).catch(e => console.warn('SW', e));
   }
@@ -44,7 +44,7 @@ async function boot() {
   setTimeout(async () => { try { const P = await import('./pdf.js'), D = await import('./db.js'); await P.upgradeThumbs(D.state, D.saveScore); } catch (e) { console.warn(e); } }, 9000);
   setTimeout(async () => { try { (await import('./demo.js')).retireOldDemo(); } catch (e) { console.warn(e); } }, 4000);
   if (isIOS() && !isStandalone() && !localStorage.getItem('fs.installHint')) {
-    toast('Tip: tap Share › “Add to Home Screen” to install freeScore as an app', 8000, { label: 'Got it', fn: () => localStorage.setItem('fs.installHint', '1') });
+    toast('Tip: tap Share › “Add to Home Screen” to install Standlight as an app', 8000, { label: 'Got it', fn: () => localStorage.setItem('fs.installHint', '1') });
   }
   window.addEventListener('popstate', () => { if (!closeTopSheet() && app.history.length) { go(app.history.pop(), { back: true }); } });
 }
@@ -59,7 +59,7 @@ function buildShell() {
   return h('div', { id: 'shell', onclick: e => { if (e.target.id === 'shell') toggleSidebar(false); } }, // tap the dimmed scrim to close the overlay sidebar
     h('aside', { id: 'sidebar' },
       h('div', { class: 'sb-head' },
-        h('div', { class: 'logo' }, 'free', h('b', {}, 'Score')),
+        h('div', { class: 'logo' }, 'Stand', h('b', {}, 'light')),
         btn('Import', () => Lib.importSheet(currentFolder()), { icon: 'import', iconOnly: true, class: 'ghost' }),
         btn('Settings', () => go({ name: 'settings' }), { icon: 'settings', iconOnly: true, class: 'ghost' })),
       h('div', { class: 'sb-scroll', id: 'sb' })),
@@ -233,6 +233,6 @@ function setupKeys() {
 
 boot().catch(err => {
   console.error(err);
-  document.getElementById('app').replaceChildren(h('div', { class: 'empty' }, h('h3', {}, 'freeScore could not start'), h('p', {}, String(err && err.message || err)),
-    h('p', { class: 'small' }, 'If you are in Private Browsing, storage is disabled. Open freeScore in a normal Safari tab or from the Home Screen.')));
+  document.getElementById('app').replaceChildren(h('div', { class: 'empty' }, h('h3', {}, 'Standlight could not start'), h('p', {}, String(err && err.message || err)),
+    h('p', { class: 'small' }, 'If you are in Private Browsing, storage is disabled. Open Standlight in a normal Safari tab or from the Home Screen.')));
 });

@@ -6,7 +6,7 @@
 //  • A restore point is taken before every sync (Backup › Restore Points), so a bad sync is one tap to undo.
 //  • Two transports:
 //      1. Sync file — works everywhere, no accounts: save a .freescore file to iCloud Drive / AirDrop /
-//         USB on one device, open it on the other and choose "Sync". (Any freeScore backup works.)
+//         USB on one device, open it on the other and choose "Sync". (Any Standlight backup works.)
 //      2. Google Drive — one "Sync Now" button: only changed files are transferred, both ways.
 import { state, db, loadState, notify, setSetting, getTombstones, setTombstones, scoreFileIds } from './db.js';
 import { toast, fmtAgo } from './util.js';

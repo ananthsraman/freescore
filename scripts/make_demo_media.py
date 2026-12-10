@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Record the captioned demo video (MP4) and the README highlights GIF.
 
-    python scripts/make_demo_media.py   # writes app/media/freescore-demo.mp4 (+ poster) and docs/media/highlights.gif
+    python scripts/make_demo_media.py   # writes app/media/standlight-demo.mp4 (+ poster) and docs/media/highlights.gif
 
 The video lives in app/ so GitHub Pages serves it (app/demo.html plays it); the GIF is for the README.
 
@@ -99,7 +99,7 @@ OVERLAY_JS = r"""
     let el = document.getElementById('demo-card');
     if (tag === null) { if (el) { el.style.opacity = 0; setTimeout(() => el.remove(), 700); } return; }
     if (!el) { el = document.createElement('div'); el.id = 'demo-card'; document.body.append(el); }
-    el.innerHTML = '<div class="logo">free<b>Score</b></div>'; el.style.opacity = 1;
+    el.innerHTML = '<div class="logo">Stand<b>light</b></div>'; el.style.opacity = 1;
     const a = document.createElement('div'); a.className = 'tag'; a.textContent = tag; el.append(a);
     if (url) { const u = document.createElement('div'); u.className = 'url'; u.textContent = url; el.append(u); }
   };
@@ -196,7 +196,7 @@ async def record(p, url, frames_dir):
     await page.evaluate("__cap(null)")
     await page.evaluate("import('./js/tour.js').then(T => T.endTour())")
     await page.wait_for_timeout(300)
-    await page.evaluate("__card('Free · works offline · no account needed', 'ananthsraman.github.io/freescore')")
+    await page.evaluate("__card('Free · works offline · no account needed', 'ananthsraman.github.io/standlight')")
     await page.wait_for_timeout(OUTRO_S * 1000)
     end = time.monotonic() - wall0
     await cdp.send("Page.stopScreencast"); await page.wait_for_timeout(300)
@@ -320,10 +320,10 @@ async def main():
             (work / "index.json").write_text(json.dumps(index))
             make_bezel(work / "bezel.png")
             print(f"recorded {len(index['frames'])} frames, {index['end']:.1f}s -> {work}")
-            size = await encode(p, frames_dir, index, SITE / "freescore-demo.mp4")
-            prog = make_progressive(SITE / "freescore-demo.mp4")
-            print(f"wrote app/media/freescore-demo.mp4 ({size / 1e6:.1f} MB{', progressive' if prog else ', fragmented'})")
-            update_pages(round(index["end"]), (SITE / "freescore-demo.mp4").stat().st_size / 1e6)
+            size = await encode(p, frames_dir, index, SITE / "standlight-demo.mp4")
+            prog = make_progressive(SITE / "standlight-demo.mp4")
+            print(f"wrote app/media/standlight-demo.mp4 ({size / 1e6:.1f} MB{', progressive' if prog else ', fragmented'})")
+            update_pages(round(index["end"]), (SITE / "standlight-demo.mp4").stat().st_size / 1e6)
     finally:
         server.terminate()
     make_poster(frames_dir, index, SITE / "demo-poster.jpg")

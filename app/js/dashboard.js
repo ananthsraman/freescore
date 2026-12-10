@@ -94,7 +94,7 @@ async function report() {
   const rel = sessions.filter(s => s.start >= since);
   const per = new Map(); for (const s of rel) per.set(s.scoreId, (per.get(s.scoreId) || 0) + s.seconds);
   const lines = [`Practice report — week ending ${new Date().toLocaleDateString()}`, `Total: ${fmtDur(rel.reduce((a, s) => a + s.seconds, 0))} across ${new Set(rel.map(s => s.day)).size} days`, '',
-    ...[...per.entries()].sort((a, b) => b[1] - a[1]).map(([id, sec]) => `• ${state.scores.get(id)?.title || 'Free practice'} — ${fmtDur(sec)}`), '', 'Sent from freeScore'];
+    ...[...per.entries()].sort((a, b) => b[1] - a[1]).map(([id, sec]) => `• ${state.scores.get(id)?.title || 'Free practice'} — ${fmtDur(sec)}`), '', 'Sent from Standlight'];
   const txt = lines.join('\n');
   sheet('Weekly Report', h('div', { class: 'dlg' }, h('div', { class: 'code' }, txt),
     h('div', { class: 'row gap' },

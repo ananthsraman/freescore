@@ -1,26 +1,30 @@
 <div align="center">
 
-<img src="app/icons/icon-192.png" width="88" alt="freeScore icon">
+<img src="app/icons/icon-192.png" width="88" alt="Standlight icon">
 
-# freeScore
+# Standlight
 
-**A free, offline-first sheet-music reader and practice studio for iPad and the web.**
+***Your music, in its best light.***
+
+<sub>Formerly freeScore. Backups keep the <code>.freescore</code> extension, so older backups and Drive folders still work.</sub>
+
+A free, offline-first sheet-music reader and practice studio for iPad and the web.
 
 Read and mark up the PDFs you already play from, keep them in real folders, turn pages with a tap or a pedal,
 run setlists on stage, and practice hard passages with a tempo ladder. Free, offline, no account; everything stays on your device.
 Got a MusicXML part? It transposes in one tap, too.
 
-[![Tests](https://github.com/ananthsraman/freescore/actions/workflows/ci.yml/badge.svg)](https://github.com/ananthsraman/freescore/actions/workflows/ci.yml)
-[![Deploy](https://github.com/ananthsraman/freescore/actions/workflows/pages.yml/badge.svg)](https://github.com/ananthsraman/freescore/actions/workflows/pages.yml)
+[![Tests](https://github.com/ananthsraman/standlight/actions/workflows/ci.yml/badge.svg)](https://github.com/ananthsraman/standlight/actions/workflows/ci.yml)
+[![Deploy](https://github.com/ananthsraman/standlight/actions/workflows/pages.yml/badge.svg)](https://github.com/ananthsraman/standlight/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![No build step](https://img.shields.io/badge/build-none-brightgreen)
 ![PWA](https://img.shields.io/badge/PWA-offline%20ready-5a0fc8)
 
-**[Open the app →](https://ananthsraman.github.io/freescore/)** &nbsp;·&nbsp; **[Watch the 77-second demo ▶](https://ananthsraman.github.io/freescore/demo.html)** &nbsp;·&nbsp; [Take the interactive tour](https://ananthsraman.github.io/freescore/#tour) &nbsp;·&nbsp; [User guide](docs/USER_GUIDE.md) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md) &nbsp;·&nbsp; [Data format](docs/DATA_FORMAT.md)
+**[Open the app →](https://ananthsraman.github.io/standlight/)** &nbsp;·&nbsp; **[Watch the 77-second demo ▶](https://ananthsraman.github.io/standlight/demo.html)** &nbsp;·&nbsp; [Take the interactive tour](https://ananthsraman.github.io/standlight/#tour) &nbsp;·&nbsp; [User guide](docs/USER_GUIDE.md) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md) &nbsp;·&nbsp; [Data format](docs/DATA_FORMAT.md)
 
-<a href="https://ananthsraman.github.io/freescore/demo.html"><img src="docs/media/highlights.gif" width="440" alt="Animated highlights on an iPad: a pedal page turn in a setlist, pencil markings with brass stamps on Arban's First Studies, and a Practice Spot stepping the tempo up from 76 to 81"></a>
+<a href="https://ananthsraman.github.io/standlight/demo.html"><img src="docs/media/highlights.gif" width="440" alt="Animated highlights on an iPad: a pedal page turn in a setlist, pencil markings with brass stamps on Arban's First Studies, and a Practice Spot stepping the tempo up from 76 to 81"></a>
 
-<sub>Highlights from the <a href="https://ananthsraman.github.io/freescore/demo.html">captioned demo video</a>, recorded automatically from the built-in tour.</sub>
+<sub>Highlights from the <a href="https://ananthsraman.github.io/standlight/demo.html">captioned demo video</a>, recorded automatically from the built-in tour.</sub>
 
 </div>
 
@@ -73,7 +77,7 @@ Got a MusicXML part? It transposes in one tap, too.
 - **Security by default.** A strict Content Security Policy (no inline or `eval`'d script), a link opener that only
   allows web addresses and uses `noopener`, sanitized third-party hub data, and OAuth with PKCE for
   Dropbox and OneDrive: tokens live in memory only, and only allowlisted API hosts are contacted.
-- **Tested in a real browser.** 78 tests run in a real browser against a throwaway database, covering import, sync
+- **Tested in a real browser.** 79 tests run in a real browser against a throwaway database, covering import, sync
   rules, every reader layout, pen accuracy, backup and restore, cloud hubs (against simulated APIs) and security
   checks. CI runs them headlessly with Playwright on every pull request.
 - **Decisions backed by measurements.** In-app music recognition was prototyped and then rejected:
@@ -83,7 +87,7 @@ Got a MusicXML part? It transposes in one tap, too.
 ## Run it locally
 
 ```bash
-git clone https://github.com/ananthsraman/freescore.git
+git clone https://github.com/ananthsraman/standlight.git
 cd freescore
 python3 app/serve.py          # http://localhost:8765
 ```
@@ -127,7 +131,7 @@ Built with [PDF.js](https://mozilla.github.io/pdf.js/), [pdf-lib](https://pdf-li
 Demo music (Arban, Bach, Clementi, Tallis and the *Minuet in G*) is real public-domain repertoire from the
 [Mutopia Project](https://www.mutopiaproject.org) and [IMSLP](https://imslp.org); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for each source.
 Developed with the help of [Claude Code](https://claude.com/claude-code).
-freeScore is an independent project and isn't affiliated with forScore or any other app mentioned here.
+Standlight is an independent project and isn't affiliated with forScore or any other app mentioned here.
 
 ## License
 

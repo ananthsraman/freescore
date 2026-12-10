@@ -1,6 +1,6 @@
 # Third-party notices
 
-freeScore includes these unmodified, minified third-party libraries in `app/vendor/`:
+Standlight includes these unmodified, minified third-party libraries in `app/vendor/`:
 
 | Library | Version | License | Used for |
 |---|---|---|---|
@@ -26,7 +26,7 @@ whose typesetters placed these editions in the public domain. The Mutopia footer
 | `bach-prelude-c-bwv846.pdf` | J. S. Bach, *Prelude in C major*, BWV 846 (*Well-Tempered Clavier* I) | [Mutopia piece 5](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5) | Public Domain |
 | `clementi-sonatina-op36-1.pdf` | Muzio Clementi, *Sonatina in C*, Op. 36 No. 1 (pages 3–5 of the edition; cover and adverts removed) | Scan of a G. Schirmer printing, New York, plate 10420 (first issued 1893), from the Sibley Music Library, Eastman School of Music, via [IMSLP #73600](https://imslp.org/wiki/Special:ImagefromIndex/73600), marked Public Domain there | Public Domain |
 | `tallis-o-nata-lux.pdf` | Thomas Tallis, *O nata lux de lumine* (SATB) | *Cantiones sacrae*, 1575 ([Mutopia-2007/04/03-949](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=949)) | Public Domain |
-| `minuet-in-g-concert.musicxml` | *Minuet in G*, BWV Anh. 114 (attributed to Christian Petzold; long credited to J. S. Bach): melody line | Encoded for freeScore from the LilyPond source of Bach-Gesellschaft-based [Mutopia-2017/01/19-75](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=75), typeset by Allen Garvin. The bass line and nothing else was left out; no notes were added or changed. | Public Domain |
+| `minuet-in-g-concert.musicxml` | *Minuet in G*, BWV Anh. 114 (attributed to Christian Petzold; long credited to J. S. Bach): melody line | Encoded for Standlight from the LilyPond source of Bach-Gesellschaft-based [Mutopia-2017/01/19-75](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=75), typeset by Allen Garvin. The bass line and nothing else was left out; no notes were added or changed. | Public Domain |
 
 Tests only use tiny label-only PDFs, which contain no music, and the public-domain Minuet above.
 `scripts/check_demo_kit.py` fails CI if a file in `app/demo-kit/` isn't listed in this table.

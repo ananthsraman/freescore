@@ -140,7 +140,7 @@ export async function importMusicXml(file, path) {
   if (why) throw new Error(why);
   checkScoreXml(xml, 'import');
   let r;
-  try { r = await musicXmlToPdf(xml); } catch (e) { throw new Error('freeScore couldn’t engrave this file (' + e.message + '). Open it in MuseScore, check it, and export it again.'); }
+  try { r = await musicXmlToPdf(xml); } catch (e) { throw new Error('Standlight couldn’t engrave this file (' + e.message + '). Open it in MuseScore, check it, and export it again.'); }
   const { addPdf } = await import('./importer.js');
   const { titleFromFilename } = await import('./util.js');
   const name = (r.title || titleFromFilename(file.name)) + '.pdf';

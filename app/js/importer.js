@@ -1,5 +1,5 @@
 // Importing: PDFs, images, text, zips (with full folder structure), dropped folders,
-// forScore files, freeScore backups, CSV metadata.
+// forScore files, Standlight backups, CSV metadata.
 import { state, newScore, saveScore, putFile, uid, db, notify } from './db.js';
 import { loadDocFromData, inspectPdf, defaultPages, makeThumb, detectCrop } from './pdf.js';
 import { cleanPath, joinPath, guessFromFilename, titleFromFilename, toast, h, sheet, btn } from './util.js';
