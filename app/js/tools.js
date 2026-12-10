@@ -158,6 +158,7 @@ export function stopMetronome() {
   window.dispatchEvent(new CustomEvent('fs:metronome-stop'));
   updateMetroUI();
 }
+export const isMetronomeRunning = () => M.running;
 export function metronomeCommand(cmd, bpm) {
   if (bpm) { M.bpm = clamp(+bpm, 20, 400); }
   if (cmd === 'start') startMetronome(); else if (cmd === 'stop') stopMetronome(); else if (cmd === 'set') updateMetroUI(); else M.running ? stopMetronome() : startMetronome();
