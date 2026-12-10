@@ -660,7 +660,7 @@ test('Lesson demo tour runs all steps without errors', async () => {
   const next = () => [...document.querySelectorAll('.tour-card button')].find(b => /Next|Finish/.test(b.innerText));
   let steps = 1;
   while (next() && !/Finish/.test(next().innerText)) { next().click(); steps++; for (let i = 0; i < 80 && [...document.querySelectorAll('.tour-card button')].some(b => b.innerText.includes('Working')); i++) await sleep(100); await sleep(250); }
-  eq(steps, 9, 'steps'); next().click(); await sleep(300);
+  eq(steps, 12, 'steps'); next().click(); await sleep(300);
   assert(!document.querySelector('.tour-card'), 'card closed'); eq(state.settings.stageLock, false, 'stage lock restored');
   eq(errors.slice(e0), [], 'no errors');
 });
@@ -751,9 +751,11 @@ test('Tour: tapping Next mid-step stops the old step (no leftover toolbars)', as
 test('Tour leads with PDF reading; MusicXML is one later step', async () => {
   const T = await import('../js/tour.js');
   const titles = []; await T.startTour(0); await sleep(300);
-  for (let k = 0; k < 9; k++) { titles.push(document.querySelector('.tour-card b')?.innerText); const n = [...document.querySelectorAll('.tour-card button')].find(b => /Next/.test(b.innerText)); if (!n) break; n.click(); for (let i = 0; i < 80 && [...document.querySelectorAll('.tour-card button')].some(b => b.innerText.includes('Working')); i++) await sleep(100); await sleep(150); }
+  for (let k = 0; k < 12; k++) { titles.push(document.querySelector('.tour-card b')?.innerText); const n = [...document.querySelectorAll('.tour-card button')].find(b => /Next/.test(b.innerText)); if (!n) break; n.click(); for (let i = 0; i < 80 && [...document.querySelectorAll('.tour-card button')].some(b => b.innerText.includes('Working')); i++) await sleep(100); await sleep(150); }
   T.endTour(); await sleep(300);
-  eq(titles.slice(0, 3), ['Meet Standlight', 'Page turns you can trust', 'Markings, made for brass']);
+  eq(titles.slice(0, 3), ['Your library', 'Page turns you can trust', 'Markings']);
+  assert(titles.includes('Takes') && titles.includes('Find Music') && titles.includes('Practice log'), 'newer features have steps');
+  assert(!/\bSay\b|forScore/.test(T.__steps().map(s => s.text + (s.say || '') + (s.vs || '')).join(' ')), 'cards describe the app: no script to read out, no comparisons');
   eq(titles.filter(t => /MusicXML|transpos/i.test(t)).length, 1, 'one MusicXML step'); assert(titles.findIndex(t => /MusicXML/.test(t)) >= 6, 'and it comes late');
 });
 // ---------------- Privacy & security ----------------

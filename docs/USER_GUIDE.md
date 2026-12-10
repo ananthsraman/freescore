@@ -149,7 +149,7 @@ Apple Pencil draws and fingers turn pages, so there are no stray marks. Pressure
 * Backup reminders.
 
 ## 9. Showing it to someone
-*Home › Demo Tour* is a five-minute guided walk-through that does every step itself (pedal page turns and Stage Lock, brass stamps, per-section tempos, Practice Spots, drone and tuner, backup and sync, and at the end a MusicXML part transposed for B♭ trumpet). You tap **Next** and read one line per step. It works offline once the app has been opened.
+*Home › Demo Tour* is a guided tour of the main features on real public-domain music: your library's folders, page turns and Stage Lock, markings and brass stamps, per-section tempos, Practice Spots, Takes, the drone and tuner, the practice log, Find Music, backup and sync, MusicXML transposition and Shared Hubs. Each step sets itself up; you read the card and tap **Next**. It works offline once the app has been opened.
 
 *Home › Sample Music* (always on the Home screen) adds a small library to explore, in *Library › Demo*: Bach's *Brandenburg Concerto No. 2* (full score linked to its trumpet part), his *Cello Suite No. 1* and *Prelude in C*, Clementi's *Sonatina* Op. 36 No. 1 as a scan of a real Schirmer printed edition, and Tallis's *O nata lux*, plus a recital setlist. The tour uses Arban's *First Studies* and the *Minuet in G*. All of it is real public-domain music, from the Mutopia Project and, for the Clementi, IMSLP; the sources are listed in `THIRD_PARTY_NOTICES.md`.
 

@@ -20,20 +20,24 @@ OUT = ROOT / "docs" / "media"      # README GIF
 SITE = ROOT / "app" / "media"      # video + poster, published with the site
 W, H = 820, 1180  # iPad Air held upright: one whole page at a time, as on a music stand
 
-# (tour step, seconds on screen, caption title, caption text). Condensed from the tour's "Say" lines.
+# (tour step, seconds on screen, caption title, caption text): one scene per tour step, in order (the recorder taps
+# Next between scenes). Captions are short versions of the tour cards.
 SCENES = [
-    (0, 6.5, "Real folders, like Files", "Folders inside folders. Importing a zip, a folder or a Google Drive folder keeps its structure."),
-    (1, 8.5, "Page turns you can trust", "Tap or press a pedal to turn. Stage Lock blocks stray taps, and pedals have a double-turn guard."),
-    (2, 9.0, "Markings, made for brass", "Pencil, highlighter and brass stamps: valve fingerings, mutes, T-K tonguing, doits and falls."),
-    (3, 7.5, "A tempo for every section", "Bookmarks keep their own tempo: 108 for Arban No. 28, 60 for the long-note studies."),
-    (4, 9.0, "Practice Spots", "Box a hard passage. Start slow; after three clean reps in a row it offers the next tempo step."),
-    (5, 6.5, "Drone & tuner", "A drone in the piece's key for long tones, and a tuner that can show B♭ note names."),
-    (6, 7.5, "Nothing gets lost", "Backups include every PDF. Device sync keeps the newest edit, and any sync can be undone."),
-    (7, 7.5, "Got a MusicXML? One-tap transposition", "A bonus for MusicXML parts: concert pitch to B♭ trumpet in one tap, linked to the original."),
-    (8, 7.0, "Shared Hubs", "A teacher can share a folder from Google Drive, Dropbox or OneDrive; new music just appears."),
+    (0, 6.0, "Your library", "Real folders inside folders, like Files. Imports keep their folder structure."),
+    (1, 8.5, "Page turns you can trust", "Tap or press a Bluetooth or MIDI pedal. Stage Lock blocks stray taps; a double-turn guard stops skips."),
+    (2, 9.0, "Markings", "Pencil, highlighter and brass stamps: valve fingerings, mutes, T-K tonguing, doits and falls."),
+    (3, 7.0, "A tempo for every section", "Bookmarks keep their own tempo: 108 for Arban No. 28, 60 for the long-note studies."),
+    (4, 8.5, "Practice Spots", "Box a hard passage. Start slow; after three clean reps in a row it offers the next tempo step."),
+    (5, 9.0, "Takes", "Record the whole piece or a section. Playback turns the pages with you; star your best take."),
+    (6, 6.0, "Drone & tuner", "A drone in the piece's key for long tones, and a tuner that can show B♭ note names."),
+    (7, 5.5, "Practice log", "Time on each piece and your own goals. No reminders, ever."),
+    (8, 6.0, "Find Music", "Search IMSLP, Mutopia, OpenScore and CPDL, and import straight into your folders."),
+    (9, 7.0, "Nothing gets lost", "Backups include every PDF, with an optional password. Any sync can be undone."),
+    (10, 7.5, "MusicXML transposition", "A MusicXML part goes from concert pitch to B♭ trumpet in one tap."),
+    (11, 6.5, "Shared Hubs", "A teacher can share a folder from Google Drive, Dropbox or OneDrive; new music just appears."),
 ]
 INTRO_S, OUTRO_S = 3.5, 4.5
-GIF_SCENES = {1: (3.2, 7.6), 2: (1.0, 6.8), 4: (0.8, 6.5)}  # scene -> (start, end) seconds within the scene; no MusicXML scene
+GIF_SCENES = {1: (3.2, 7.6), 2: (1.0, 6.8), 4: (0.8, 6.5), 5: (1.0, 7.5)}  # scene -> (start, end) seconds within the scene; no MusicXML scene
 
 # The recording is shown inside an upright iPad: dark rounded bezel, the 820x1180 screen inside it.
 BEZEL, PAD = 40, 36  # canvas is FW x FH = 972 x 1332: keep app/demo.html's video aspect-ratio in step
@@ -72,7 +76,19 @@ async def turn_pages(page):
     await page.wait_for_timeout(3600)
     await page.keyboard.press("PageDown")  # Arban long notes -> No. 28, the next item in the setlist
 
-ACTIONS = {1: turn_pages, 2: mark_up, 4: clean_reps}
+async def record_take(page):
+    """Takes scene: record a short take of No. 28 (Chrome's fake microphone; the video itself stays silent), turning a page meanwhile."""
+    await page.wait_for_timeout(1200)
+    await page.evaluate("[...document.querySelectorAll('.takes-panel button')].find(b => /Record/.test(b.innerText))?.click()")
+    await page.wait_for_timeout(2200)
+    await page.evaluate("import('./js/viewer.js').then(v => v.next())")
+    await page.wait_for_timeout(1800)
+    await page.evaluate("[...document.querySelectorAll('.takes-panel button')].find(b => /Stop/.test(b.innerText))?.click()")
+    await page.wait_for_timeout(900)
+    await page.evaluate("document.querySelector('.takes-panel .btn.star')?.click()")
+
+
+ACTIONS = {1: turn_pages, 2: mark_up, 4: clean_reps, 5: record_take}
 
 OVERLAY_JS = r"""
 (() => {
@@ -151,9 +167,9 @@ def free_port():
 async def record(p, url, frames_dir):
     exe = os.environ.get("CHROME_PATH")
     # --window-size matters: without it the screencast is cropped to the default window height.
-    args = ["--autoplay-policy=no-user-gesture-required", f"--window-size={W},{H}"]
+    args = ["--autoplay-policy=no-user-gesture-required", f"--window-size={W},{H}", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]  # fake mic for the Takes scene
     b = await (p.chromium.launch(executable_path=exe, args=args) if exe else p.chromium.launch(args=args))
-    ctx = await b.new_context(viewport={"width": W, "height": H}, device_scale_factor=2, color_scheme="light")  # fresh profile
+    ctx = await b.new_context(viewport={"width": W, "height": H}, device_scale_factor=2, color_scheme="light", permissions=["microphone"])  # fresh profile
     page = await ctx.new_page()
     await page.goto(url); await page.wait_for_timeout(1500)
     await page.evaluate(OVERLAY_JS)
