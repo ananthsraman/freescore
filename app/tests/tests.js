@@ -715,6 +715,15 @@ test('Classic look: light by default, no emoji or shouting labels on the main sc
     for (const el of document.querySelectorAll('#content .section-h')) eq(getComputedStyle(el).textTransform, 'none', 'sentence-case heading on ' + r.name);
   }
 });
+test('Engraving size follows the number of staves (songs and quartets fit on fewer pages)', async () => {
+  const X = await import('../js/musicxml.js');
+  const fake = n => ({ Sheet: { Instruments: n.map(k => ({ Staves: Array(k).fill(0) })) } });
+  eq(X.zoomFor(fake([1])), 1.45, 'one-staff part');
+  eq(X.zoomFor(fake([2])), 1.05, 'piano');
+  eq(X.zoomFor(fake([1, 2])), 0.85, 'voice and piano');
+  eq(X.zoomFor(fake([1, 1, 1, 1])), 0.75, 'string quartet');
+  eq(X.zoomFor({}), 1.45, 'unreadable sheet falls back to part size');
+});
 test('Every screen renders without errors', async () => {
   const A = await import('../js/app.js'); const e0 = errors.length;
   const routes = [{ name: 'home' }, { name: 'all' }, { name: 'folder', path: '' }, { name: 'folder', path: 'Brass' }, { name: 'setlists' }, { name: 'setlist', id: window.__sl.id }, { name: 'bookmarks' }, { name: 'recent' }, { name: 'search', q: 'sonatina' },
