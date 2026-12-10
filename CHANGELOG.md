@@ -11,6 +11,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - **Dark theme: selected chips, badges and the metronome's accented beat are readable again.** They used white text on the dark theme's light-blue accent (2.1:1); they now use the theme's dark accent text (8.5:1).
 - **Light theme: sidebar headings and counts are a touch darker,** meeting the 4.5:1 contrast minimum (they were 4.4:1). A test now checks the theme colors in both themes.
 
+### Changed
+- A new test opens every non-destructive score menu action, reader menu entry and Score Info button for both a PDF and a MusicXML score and fails on any error, so a crash like the MusicXML Score Info one can't slip through again.
+
 ## [1.2.1] - 2026-12-10
 
 ### Fixed
