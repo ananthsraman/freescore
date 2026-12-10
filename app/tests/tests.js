@@ -262,6 +262,31 @@ test('Viewer opens in every layout without errors', async () => {
   }
   eq(errors.length, e0, 'no errors');
 });
+test('Upright shows one whole page; sideways shows a spread or one page fit to width, switching on rotation', async () => {
+  const real = { w: innerWidth, h: innerHeight }, desc = { w: Object.getOwnPropertyDescriptor(window, 'innerWidth'), h: Object.getOwnPropertyDescriptor(window, 'innerHeight') };
+  const rotate = async (w, h) => { Object.defineProperty(window, 'innerWidth', { value: w, configurable: true }); Object.defineProperty(window, 'innerHeight', { value: h, configurable: true }); window.dispatchEvent(new Event('resize')); await sleep(450); };
+  const prevL = state.settings.landscape;
+  try {
+    eq(state.settings.landscape, 'spread', 'default: two pages when sideways'); eq(state.settings.displayMode, 'fit');
+    await rotate(820, 1180); await Vw.openScore(S1.id, { page: 0 }); await sleep(500);
+    eq(Vw.layoutMode(), 'single', 'upright: one page'); eq(Vw.V.specs.length, 1); assert(!Vw.V.specs[0].tall, 'upright: the whole page fits');
+    await rotate(1180, 820);
+    eq(Vw.layoutMode(), 'two', 'rotating sideways switches to a spread by itself'); eq(Vw.V.specs.length, 2, 'two pages shown');
+    await D.setSetting('landscape', 'width'); Vw.refreshViewer(); await sleep(450);
+    eq(Vw.displayMode(), 'width'); eq(Vw.V.specs.length, 1, 'one page'); const sp = Vw.V.specs[0];
+    assert(sp.tall && Math.abs(sp.w - (innerWidth - 2 * (innerWidth - sp.w) / 2)) < 2 && sp.w > innerWidth * 0.9, 'fit to width, taller than the screen');
+    eq(Vw.V.scrollY, 0, 'starts at the top');
+    await Vw.next(); await sleep(300);
+    eq(Math.round(Vw.V.scrollY), Math.round(Math.min(sp.h / 2, sp.h - innerHeight)), 'first turn moves down by half a page'); eq(Vw.V.page, 0, 'still the same page');
+    await Vw.prev(); await sleep(300); eq(Vw.V.scrollY, 0, 'back to the top half');
+    await rotate(820, 1180);
+    eq(Vw.displayMode(), 'fit', 'upright is unaffected by the sideways choice'); eq(Vw.layoutMode(), 'single'); assert(!Vw.V.specs[0].tall, 'whole page again');
+  } finally {
+    Vw.closeViewer(); await D.setSetting('landscape', prevL);
+    Object.defineProperty(window, 'innerWidth', desc.w); Object.defineProperty(window, 'innerHeight', desc.h); window.dispatchEvent(new Event('resize')); await sleep(200);
+    eq([innerWidth, innerHeight], [real.w, real.h], 'window size restored');
+  }
+});
 test('Pedals: one press = one page (double-turn guard, held key ignored)', async () => {
   await D.setSetting('twoUp', 'never'); await Vw.openScore(S1.id, { page: 0 }); await sleep(500);
   const key = (k, o = {}) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));

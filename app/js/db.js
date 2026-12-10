@@ -114,6 +114,7 @@ export const DEFAULT_SETTINGS = {
   turnAnimation: 'slide',     // none | slide | fade
   halfPage: false,
   twoUp: 'auto',              // auto (landscape) | always | never
+  landscape: 'spread',        // in landscape: spread (two pages side by side) | width (one page, fit width, turns in halves)
   scrollMode: false,          // continuous vertical scrolling
   displayMode: 'fit',         // fit | width | zoom
   pencilOnly: true,           // Apple Pencil draws, finger turns/pans
