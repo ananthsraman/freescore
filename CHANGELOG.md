@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Changed
+- **The tour is a tour of the app now, not a script.** Each card explains the feature it shows, with no "Say" lines and no comparisons. It covers more of the app in 12 steps: library, page turns (including MIDI pedals), markings, per-section tempo, Practice Spots, **Takes**, drone and tuner, **practice log**, **Find Music**, backups (including password backups), MusicXML and Shared Hubs. The demo video follows it, with a new scene that records a take.
+
 ### Added
 - **Takes for the whole piece or any section.** In the reader, *… › Takes* records the whole piece or one section (a bookmark or movement). Each take starts at the top of its section and remembers your page turns, so playback can turn the pages with you. It also keeps its tempo, date and length. Star the best take for each section, add notes, and compare your latest take with your best. Older recordings show up as whole-piece takes.
 - **MIDI pedal page turning (opt-in).** In *Settings › Page Turning › MIDI pedals & controllers*, a sustain pedal turns forward and a soft pedal turns back, and *Learn* maps any other pedal, key or button. It uses the same double-turn guard as Bluetooth pedals. It needs Web MIDI (Chrome or Edge on Mac, Windows or Android; Safari on iPad doesn't offer it). The MIDI permission is only requested when you turn it on.

@@ -86,7 +86,7 @@ export async function renderSettings(content, top) {
             'To install on iPad: open this page in Safari › Share › Add to Home Screen.'),
         h('div', { class: 'small muted', style: { marginTop: '6px' } }, 'Your music never leaves this device unless you back it up, share it, or publish a hub.'),
         h('div', { class: 'row gap', style: { marginTop: '10px', flexWrap: 'wrap' } },
-          btn('5-minute demo tour', () => import('./tour.js').then(m => m.startTour()), { class: 'sm', icon: 'play' }),
+          btn('Take the tour', () => import('./tour.js').then(m => m.startTour()), { class: 'sm', icon: 'play' }),
           btn('Keyboard shortcuts', shortcuts, { class: 'sm', icon: 'keyboard' }),
           btn('Check for update', async () => { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); toast(r?.waiting ? 'Update ready — reopen Standlight' : 'You have the latest version'); }, { class: 'sm', icon: 'sync' }),
           btn('Reset all settings', async () => { if (await confirmDlg('Reset every setting to default? Your music, setlists and annotations are not touched.', { ok: 'Reset' })) { for (const k of Object.keys(DEFAULT_SETTINGS)) if (!['pins', 'recent', 'customStamps', 'lastBackup', 'driveClientId', 'driveApiKey', 'recordings'].includes(k)) await setSetting(k, structuredClone(DEFAULT_SETTINGS[k])); toast('Settings reset'); } }, { class: 'sm' })))

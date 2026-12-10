@@ -18,7 +18,7 @@ Got a MusicXML part? It transposes in one tap, too.
 ![No build step](https://img.shields.io/badge/build-none-brightgreen)
 ![PWA](https://img.shields.io/badge/PWA-offline%20ready-5a0fc8)
 
-**[Open the app →](https://ananthsraman.github.io/standlight/)** &nbsp;·&nbsp; **[Watch the 77-second demo ▶](https://ananthsraman.github.io/standlight/demo.html)** &nbsp;·&nbsp; [Take the interactive tour](https://ananthsraman.github.io/standlight/#tour) &nbsp;·&nbsp; [User guide](docs/USER_GUIDE.md) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md) &nbsp;·&nbsp; [Data format](docs/DATA_FORMAT.md)
+**[Open the app →](https://ananthsraman.github.io/standlight/)** &nbsp;·&nbsp; **[Watch the 95-second demo ▶](https://ananthsraman.github.io/standlight/demo.html)** &nbsp;·&nbsp; [Take the interactive tour](https://ananthsraman.github.io/standlight/#tour) &nbsp;·&nbsp; [User guide](docs/USER_GUIDE.md) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md) &nbsp;·&nbsp; [Data format](docs/DATA_FORMAT.md)
 
 <a href="https://ananthsraman.github.io/standlight/demo.html"><img src="docs/media/highlights.gif" width="440" alt="Animated highlights on an iPad: a pedal page turn in a setlist, pencil markings with brass stamps on Arban's First Studies, and a Practice Spot stepping the tempo up from 76 to 81"></a>
 
@@ -109,7 +109,7 @@ app/                  the whole web app; deployed as-is to GitHub Pages
   css/app.css         all styling, light and dark
   vendor/             PDF.js, pdf-lib, fflate, OpenSheetMusicDisplay
   tests.html, tests/  in-browser test suite
-  demo.html, media/   the 77-second demo video page
+  demo.html, media/   the 95-second demo video page
 scripts/              headless test runner, screenshot and demo-video generators
 docs/                 user guide, architecture notes, screenshots, README GIF
 .github/              CI, Pages deployment, issue and PR templates
