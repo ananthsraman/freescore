@@ -54,7 +54,7 @@ export function closeTopPanel() {
 }
 
 export function openTool(name, opts = {}) {
-  ({ metronome: openMetronome, tuner: openTuner, drone: openDrone, piano: openPiano, audio: openAudio, recorder: openRecorder, timer: openTimer })[name]?.(opts);
+  ({ metronome: openMetronome, tuner: openTuner, drone: openDrone, piano: openPiano, audio: openAudio, recorder: o => o.score ? import('./takes.js').then(m => m.openTakes(o.score)) : openRecorder(o), timer: openTimer })[name]?.(opts);
 }
 
 // =====================================================================
@@ -159,6 +159,7 @@ export function stopMetronome() {
   updateMetroUI();
 }
 export const isMetronomeRunning = () => M.running;
+export const metronomeBpm = () => M.bpm;
 export function metronomeCommand(cmd, bpm) {
   if (bpm) { M.bpm = clamp(+bpm, 20, 400); }
   if (cmd === 'start') startMetronome(); else if (cmd === 'stop') stopMetronome(); else if (cmd === 'set') updateMetroUI(); else M.running ? stopMetronome() : startMetronome();

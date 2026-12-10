@@ -462,3 +462,6 @@ kbd { font: 12px ui-monospace, monospace; background: var(--bg3); border-radius:
 .lrow .ttl { font-weight: 500; }
 .card .thumb { border-radius: 3px; box-shadow: 0 1px 2px rgba(40, 30, 10, .18), 0 0 0 1px rgba(40, 30, 10, .06); }
 .vbar .vtitle, #viewer .vtitle b { font-family: var(--serif); }
+/* Takes */
+.takes-group { margin-top: 12px; } .takes-group .list { margin-top: 4px; }
+.lrow.take { gap: 6px; padding: 4px 6px; } .btn.star { width: 36px; padding: 0; font-size: 18px; color: var(--muted); } .btn.star.on { color: var(--accent); background: transparent; border-color: transparent; }

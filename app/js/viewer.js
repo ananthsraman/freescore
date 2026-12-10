@@ -682,7 +682,7 @@ export function updateChrome() {
       { label: 'Drone', icon: 'drone', fn: () => import('./tools.js').then(t => t.openTool('drone', { score: sc })) },
       { label: 'Piano / Pitch Pipe', icon: 'piano', fn: () => import('./tools.js').then(t => t.openTool('piano')) },
       { label: 'Audio Tracks', icon: 'music', fn: () => import('./tools.js').then(t => t.openTool('audio', { score: sc })) },
-      { label: 'Record Practice', icon: 'mic', fn: () => import('./tools.js').then(t => t.openTool('recorder', { score: sc })) },
+      { label: 'Takes (Record Yourself)…', icon: 'mic', fn: () => import('./takes.js').then(m => m.openTakes(sc)) },
       { label: 'Reference Video', icon: 'play', fn: () => import('./discover.js').then(d => d.openVideo(sc)) },
       { label: 'Practice Timer', icon: 'clock', fn: () => import('./tools.js').then(t => t.openTool('timer', { score: sc })) },
     ]), { icon: 'tuner', iconOnly: true, class: 'ghost' }),

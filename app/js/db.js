@@ -246,7 +246,7 @@ export function newScore(fields = {}) {
     margin: 0,               // uniform zoom-in amount 0..0.2
     layers: [{ id: 'L1', name: 'Markings', visible: true }],
     links: [], buttons: [], flags: [],
-    audio: [],               // [{id, fileId, name, kind:'track'|'recording', speed, pitch, loop}]
+    audio: [],               // [{id, fileId, name, kind:'track'|'recording', speed, pitch, loop}]; takes add at, dur, section, pages, bpm, best, note
     beatsPerPage: {},        // uid -> beats, for metronome autoturn
     turnTimes: null,         // replay page turns for audio track
     status: '',              // '', learning, polishing, ready, performed

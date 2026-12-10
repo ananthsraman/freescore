@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Takes for the whole piece or any section.** In the reader, *… › Takes* records the whole piece or one section (a bookmark or movement). Each take starts at the top of its section and remembers your page turns, so playback can turn the pages with you. It also keeps its tempo, date and length. Star the best take for each section, add notes, and compare your latest take with your best. Older recordings show up as whole-piece takes.
 - **MIDI pedal page turning (opt-in).** In *Settings › Page Turning › MIDI pedals & controllers*, a sustain pedal turns forward and a soft pedal turns back, and *Learn* maps any other pedal, key or button. It uses the same double-turn guard as Bluetooth pedals. It needs Web MIDI (Chrome or Edge on Mac, Windows or Android; Safari on iPad doesn't offer it). The MIDI permission is only requested when you turn it on.
 
 ## [1.3.0] - 2026-12-10
