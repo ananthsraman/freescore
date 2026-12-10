@@ -321,6 +321,9 @@ export function isStandalone() { return matchMedia('(display-mode: standalone)')
 
 export function escapeHtml(s) { return (s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
+// "1 score", "2 scores"
+export const count = (n, word, many = word + 's') => `${n} ${n === 1 ? word : many}`;
+
 export function hashColor(str) {
   let x = 0; for (const c of str || '') x = (x * 31 + c.charCodeAt(0)) | 0;
   return `hsl(${Math.abs(x) % 360} 55% 52%)`;

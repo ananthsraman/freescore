@@ -8,7 +8,7 @@
 // hub.json: { "name", "notes", "items": [{ "path": "Etudes/Kreutzer", "title", "composers": [], "file": "Etudes/Kreutzer/No2.pdf", "version": "sha-or-date", "tags": [] }],
 //             "setlists": [{ "title", "items": ["Etudes/Kreutzer/No2.pdf", …] }] }
 import { state, saveHub, saveScore, saveSetlist, putFile, db, uid, notify } from './db.js';
-import { h, icon, btn, sheet, toast, promptDlg, confirmDlg, fmtAgo, cleanPath, joinPath, saveFile, menu, baseName } from './util.js';
+import { h, icon, btn, sheet, toast, promptDlg, confirmDlg, fmtAgo, cleanPath, joinPath, saveFile, menu, baseName, count } from './util.js';
 import { addPdf, progressUI } from './importer.js';
 import { defaultPages, loadDocFromData, inspectPdf, makeThumb, forgetDoc } from './pdf.js';
 import { scoresIn, sortScores } from './model.js';
@@ -23,7 +23,7 @@ export async function renderHubs(content, top) {
     h('div', { class: 'banner' }, icon('hub', 28), h('div', {}, h('b', {}, 'One library, kept in sync for everyone. '),
       'A teacher, section leader or band librarian keeps a hub up to date; everyone who subscribes gets new parts, corrections and setlists automatically — no more emailing PDFs. Your own markings stay on your copy.')),
     hubs.length ? h('div', { class: 'list' }, hubs.map(hb => h('div', { class: 'lrow', onclick: () => import('./app.js').then(a => a.go({ name: 'hub', id: hb.id })) },
-      icon('hub', 22), h('div', { class: 'grow' }, h('div', { class: 'ttl' }, hb.name), h('div', { class: 'sub' }, `${scoresIn(hubFolder(hb), true).length} scores · synced ${fmtAgo(hb.lastSync)}` + (hb.error ? ' · ⚠︎ ' + hb.error : ''))),
+      icon('hub', 22), h('div', { class: 'grow' }, h('div', { class: 'ttl' }, hb.name), h('div', { class: 'sub' }, `${count(scoresIn(hubFolder(hb), true).length, 'score')} · synced ${fmtAgo(hb.lastSync)}` + (hb.error ? ' · ⚠︎ ' + hb.error : ''))),
       btn('Sync', e => { e.stopPropagation(); syncHub(hb, true); }, { class: 'sm', icon: 'sync' })))) : null,
     h('div', { class: 'section-h' }, 'Join a hub'),
     h('div', { class: 'row gap wrap' }, btn('Subscribe with a link', () => subscribeFlow(), { icon: 'link', class: 'primary' })),
@@ -183,7 +183,7 @@ export async function autoSyncHubs() {
 async function leaveHub(hb) {
   const n = scoresIn(hubFolder(hb), true).length;
   const choice = await new Promise(res => menu(null, [
-    { label: `Leave and delete its ${n} scores`, icon: 'trash', danger: true, fn: () => res('delete') },
+    { label: `Leave and delete its ${count(n, 'score')}`, icon: 'trash', danger: true, fn: () => res('delete') },
     { label: 'Leave but keep the scores as my own', icon: 'folder', fn: () => res('keep') },
     { label: 'Cancel', fn: () => res(null) },
   ], { title: 'Leave ' + hb.name + '?' }));
@@ -225,7 +225,7 @@ export async function publishHubFlow(folder) {
   const zip = window.fflate.zipSync(files);
   ui.done('Hub package ready');
   const opts = sheet('Publish “' + name + '”', h('div', { class: 'dlg' },
-    h('p', {}, `${items.length} scores packaged.`),
+    h('p', {}, `${count(items.length, 'score')} packaged.`),
     h('div', { class: 'group' },
       h('div', { class: 'gi click', onclick: () => saveFile(new Blob([zip], { type: 'application/zip' }), name + ' (hub).zip') }, icon('zip'), h('div', { class: 'grow' }, h('b', {}, 'Save hub package (.zip)'), h('div', { class: 'small muted' }, 'Upload its contents to GitHub, Netlify or any web host; share the hub.json link.'))),
       state.settings.driveClientId ? h('div', { class: 'gi click', onclick: async () => { opts.close(); const D = await import('./drive.js'); await D.publishFolderToDrive(name, files); } }, icon('drive'), h('div', { class: 'grow' }, h('b', {}, 'Publish to Google Drive'), h('div', { class: 'small muted' }, 'Creates/updates a Drive folder and makes it viewable by link.'))) : null)), { size: 'small' });

@@ -488,10 +488,19 @@ test('Lesson demo tour runs all steps without errors', async () => {
   eq(errors.slice(e0), [], 'no errors');
 });
 test('Tour content is real public-domain music', async () => {
-  const ids = state.settings.lessonDemo; eq(ids.v, 3, 'current tour content'); eq(state.setlists.get(ids.setlist).items.map(i => i.type), ['bookmark', 'bookmark', 'score', 'placeholder'], 'Arban bookmarks before the MusicXML part');
+  const ids = state.settings.lessonDemo; eq(ids.v, 4, 'current tour content');
+  eq(state.scores.get(ids.etude).path, 'Demo Tour/Etudes', 'etude in a nested folder'); eq(state.scores.get(ids.concert).path, 'Demo Tour/Repertoire/Minuet in G', 'minuet two levels down'); eq(state.scores.get(ids.bflat).path, 'Demo Tour/Repertoire/Minuet in G', 'transposed copy beside its original'); eq(state.setlists.get(ids.setlist).items.map(i => i.type), ['bookmark', 'bookmark', 'score', 'placeholder'], 'Arban bookmarks before the MusicXML part');
   eq(state.scores.get(ids.etude).title, 'Arban — First Studies'); eq(state.scores.get(ids.etude).pageCount, 16);
   eq(state.scores.get(ids.concert).title, 'Minuet in G (concert pitch)'); eq(state.scores.get(ids.bflat).title, 'Minuet in G (B♭ trumpet)');
   assert(!/Fanfare|Flexibility|freeScore Demo/.test([...state.scores.values()].map(s => s.title + ' ' + (s.composers || []).join(' ')).join(' ')), 'no invented pieces');
+});
+test('Older tour libraries move into nested folders in place (no rebuild)', async () => {
+  const T = await import('../js/tour.js'); const ids = state.settings.lessonDemo;
+  for (const k of ['etude', 'concert', 'bflat']) { const sc = state.scores.get(ids[k]); sc.path = 'Demo Tour'; await D.saveScore(sc); }
+  await D.setSetting('lessonDemo', { ...ids, v: 3 });
+  const out = await T.ensureLessonDemo();
+  eq(out.etude, ids.etude, 'same scores kept'); eq(state.settings.lessonDemo.v, 4);
+  eq(state.scores.get(ids.etude).path, 'Demo Tour/Etudes'); eq(state.scores.get(ids.bflat).path, 'Demo Tour/Repertoire/Minuet in G');
 });
 test('Tour markings and Practice Spot sit on the printed music, not on blank paper', async () => {
   const P = await import('../js/pdf.js'); const ids = state.settings.lessonDemo; const sc = state.scores.get(ids.etude);

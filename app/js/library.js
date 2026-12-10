@@ -1,6 +1,6 @@
 // Library views: home, folders (file-path browser), lists, setlists, bookmarks, categories, search, trash.
 import { state, db, saveScore, saveSetlist, saveBookmark, saveFolder, setSetting, uid, notify, newScore, putFile, getFileBlob } from './db.js';
-import { h, icon, btn, menu, toast, sheet, confirmDlg, promptDlg, $, $$, fmtDur, fmtAgo, fmtBytes, cleanPath, parentPath, baseName, joinPath, isUnder, hashColor, LABEL_COLORS, norm, pickFiles, debounce, saveFile, safeOpen } from './util.js';
+import { h, icon, btn, menu, toast, sheet, confirmDlg, promptDlg, $, $$, fmtDur, fmtAgo, fmtBytes, cleanPath, parentPath, baseName, joinPath, isUnder, hashColor, LABEL_COLORS, count, norm, pickFiles, debounce, saveFile, safeOpen } from './util.js';
 import * as M from './model.js';
 import { app, go, back, toggleSidebar, longPress, currentFolder } from './app.js';
 import { importItems, itemsFromFileList, itemsFromDataTransfer, ACCEPT_ALL } from './importer.js';
@@ -309,7 +309,7 @@ function renderHome(content, top) {
       return sls.length ? [h('div', { class: 'section-h' }, 'Setlists', h('span', { class: 'grow' }), btn('See All', () => go({ name: 'setlists' }), { class: 'sm ghost' })),
         h('div', { class: 'list' }, sls.map(sl => h('div', { class: 'lrow', onclick: () => go({ name: 'setlist', id: sl.id }) },
           icon(sl.smart ? 'smart' : 'setlist', 20, 'accent'),
-          h('div', { class: 'grow' }, h('div', { class: 'ttl ellipsis' }, sl.title), h('div', { class: 'sub' }, sl.smart ? 'Smart setlist' : `${sl.items.length} items`)),
+          h('div', { class: 'grow' }, h('div', { class: 'ttl ellipsis' }, sl.title), h('div', { class: 'sub' }, sl.smart ? 'Smart setlist' : count(sl.items.length, 'item'))),
           btn('Play', e => { e.stopPropagation(); playSetlist(sl); }, { icon: 'play', iconOnly: true, class: 'ghost sm' }))))] : null; })(),
     pins.length ? [h('div', { class: 'section-h' }, 'Pinned', h('span', { class: 'grow' }), btn('Pin…', () => pinPicker(), { class: 'sm ghost' })), h('div', { class: 'list' }, pins.map((p, i) => hubTile(p, i)))] : null,
     h('div', { class: 'section-h' }, 'Tools'), quickTools(),
@@ -339,10 +339,10 @@ export function pinRoute(p) {
   })[p.type] || { name: 'home' };
 }
 function hubTile(p, i) {
-  const count = p.type === 'folder' ? M.scoresIn(p.ref, true).length + ' scores' : p.type === 'setlist' ? ((state.setlists.get(p.ref)?.items || []).length + ' items') : p.type === 'hub' ? 'Shared hub' : p.type;
+  const what = p.type === 'folder' ? count(M.scoresIn(p.ref, true).length, 'score') : p.type === 'setlist' ? count((state.setlists.get(p.ref)?.items || []).length, 'item') : p.type === 'hub' ? 'Shared hub' : p.type;
   return h('div', { class: 'lrow hub-row', onclick: () => openPin(p) },
     icon({ folder: 'folder', setlist: 'setlist', hub: 'hub', score: 'music', bookmark: 'bookmark', category: 'tag', search: 'search' }[p.type] || 'pin', 20, 'accent'),
-    h('div', { class: 'grow' }, h('div', { class: 'ttl ellipsis' }, p.title), h('div', { class: 'sub' }, count)),
+    h('div', { class: 'grow' }, h('div', { class: 'ttl ellipsis' }, p.title), h('div', { class: 'sub' }, what)),
     btn('Options', e => { e.stopPropagation(); menu(e.currentTarget, [
       { label: 'Rename', icon: 'text', fn: async () => { const t = await promptDlg('Name', { value: p.title }); if (t) { p.title = t; await setSetting('pins', [...state.settings.pins]); } } },
       { label: 'Move Up', icon: 'up', disabled: i === 0, fn: async () => { const a = [...state.settings.pins];[a[i - 1], a[i]] = [a[i], a[i - 1]]; await setSetting('pins', a); } },
@@ -374,7 +374,7 @@ function pinPicker() {
 function renderAll(content, top) {
   const scores = M.liveScores();
   topbar(top, { title: 'All Scores', actions: [btn('Find Duplicates', () => import('./dupes.js').then(m => m.duplicatesSheet()), { icon: 'copy', class: 'sm' }), btn('Import', () => importSheet(''), { icon: 'import', class: 'sm' })] });
-  content.replaceChildren(h('div', { class: 'toolbar2' }, h('span', { class: 'muted small grow' }, `${scores.length} scores`), collectionControls()),
+  content.replaceChildren(h('div', { class: 'toolbar2' }, h('span', { class: 'muted small grow' }, count(scores.length, 'score')), collectionControls()),
     collection(scores, { showPath: true }) || empty('library', 'No scores yet', 'Import some music to get started.', btn('Import', () => importSheet(''), { class: 'primary' })));
 }
 
@@ -406,10 +406,10 @@ function renderFolder(content, top, r) {
 }
 function folderTile(f) {
   const st = M.folderStats(f);
-  const color = state.folders.get(f)?.color || hashColor(baseName(f));
+  const color = state.folders.get(f)?.color; // plain, like Files, unless the user gave the folder a color
   const el = h('div', { class: 'folder-tile', onclick: () => go({ name: 'folder', path: f }) },
-    h('div', { class: 'fi', style: { background: color } }, icon('folder', 20)),
-    h('div', { class: 'grow' }, h('div', { class: 'ellipsis', style: { fontWeight: 600 } }, baseName(f)), h('div', { class: 'small muted' }, `${st.count} scores` + (st.sub ? ` · ${st.sub} folders` : ''))));
+    h('div', { class: 'fi' + (color ? '' : ' plain'), style: color ? { background: color } : {} }, icon('folder', 20)),
+    h('div', { class: 'grow' }, h('div', { class: 'ellipsis', style: { fontWeight: 600 } }, baseName(f)), h('div', { class: 'small muted' }, count(st.count, 'score') + (st.sub ? ' · ' + count(st.sub, 'folder') : ''))));
   el.addEventListener('contextmenu', e => { e.preventDefault(); folderMenu(el, f); });
   longPress(el, () => folderMenu(el, f));
   makeDropTarget(el, { folder: f });
@@ -440,13 +440,13 @@ export function organizeFolder(f) {
   const sel = h('select', { onchange: e => { way = e.target.value; draw(); } }, Object.entries(ways).map(([k, w]) => h('option', { value: k }, w.label)));
   draw();
   const sh = sheet('Organize “' + baseName(f) + '”', h('div', { class: 'dlg' },
-    h('p', { class: 'small' }, `Sort the ${scores.length} scores sitting directly in this folder into subfolders. Setlists, bookmarks and annotations are unaffected; aliases are kept.`),
+    h('p', { class: 'small' }, `Sort the ${count(scores.length, 'score')} sitting directly in this folder into subfolders. Setlists, bookmarks and annotations are unaffected; aliases are kept.`),
     h('label', { class: 'field' }, 'Group by', sel), preview,
     h('div', { class: 'row gap end' }, btn('Cancel', () => sh.close()), btn('Organize', async () => {
       sh.close();
       const B = await import('./backup.js'); await B.autoSnapshot(true, 'Before organizing ' + f);
       for (const s of scores) { s.path = joinPath(f, ways[way].key(s).replace(/\//g, '-')); await saveScore(s); await M.createFolder(s.path); }
-      toast(`Organized ${scores.length} scores — undo from Backup › Safety snapshots`, 5000);
+      toast(`Organized ${count(scores.length, 'score')} — undo from Backup › Safety snapshots`, 5000);
     }, { class: 'primary' }))), { size: 'small' });
 }
 
@@ -464,7 +464,7 @@ export function folderMenu(anchor, f) {
     { label: 'Share as Hub…', icon: 'hub', fn: () => import('./hubs.js').then(m => m.publishHubFlow(f)) },
     '-',
     { label: 'Delete Folder (keep scores)', icon: 'trash', danger: true, fn: async () => { if (await confirmDlg(`Delete “${f}”? Its scores move up to “${parentPath(f) || 'Files'}”.`, { ok: 'Delete Folder', danger: true })) { await M.deleteFolder(f, false); if (isUnder(currentFolder(), f)) go({ name: 'folder', path: parentPath(f) }, { replace: true }); } } },
-    { label: 'Delete Folder and Scores', icon: 'trash', danger: true, fn: async () => { const n = M.scoresIn(f, true).length; if (await confirmDlg(`Move “${f}” and ${n} scores to Recently Deleted?`, { ok: 'Delete', danger: true })) { await M.deleteFolder(f, true); go({ name: 'folder', path: parentPath(f) }, { replace: true }); } } },
+    { label: 'Delete Folder and Scores', icon: 'trash', danger: true, fn: async () => { const n = M.scoresIn(f, true).length; if (await confirmDlg(`Move “${f}” and ${count(n, 'score')} to Recently Deleted?`, { ok: 'Delete', danger: true })) { await M.deleteFolder(f, true); go({ name: 'folder', path: parentPath(f) }, { replace: true }); } } },
   ], { title: f });
 }
 
@@ -526,7 +526,7 @@ function setlistRow(sl) {
   const n = sl.smart ? M.smartResults(sl.smart).length : (sl.items || []).length;
   const el = h('div', { class: 'lrow', onclick: () => go({ name: 'setlist', id: sl.id }) },
     icon(sl.smart ? 'smart' : 'setlist', 22),
-    h('div', { class: 'grow' }, h('div', { class: 'ttl ellipsis' }, sl.title), h('div', { class: 'sub' }, `${n} items` + (sl.folder ? ' · ' + sl.folder : '') + (sl.date ? ' · ' + sl.date : '') + (sl.smart ? ' · smart' : ''))),
+    h('div', { class: 'grow' }, h('div', { class: 'ttl ellipsis' }, sl.title), h('div', { class: 'sub' }, count(n, 'item') + (sl.folder ? ' · ' + sl.folder : '') + (sl.date ? ' · ' + sl.date : '') + (sl.smart ? ' · smart' : ''))),
     btn('Play', e => { e.stopPropagation(); playSetlist(sl); }, { icon: 'play', iconOnly: true, class: 'ghost' }));
   el.addEventListener('contextmenu', e => { e.preventDefault(); setlistMenu(el, sl); });
   longPress(el, () => setlistMenu(el, sl));
@@ -597,7 +597,7 @@ function renderSetlist(content, top, r) {
   });
   const entries = M.expandSetlist(sl);
   const totalDur = entries.reduce((a, e) => a + (e.score?.duration || 0), 0);
-  const info = h('div', { class: 'toolbar2' }, h('span', { class: 'muted small grow' }, `${entries.length} items` + (totalDur ? ` · total ${fmtDur(totalDur)}` : '') + (sl.date ? ` · ${sl.date}` : '') + (sl.smart ? ' · Smart setlist (updates automatically)' : ' · Drag ≡ to reorder')),
+  const info = h('div', { class: 'toolbar2' }, h('span', { class: 'muted small grow' }, count(entries.length, 'item') + (totalDur ? ` · total ${fmtDur(totalDur)}` : '') + (sl.date ? ` · ${sl.date}` : '') + (sl.smart ? ' · Smart setlist (updates automatically)' : ' · Drag ≡ to reorder')),
     btn((sl.noteLog || []).length ? `Notes (${sl.noteLog.length})` : 'Notes', () => setlistInfo(sl), { class: 'sm ghost', icon: 'info', title: 'Date, venue and notes for this setlist' }));
   if (!entries.length) { content.replaceChildren(info, empty('setlist', 'Empty setlist', sl.smart ? 'No scores match these rules yet.' : 'Add scores, bookmarks, a live folder or placeholders.')); return; }
   const list = h('div', { class: 'list' });
@@ -608,7 +608,7 @@ function renderSetlist(content, top, r) {
       let label, sub, onopen, thumb = null;
       if (it.type === 'score') { const s = state.scores.get(it.id); if (!s || s.deletedAt) { label = '(missing score)'; } else { label = s.title; sub = subline(s); thumb = s.thumb; onopen = () => playSetlist(sl, entryIndexFor(sl, idx)); } }
       else if (it.type === 'bookmark') { const b = state.bookmarks.get(it.id); const s = b && state.scores.get(b.scoreId); label = b ? b.title : '(missing bookmark)'; sub = s ? `Bookmark in ${s.title} · pp. ${b.start}–${b.end}` : ''; thumb = s?.thumb; onopen = () => playSetlist(sl, entryIndexFor(sl, idx)); }
-      else if (it.type === 'folder') { const n = M.scoresIn(it.id, it.recursive).length; label = baseName(it.id); sub = `Live folder · ${n} scores · ${it.id}`; onopen = () => go({ name: 'folder', path: it.id }); }
+      else if (it.type === 'folder') { const n = M.scoresIn(it.id, it.recursive).length; label = baseName(it.id); sub = `Live folder · ${count(n, 'score')} · ${it.id}`; onopen = () => go({ name: 'folder', path: it.id }); }
       else { label = it.title; sub = 'Placeholder'; }
       const row = h('div', { class: 'lrow', 'data-idx': idx },
         h('span', { class: 'handle' }, icon('menu', 20)),
@@ -667,7 +667,7 @@ export function editSmart(sl) {
       return h('div', { class: 'row gap' }, f, op, v, h('datalist', { id: listId }, sugg.map(x => h('option', { value: x }))), btn('Remove', () => { smart.rules.splice(i, 1); draw(); upd(); }, { icon: 'close', iconOnly: true, class: 'ghost' }));
     }));
   };
-  const upd = () => { const n = M.smartResults(smart).length; preview.textContent = `${n} scores match right now`; };
+  const upd = () => { const n = M.smartResults(smart).length; preview.textContent = n === 1 ? '1 score matches right now' : `${n} scores match right now`; };
   draw(); upd();
   const s = sheet(sl ? 'Edit Smart Setlist' : 'New Smart Setlist', h('div', { class: 'dlg' }, title,
     h('div', { class: 'row gap' }, 'Match', h('select', { style: { width: 'auto' }, onchange: e => { smart.match = e.target.value; upd(); } }, h('option', { value: 'all', selected: smart.match === 'all' }, 'all rules'), h('option', { value: 'any', selected: smart.match === 'any' }, 'any rule'))),
@@ -747,13 +747,13 @@ function renderCategory(content, top, r) {
 function renderCatScores(content, top, r) {
   topbar(top, { title: r.value, actions: [btn('Pin', () => pin({ type: 'category', field: r.field, ref: r.value, title: r.value }), { icon: 'pin', class: 'sm' })] });
   const list = M.scoresWith(r.field, r.value);
-  content.replaceChildren(h('div', { class: 'toolbar2' }, h('span', { class: 'muted small grow' }, `${M.CATEGORY_FIELDS[r.field] || r.field}: ${list.length} scores`), collectionControls()), collection(list, { showPath: true }));
+  content.replaceChildren(h('div', { class: 'toolbar2' }, h('span', { class: 'muted small grow' }, `${M.CATEGORY_FIELDS[r.field] || r.field}: ${count(list.length, 'score')}`), collectionControls()), collection(list, { showPath: true }));
 }
 
 // ---------- Trash ----------
 function renderTrash(content, top) {
   const items = M.trashedScores();
-  topbar(top, { title: 'Recently Deleted', actions: [items.length ? btn('Empty', async () => { if (await confirmDlg(`Permanently delete ${items.length} scores? This cannot be undone.`, { ok: 'Delete Forever', danger: true })) { for (const s of items) await purgeScore(s); } }, { class: 'sm danger' }) : null] });
+  topbar(top, { title: 'Recently Deleted', actions: [items.length ? btn('Empty', async () => { if (await confirmDlg(`Permanently delete ${count(items.length, 'score')}? This cannot be undone.`, { ok: 'Delete Forever', danger: true })) { for (const s of items) await purgeScore(s); } }, { class: 'sm danger' }) : null] });
   content.replaceChildren(h('p', { class: 'muted small' }, 'Deleted scores stay here for 30 days.'),
     items.length ? h('div', { class: 'list' }, items.map(s => h('div', { class: 'lrow' },
       s.thumb ? h('img', { class: 'mini', src: s.thumb }) : h('div', { class: 'mini' }),
