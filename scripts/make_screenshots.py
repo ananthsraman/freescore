@@ -23,8 +23,8 @@ def main():
             exe = os.environ.get("CHROME_PATH")
             args = ["--autoplay-policy=no-user-gesture-required"]
             b = p.chromium.launch(executable_path=exe, args=args) if exe else p.chromium.launch(args=args)
-            # iPad Air landscape, retina
-            page = b.new_context(viewport={"width": 1180, "height": 820}, device_scale_factor=2, color_scheme="light").new_page()
+            # iPad Air held upright (portrait), retina: how most musicians use it on a stand
+            page = b.new_context(viewport={"width": 820, "height": 1180}, device_scale_factor=2, color_scheme="light").new_page()
             page.goto(f"http://localhost:{port}/")
             page.wait_for_timeout(1500)
             page.evaluate("""async () => {
