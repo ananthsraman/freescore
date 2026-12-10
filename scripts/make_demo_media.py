@@ -293,15 +293,13 @@ def make_gif(frames_dir, index, out_gif, fps=8, width=440):
 
 
 def update_pages(seconds, mb):
-    """Keep app/demo.html (title, transcript, file size) and the README link in step with SCENES and the new video."""
-    import html, re
+    """Keep app/demo.html (title, file size) and the README link in step with the new video."""
+    import re
     dp = ROOT / "app" / "demo.html"; d = dp.read_text()
-    items = "\n".join(f"    <li><b>{html.escape(t, quote=False)}.</b> {html.escape(c, quote=False)}</li>" for _, _, t, c in SCENES)
-    d, n1 = re.subn(r"(<h2>What the video shows</h2>\s*<ol>\n)[\s\S]*?(\n  </ol>)", lambda m: m.group(1) + items + m.group(2), d)
     d, n2 = re.subn(r"in \d+ seconds", f"in {seconds} seconds", d)
     d = re.sub(r"\d+-second demo", f"{seconds}-second demo", d)
     d, n3 = re.subn(r"\(MP4, [\d.]+ MB\)", f"(MP4, {mb:.1f} MB)", d)
-    assert n1 == 1 and n2 >= 1 and n3 == 1, "app/demo.html no longer matches the expected layout"
+    assert n2 >= 1 and n3 == 1, "app/demo.html no longer matches the expected layout"
     dp.write_text(d)
     rp = ROOT / "README.md"; rp.write_text(re.sub(r"\d+-second demo", f"{seconds}-second demo", rp.read_text()))
 
