@@ -1,5 +1,5 @@
 // freeScore service worker: app shell cached for full offline use; updates in background.
-const VERSION = 'fs-v10';
+const VERSION = 'fs-v11';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs', 'vendor/pdf-lib.min.js', 'vendor/fflate.min.js', 'vendor/osmd.min.js', 'demo-kit/minuet-in-g-concert.musicxml', 'demo-kit/arban-first-studies.pdf',
   ...['app', 'db', 'util', 'pdf', 'model', 'library', 'viewer', 'annotate', 'annotate-draw', 'tools', 'importer', 'forscore', 'export', 'pages', 'links', 'backup', 'hubs', 'drive', 'discover', 'dashboard', 'settings', 'demo', 'spots', 'dupes', 'sync', 'musicxml', 'tour', 'notes', 'find', 'boot-guard', 'cloudhubs'].map(m => `js/${m}.js`)];

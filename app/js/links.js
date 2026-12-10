@@ -102,7 +102,7 @@ export function buttonsEditor() {
     if (choice === 'url') { action.url = await promptDlg('Link', { placeholder: 'https://' }); if (action.url && !/^(https?:|mailto:|tel:)/i.test(action.url.trim())) action.url = 'https://' + action.url.trim().replace(/^[a-z]+:\/*/i, ''); }
     if (choice === 'score') { const t = await promptDlg('Score title (search)'); const s = [...state.scores.values()].find(x => x.title.toLowerCase().includes((t || '').toLowerCase())); if (!s) return toast('No match'); action.scoreId = s.id; }
     if (choice === 'bookmark') { const t = await promptDlg('Bookmark title (search)'); const b = [...state.bookmarks.values()].find(x => x.title.toLowerCase().includes((t || '').toLowerCase())); if (!b) return toast('No match'); action.bookmarkId = b.id; }
-    const label = await promptDlg('Button label (short)', { value: { page: '→' + (action.page || ''), metronome: '♩', audio: '▶', drone: '~', tuner: '♮', next: '»', url: '🔗' }[choice] || '•' });
+    const label = await promptDlg('Button label (short)', { value: { page: '→' + (action.page || ''), metronome: '♩', audio: '▶', drone: '~', tuner: '♮', next: '»', url: '↗' }[choice] || '•' });
     sc.buttons.push({ id: uid('u'), uid: p.uid, x: p.x, y: p.y, action, label: (label || '•').slice(0, 4) });
     await saveScore(sc); pane.refresh(); drawList();
   }, markers);

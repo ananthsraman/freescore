@@ -20,7 +20,7 @@ export async function renderSettings(content, top) {
   const find = h('input', { type: 'search', placeholder: 'Find a setting…', style: { maxWidth: '360px', marginBottom: '8px' } });
   const body = h('div', {},
     group('Appearance', [
-      choice('theme', 'App theme', [['auto', 'Match iPad'], ['light', 'Light'], ['dark', 'Dark']]),
+      choice('theme', 'App theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match iPad']]),
       choice('pageTheme', 'Page colour', [['normal', 'White paper'], ['sepia', 'Sepia (easy on eyes)'], ['dim', 'Dimmed'], ['night', 'Night (inverted)'], ['contrast', 'High contrast']], 'Night mode inverts the music so dark stages stay dark'),
       choice('libraryView', 'Library layout', [['grid', 'Covers'], ['list', 'List']]),
       toggle('showBookmarksInLibrary', 'Show bookmarks alongside scores', 'Bookmarked pieces inside a book appear in folders and search like real scores'),

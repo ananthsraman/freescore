@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Changed
+- **Classic look.** A light, warm paper theme by default (Dark and Match iPad remain in Settings), one ink-blue accent, a serif for score titles and headings, a plainer sidebar, and sentence-case headings. Home is calmer: setlists and pinned items are plain lists, and the tools are a single row. Practice Spots are marked in red pencil. Emoji and celebratory messages are gone from the interface.
 - **Demo leads with PDF reading.** The tour, the demo video, the README highlights GIF and the demo page now start with page turns, Stage Lock, markings, per-section tempos and Practice Spots. MusicXML transposition is one short scene near the end, and Find Music lists the PDF libraries first, with OpenScore's MusicXML as a bonus.
 - The demo video, poster and GIF are shown inside an iPad frame; the intro and outro cards are plain, without gradients.
 - The tour's practice setlist plays the two Arban bookmarks before the MusicXML part (existing tour libraries are updated in place), and the drone step uses the Arban book's key.

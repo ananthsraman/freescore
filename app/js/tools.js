@@ -309,7 +309,7 @@ function drawHist(cv) {
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = 'rgba(48,164,108,.15)'; ctx.fillRect(0, H / 2 - H * 0.05, W, H * 0.1);
   ctx.strokeStyle = 'rgba(128,128,128,.4)'; ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
-  ctx.strokeStyle = '#e8573a'; ctx.lineWidth = 3; ctx.beginPath();
+  ctx.strokeStyle = '#a4372d'; ctx.lineWidth = 3; ctx.beginPath();
   let pen = false;
   T.hist.forEach((v, i) => { const x = i / 139 * W; if (v == null) { pen = false; return; } const y = H / 2 - clamp(v, -50, 50) / 50 * (H / 2 - 4); pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; });
   ctx.stroke();
@@ -562,7 +562,7 @@ function openTimer(opts = {}) {
   const tick = () => {
     const el = acc + (running ? Date.now() - start : 0);
     disp.textContent = countdown ? fmtDur(Math.max(0, countdown * 60 - el / 1000)) : fmtDur(el / 1000);
-    if (countdown && el / 1000 >= countdown * 60 && running) { running = false; acc = countdown * 60000; blip(audio().currentTime, 880, .6, 'sine', audio().destination, .8); toast('Practice block done! 🎉'); }
+    if (countdown && el / 1000 >= countdown * 60 && running) { running = false; acc = countdown * 60000; blip(audio().currentTime, 880, .6, 'sine', audio().destination, .8); toast('Practice block finished.'); }
     raf = requestAnimationFrame(tick);
   };
   const toggle = btn('Start', () => {

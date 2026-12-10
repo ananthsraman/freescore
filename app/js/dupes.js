@@ -57,9 +57,9 @@ export function duplicatesSheet() {
   const draw = () => {
     const { exact, similar } = findDuplicates();
     const row = s => h('div', { class: 'lrow' }, s.thumb ? h('img', { class: 'mini', src: s.thumb }) : icon('music', 18),
-      h('div', { class: 'grow' }, h('div', { class: 'ttl' }, s.title), h('div', { class: 'sub' }, `📁 ${s.path || 'Files'} · ${s.pageCount} pp · ${s.openedAt ? 'played ' + fmtAgo(s.openedAt) : 'never opened'}`)));
+      h('div', { class: 'grow' }, h('div', { class: 'ttl' }, s.title), h('div', { class: 'sub' }, `${s.path || 'Files'} · ${s.pageCount} pp · ${s.openedAt ? 'played ' + fmtAgo(s.openedAt) : 'never opened'}`)));
     body.replaceChildren(
-      !exact.length && !similar.length ? h('p', { class: 'muted' }, 'No duplicates found. 🎉') : null,
+      !exact.length && !similar.length ? h('p', { class: 'muted' }, 'No duplicates found.') : null,
       exact.length ? [
         h('div', { class: 'row gap' }, h('div', { class: 'group-title grow' }, `Identical files (${exact.length} groups)`),
           btn('Merge All', async () => { let n = 0; for (const g of exact) { await mergeGroup(g); n += g.length - 1; } toast(`Merged ${n} copies — they now appear as aliases`); draw(); }, { class: 'sm primary' })),

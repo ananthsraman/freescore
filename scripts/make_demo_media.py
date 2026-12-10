@@ -36,7 +36,7 @@ INTRO_S, OUTRO_S = 3.5, 4.5
 GIF_SCENES = {1: (3.2, 7.6), 2: (1.0, 6.8), 4: (0.8, 6.5)}  # scene -> (start, end) seconds within the scene; no MusicXML scene
 
 # The recording is shown inside a landscape iPad: dark rounded bezel, the 1180x820 screen inside it.
-BEZEL, PAD = 40, 36
+BEZEL, PAD = 40, 36  # canvas is FW x FH = 1332 x 972: keep app/demo.html's video aspect-ratio in step
 FW, FH = W + 2 * (BEZEL + PAD), H + 2 * (BEZEL + PAD)
 PAPER = (236, 232, 225)
 
@@ -81,12 +81,12 @@ OVERLAY_JS = r"""
     #demo-cap { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 9999; max-width: 780px; width: max-content;
       background: rgba(12,12,14,.86); color: #f4f4f5; border-radius: 14px; padding: 12px 20px 13px; box-shadow: 0 8px 30px rgba(0,0,0,.45);
       font: 500 19px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; transition: opacity .35s; pointer-events: none; }
-    #demo-cap b { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #ff8a5c; margin-bottom: 3px; }
+    #demo-cap b { display: block; font-size: 14px; font-weight: 600; color: #b8cbec; margin-bottom: 2px; }
     #demo-card { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      background: #161618; color: #f4f4f5; transition: opacity .6s;
+      background: #f7f4ee; color: #23211e; transition: opacity .6s;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    #demo-card .logo { font-size: 64px; font-weight: 300; letter-spacing: -.01em; } #demo-card .logo b { color: #ff8a5c; font-weight: 700; }
-    #demo-card .tag { font-size: 22px; color: #c9c9cf; } #demo-card .url { font-size: 18px; color: #ff8a5c; margin-top: 10px; }`;
+    #demo-card .logo { font-family: 'Iowan Old Style', Palatino, Georgia, serif; font-size: 66px; font-weight: 400; } #demo-card .logo b { color: #2b4c7e; font-weight: 600; }
+    #demo-card .tag { font-size: 22px; color: #5d584f; } #demo-card .url { font-size: 18px; color: #2b4c7e; margin-top: 10px; }`;
   document.head.append(css);
   window.__cap = (t, s) => {
     let el = document.getElementById('demo-cap');
@@ -152,7 +152,7 @@ async def record(p, url, frames_dir):
     # --window-size matters: without it the screencast is cropped to the default window height.
     args = ["--autoplay-policy=no-user-gesture-required", f"--window-size={W},{H}"]
     b = await (p.chromium.launch(executable_path=exe, args=args) if exe else p.chromium.launch(args=args))
-    ctx = await b.new_context(viewport={"width": W, "height": H}, device_scale_factor=2, color_scheme="dark")  # fresh profile
+    ctx = await b.new_context(viewport={"width": W, "height": H}, device_scale_factor=2, color_scheme="light")  # fresh profile
     page = await ctx.new_page()
     await page.goto(url); await page.wait_for_timeout(1500)
     await page.evaluate(OVERLAY_JS)

@@ -24,7 +24,7 @@ def main():
             args = ["--autoplay-policy=no-user-gesture-required"]
             b = p.chromium.launch(executable_path=exe, args=args) if exe else p.chromium.launch(args=args)
             # iPad Air landscape, retina
-            page = b.new_context(viewport={"width": 1180, "height": 820}, device_scale_factor=2, color_scheme="dark").new_page()
+            page = b.new_context(viewport={"width": 1180, "height": 820}, device_scale_factor=2, color_scheme="light").new_page()
             page.goto(f"http://localhost:{port}/")
             page.wait_for_timeout(1500)
             page.evaluate("""async () => {
@@ -41,11 +41,12 @@ def main():
                 page.evaluate(f"import('./js/tour.js').then(T => T.startTour({step}))")
                 page.wait_for_timeout(wait_ms); page.evaluate(hide)
                 page.screenshot(path=OUT / f"{name}.png")
-            tour_shot(2, "transpose", 1200)       # transpose dialog on the concert-pitch part
+            # Tour step numbers (js/tour.js STEPS): 2 markings, 4 Practice Spots, 6 backup, 7 MusicXML transposition
+            tour_shot(2, "annotate", 3500)        # brass stamps + pen tools
+            tour_shot(4, "practice-spots", 3000)  # Practice Spots tempo ladder
+            tour_shot(6, "backup", 2500)          # backup, restore and sync
+            tour_shot(7, "transpose", 1200)       # transpose dialog on the concert-pitch part
             page.wait_for_timeout(3000); page.evaluate(hide); page.screenshot(path=OUT / "reader-bflat.png")
-            tour_shot(4, "annotate", 3500)        # brass stamps + pen tools
-            tour_shot(5, "practice-spots", 3000)  # Practice Spots tempo ladder
-            tour_shot(9, "backup", 2500)          # backup, restore and sync
             page.evaluate("import('./js/tour.js').then(T => T.endTour())")
             b.close()
     finally:
