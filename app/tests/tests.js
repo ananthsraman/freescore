@@ -1298,6 +1298,15 @@ test('On a phone, opening a tool panel shrinks the other open panels so the musi
   }
 });
 
+test('The practice dashboard states facts and gives no advice', async () => {
+  const A = await import('../js/app.js'); A.go({ name: 'dashboard' }); await sleep(500);
+  const heads = [...document.querySelectorAll('.section-h')].map(e => e.innerText);
+  assert(heads.length > 3, 'sections shown');
+  const advice = heads.filter(t => /^(keep|try|don.t|remember|practi[cs]e more|time to|you should)|\bshould\b|fresh/i.test(t));
+  eq(advice, [], 'no section heading tells you what to do');
+  A.go({ name: 'home' }, { replace: true });
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
