@@ -111,6 +111,7 @@ With an iPad keyboard, a Bluetooth page turner or Full Keyboard Access:
 | S | Continuous scrolling on or off |
 | H | Half-page turns on or off |
 | Escape | Close the nearest menu or tool panel, then stop annotating, then close the score |
+| ? | Show these shortcuts (also *… › Keyboard Shortcuts*) |
 <!-- /reader-keys -->
 
   ⌘Z and ⇧⌘Z undo and redo ink. With Stage Lock on, only page turns, Home, End, N, P and M work, so a stray key can't open anything mid-performance.
