@@ -106,7 +106,7 @@ export const state = {
 };
 
 export const DEFAULT_SETTINGS = {
-  theme: 'auto',              // auto | light | dark
+  theme: 'light',             // light (default) | dark | auto
   pageTheme: 'normal',        // normal | sepia | night | contrast
   pageTurn: 'tap-swipe',      // tap zones + swipe
   pedalDebounce: 350,         // ms: ignore a second pedal press this soon (stops accidental double turns)

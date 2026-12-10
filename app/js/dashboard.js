@@ -45,7 +45,7 @@ export async function renderDashboard(content, top) {
   content.replaceChildren(
     h('div', { class: 'stat-row' },
       stat(fmtDur(sum(today.getTime())), 'Today'), stat(fmtDur(sum(startOfWeek())), 'This week'), stat(fmtDur(sum(now - 30 * 864e5)), 'Last 30 days'),
-      stat(streak + (streak === 1 ? ' day' : ' days'), 'Streak 🔥'), stat(fmtDur(sessions.reduce((a, s) => a + s.seconds, 0)), 'All time')),
+      stat(streak + (streak === 1 ? ' day' : ' days'), 'Days in a row'), stat(fmtDur(sessions.reduce((a, s) => a + s.seconds, 0)), 'All time')),
     goals.length ? [h('div', { class: 'section-h' }, 'Goals'), h('div', { class: 'stat-row' }, goals.map(g => goalCard(g, sessions)))] : null,
     h('div', { class: 'section-h' }, 'Practice Spots'), (await import('./spots.js')).spotsSection(),
     h('div', { class: 'section-h' }, 'Last 14 days'), bars, labels,

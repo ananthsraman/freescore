@@ -195,7 +195,7 @@ export async function openSpot(sc, sp) {
     sp.reps = [...(sp.reps || []), { at: Date.now(), ok, bpm: sp.bpm }].slice(-300);
     sp.lastAt = Date.now();
     const n = streakOf(sp);
-    if (ok && n >= STREAK_TO_MASTER && sp.bpm >= sp.goal && !sp.mastered) { sp.mastered = true; toast(`🎉 “${sp.title}” mastered at ${sp.bpm} BPM`, 4000); }
+    if (ok && n >= STREAK_TO_MASTER && sp.bpm >= sp.goal && !sp.mastered) { sp.mastered = true; toast(`“${sp.title}” reached its goal at ${sp.bpm} BPM`, 4000); }
     else if (ok && n === STREAK_TO_BUMP && sp.bpm < sp.goal) toast(`Three clean — ready for ${Math.min(sp.goal, sp.bpm + sp.step)}? Tap +`, 3000);
     if (!ok && sp.reps.slice(-3).every(r => !r.ok) && sp.reps.length >= 3) toast('Three misses — try one step slower', 3000);
     await save(); redraw();
@@ -215,7 +215,7 @@ async function goToSpot(sc, sp, openPanel = true) {
 // Interleaved practice: pick an unmastered spot, weighted towards ones not practised recently.
 export async function randomSpot() {
   const list = allSpots().filter(x => !x.spot.mastered);
-  if (!list.length) return toast(allSpots().length ? 'Every spot is mastered 🎉' : 'No practice spots yet — open a score › Tools › Mark Practice Spot');
+  if (!list.length) return toast(allSpots().length ? 'Every spot has reached its goal.' : 'No practice spots yet — open a score › Tools › Mark Practice Spot');
   const now = Date.now();
   const w = list.map(x => 1 + Math.min(14, (now - (x.spot.lastAt || 0)) / 864e5));
   let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;

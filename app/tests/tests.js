@@ -705,6 +705,16 @@ test('Cloud sign-in: tokens stay in memory; forged or stale redirects are refuse
   C._setTokenForTests('dropbox', null); await D.setSetting('dropboxAppKey', '');
 });
 
+test('Classic look: light by default, no emoji or shouting labels on the main screens', async () => {
+  eq(D.DEFAULT_SETTINGS.theme, 'light', 'light theme by default');
+  const A = await import('../js/app.js'); const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}]/u;
+  for (const r of [{ name: 'home' }, { name: 'dashboard' }, { name: 'backup' }, { name: 'settings' }, { name: 'imslp' }, { name: 'setlists' }]) {
+    A.go(r); await sleep(300);
+    const txt = document.querySelector('#content').innerText;
+    assert(!emoji.test(txt.replace(/[♩♪♫♭♮♯★☆⚑]/g, '')), 'no emoji on ' + r.name + ': ' + (txt.match(emoji) || [])[0]);
+    for (const el of document.querySelectorAll('#content .section-h')) eq(getComputedStyle(el).textTransform, 'none', 'sentence-case heading on ' + r.name);
+  }
+});
 test('Every screen renders without errors', async () => {
   const A = await import('../js/app.js'); const e0 = errors.length;
   const routes = [{ name: 'home' }, { name: 'all' }, { name: 'folder', path: '' }, { name: 'folder', path: 'Brass' }, { name: 'setlists' }, { name: 'setlist', id: window.__sl.id }, { name: 'bookmarks' }, { name: 'recent' }, { name: 'search', q: 'sonatina' },

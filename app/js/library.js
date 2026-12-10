@@ -98,7 +98,7 @@ export function scoreRow(s, ctx) {
     s.thumb ? h('img', { class: 'mini', src: s.thumb, loading: 'lazy' }) : h('div', { class: 'mini' }),
     h('div', { class: 'grow' },
       h('div', { class: 'ttl ellipsis' }, s.title, ' ', ...labelDots(s)),
-      h('div', { class: 'sub ellipsis' }, subline(s) || '—', ctx.showPath && s.path ? '  ·  📁 ' + s.path : '')),
+      h('div', { class: 'sub ellipsis' }, subline(s) || '—', ctx.showPath && s.path ? '  ·  ' + s.path : '')),
     s.rating ? h('span', { class: 'stars' }, stars(s.rating)) : null,
     s.favorite ? icon('star', 16) : null,
     btn('Info', e => { e.stopPropagation(); editScore(s); }, { icon: 'info', iconOnly: true, class: 'ghost' }));
@@ -290,35 +290,34 @@ function renderHome(content, top) {
   if (!all.length) {
     content.replaceChildren(
       h('div', { class: 'empty' }, h('div', { class: 'logo' }, 'free', h('b', {}, 'Score')),
-        h('h3', {}, 'Your music library lives here'),
-        h('p', {}, 'Import PDFs, whole folders (as .zip), your forScore library, or grab scores from IMSLP.'),
+        h('h3', {}, 'No music yet'),
+        h('p', {}, 'Import PDFs, a zipped folder or a forScore backup.'),
         h('div', { class: 'row gap', style: { justifyContent: 'center', flexWrap: 'wrap', marginTop: '16px' } },
           btn('Import Files', () => importSheet(''), { icon: 'import', class: 'primary' }),
-          btn('Switch from forScore', () => go({ name: 'import', tab: 'forscore' }), { icon: 'zap' }),
+          btn('Import from forScore', () => go({ name: 'import', tab: 'forscore' }), { icon: 'import' }),
           btn('Find Music', () => go({ name: 'imslp' }), { icon: 'globe' }),
           btn('Try a Demo Score', () => import('./demo.js').then(m => m.makeDemo()), { icon: 'music' }),
-          btn('5-Minute Demo Tour', () => import('./tour.js').then(m => m.startTour()), { icon: 'play' }))),
+          btn('Demo Tour', () => import('./tour.js').then(m => m.startTour()), { icon: 'play' }))),
       quickTools());
     return;
   }
   import('./app.js').then(a => { if (a.backupDue()) $('#home-banner')?.replaceChildren(h('div', { class: 'banner' }, icon('cloud'), h('div', { class: 'grow' }, h('b', {}, 'Time for a backup. '), `Last backup: ${fmtAgo(state.settings.lastBackup)}. Save your whole library to iCloud, a USB drive or Google Drive.`), btn('Back Up Now', () => go({ name: 'backup' }), { class: 'primary sm' }))); });
   content.replaceChildren(
     h('div', { id: 'home-banner' }),
-    recent.length ? [h('div', { class: 'section-h' }, 'Continue Playing'), h('div', { class: 'hero' }, recent.map(s => scoreCard(s, { list: recent.map(x => x.id) })))] : null,
-    (() => { const sls = [...state.setlists.values()].filter(x => !x.hubId || true).sort((a, b) => (b.playedAt || b.updatedAt || 0) - (a.playedAt || a.updatedAt || 0)).slice(0, 6);
-      return sls.length ? [h('div', { class: 'section-h' }, 'Setlists', h('span', { class: 'grow' }), btn('All', () => go({ name: 'setlists' }), { class: 'sm ghost' })),
-        h('div', { class: 'folders' }, sls.map(sl => h('div', { class: 'folder-tile', onclick: () => go({ name: 'setlist', id: sl.id }) },
-          h('div', { class: 'fi', style: { background: sl.smart ? '#8e4ec6' : '#0090ff' } }, icon(sl.smart ? 'smart' : 'setlist', 20)),
-          h('div', { class: 'grow' }, h('div', { class: 'ellipsis', style: { fontWeight: 600 } }, sl.title), h('div', { class: 'small muted' }, sl.smart ? 'Smart setlist' : `${sl.items.length} items`)),
+    recent.length ? [h('div', { class: 'section-h' }, 'Recently Opened'), h('div', { class: 'hero' }, recent.map(s => scoreCard(s, { list: recent.map(x => x.id) })))] : null,
+    (() => { const sls = [...state.setlists.values()].sort((a, b) => (b.playedAt || b.updatedAt || 0) - (a.playedAt || a.updatedAt || 0)).slice(0, 5);
+      return sls.length ? [h('div', { class: 'section-h' }, 'Setlists', h('span', { class: 'grow' }), btn('See All', () => go({ name: 'setlists' }), { class: 'sm ghost' })),
+        h('div', { class: 'list' }, sls.map(sl => h('div', { class: 'lrow', onclick: () => go({ name: 'setlist', id: sl.id }) },
+          icon(sl.smart ? 'smart' : 'setlist', 20, 'accent'),
+          h('div', { class: 'grow' }, h('div', { class: 'ttl ellipsis' }, sl.title), h('div', { class: 'sub' }, sl.smart ? 'Smart setlist' : `${sl.items.length} items`)),
           btn('Play', e => { e.stopPropagation(); playSetlist(sl); }, { icon: 'play', iconOnly: true, class: 'ghost sm' }))))] : null; })(),
-    h('div', { class: 'section-h' }, 'Pinned Hubs', h('span', { class: 'grow' }), btn('Pin…', () => pinPicker(), { icon: 'pin', class: 'sm' })),
-    pins.length ? h('div', { class: 'hubs' }, pins.map((p, i) => hubTile(p, i))) : h('p', { class: 'muted small' }, 'Pin folders, setlists, smart lists, scores or shared hubs here for one-tap access. Long-press anything in the library and choose “Pin as Hub”.'),
-    h('div', { class: 'section-h' }, 'Quick Tools'), quickTools(),
+    pins.length ? [h('div', { class: 'section-h' }, 'Pinned', h('span', { class: 'grow' }), btn('Pin…', () => pinPicker(), { class: 'sm ghost' })), h('div', { class: 'list' }, pins.map((p, i) => hubTile(p, i)))] : null,
+    h('div', { class: 'section-h' }, 'Tools'), quickTools(),
     h('div', { class: 'section-h' }, 'Recently Added'),
     collection(M.sortScores(all, 'added').slice(0, 12), { noSort: true }));
 }
 function quickTools() {
-  const t = (label, ic, fn) => h('button', { onclick: fn }, icon(ic, 24), label);
+  const t = (label, ic, fn) => h('button', { onclick: fn }, icon(ic, 20), label);
   return h('div', { class: 'quick' },
     t('Metronome', 'metronome', () => import('./tools.js').then(m => m.openTool('metronome'))),
     t('Tuner', 'tuner', () => import('./tools.js').then(m => m.openTool('tuner'))),
@@ -340,17 +339,14 @@ export function pinRoute(p) {
   })[p.type] || { name: 'home' };
 }
 function hubTile(p, i) {
-  const color = p.color || hashColor(p.title + p.type);
   const count = p.type === 'folder' ? M.scoresIn(p.ref, true).length + ' scores' : p.type === 'setlist' ? ((state.setlists.get(p.ref)?.items || []).length + ' items') : p.type === 'hub' ? 'Shared hub' : p.type;
-  const el = h('div', { class: 'hub-tile', style: { background: `linear-gradient(135deg, ${color}, color-mix(in srgb, ${color} 60%, #000))` }, onclick: () => openPin(p) },
-    icon({ folder: 'folder', setlist: 'setlist', hub: 'hub', score: 'music', bookmark: 'bookmark', category: 'tag', search: 'search' }[p.type] || 'pin', 26),
-    h('div', {}, h('div', { class: 'ht' }, p.title), h('div', { class: 'hs' }, count)),
-    h('button', { class: 'unpin', title: 'Options', onclick: e => { e.stopPropagation(); menu(e.currentTarget, [
-      { label: 'Rename', icon: 'text', fn: async () => { const t = await promptDlg('Hub name', { value: p.title }); if (t) { p.title = t; await setSetting('pins', [...state.settings.pins]); } } },
-      { label: 'Color', icon: 'sun', fn: () => menu(null, Object.entries(LABEL_COLORS).map(([n, c]) => ({ label: n, fn: async () => { p.color = c; await setSetting('pins', [...state.settings.pins]); } }))) },
-      { label: 'Move Left', icon: 'back', disabled: i === 0, fn: async () => { const a = [...state.settings.pins];[a[i - 1], a[i]] = [a[i], a[i - 1]]; await setSetting('pins', a); } },
-      { label: 'Unpin', icon: 'close', danger: true, fn: () => unpin(i) }]); } }, icon('more', 16)));
-  return el;
+  return h('div', { class: 'lrow hub-row', onclick: () => openPin(p) },
+    icon({ folder: 'folder', setlist: 'setlist', hub: 'hub', score: 'music', bookmark: 'bookmark', category: 'tag', search: 'search' }[p.type] || 'pin', 20, 'accent'),
+    h('div', { class: 'grow' }, h('div', { class: 'ttl ellipsis' }, p.title), h('div', { class: 'sub' }, count)),
+    btn('Options', e => { e.stopPropagation(); menu(e.currentTarget, [
+      { label: 'Rename', icon: 'text', fn: async () => { const t = await promptDlg('Name', { value: p.title }); if (t) { p.title = t; await setSetting('pins', [...state.settings.pins]); } } },
+      { label: 'Move Up', icon: 'up', disabled: i === 0, fn: async () => { const a = [...state.settings.pins];[a[i - 1], a[i]] = [a[i], a[i - 1]]; await setSetting('pins', a); } },
+      { label: 'Unpin', icon: 'close', danger: true, fn: () => unpin(i) }]); }, { icon: 'more', iconOnly: true, class: 'ghost sm' }));
 }
 function openPin(p) {
   if (p.type === 'score') return openScore(p.ref);
@@ -439,7 +435,7 @@ export function organizeFolder(f) {
   const draw = () => {
     const groups = new Map();
     for (const s of scores) { const k = ways[way].key(s).replace(/\//g, '-'); groups.set(k, (groups.get(k) || 0) + 1); }
-    preview.replaceChildren(...[...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, n]) => h('div', {}, `📁 ${f}/${k} — ${n} score${n > 1 ? 's' : ''}`)));
+    preview.replaceChildren(...[...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, n]) => h('div', {}, `${f}/${k} — ${n} score${n > 1 ? 's' : ''}`)));
   };
   const sel = h('select', { onchange: e => { way = e.target.value; draw(); } }, Object.entries(ways).map(([k, w]) => h('option', { value: k }, w.label)));
   draw();
@@ -612,7 +608,7 @@ function renderSetlist(content, top, r) {
       let label, sub, onopen, thumb = null;
       if (it.type === 'score') { const s = state.scores.get(it.id); if (!s || s.deletedAt) { label = '(missing score)'; } else { label = s.title; sub = subline(s); thumb = s.thumb; onopen = () => playSetlist(sl, entryIndexFor(sl, idx)); } }
       else if (it.type === 'bookmark') { const b = state.bookmarks.get(it.id); const s = b && state.scores.get(b.scoreId); label = b ? b.title : '(missing bookmark)'; sub = s ? `Bookmark in ${s.title} · pp. ${b.start}–${b.end}` : ''; thumb = s?.thumb; onopen = () => playSetlist(sl, entryIndexFor(sl, idx)); }
-      else if (it.type === 'folder') { const n = M.scoresIn(it.id, it.recursive).length; label = '📁 ' + baseName(it.id); sub = `Live folder · ${n} scores · ${it.id}`; onopen = () => go({ name: 'folder', path: it.id }); }
+      else if (it.type === 'folder') { const n = M.scoresIn(it.id, it.recursive).length; label = baseName(it.id); sub = `Live folder · ${n} scores · ${it.id}`; onopen = () => go({ name: 'folder', path: it.id }); }
       else { label = it.title; sub = 'Placeholder'; }
       const row = h('div', { class: 'lrow', 'data-idx': idx },
         h('span', { class: 'handle' }, icon('menu', 20)),
@@ -692,7 +688,7 @@ function bookmarkList(bms) {
     const el = h('div', { class: 'lrow', onclick: () => openScore(b.scoreId, { bookmark: b.id }) },
       s?.thumb ? h('img', { class: 'mini', src: s.thumb }) : h('div', { class: 'mini' }),
       icon('bookmark', 18),
-      h('div', { class: 'grow' }, h('div', { class: 'ttl ellipsis' }, b.title), h('div', { class: 'sub ellipsis' }, `${s?.title || '?'} · ${b.start === b.end ? 'p. ' + b.start : `pp. ${b.start}–${b.end}`}` + (b.path ? ' · 📁 ' + b.path : ''))),
+      h('div', { class: 'grow' }, h('div', { class: 'ttl ellipsis' }, b.title), h('div', { class: 'sub ellipsis' }, `${s?.title || '?'} · ${b.start === b.end ? 'p. ' + b.start : `pp. ${b.start}–${b.end}`}` + (b.path ? ' · ' + b.path : ''))),
       b.color ? h('span', { class: 'dot', style: { background: b.color } }) : null);
     const bm = () => menu(el, [
       { label: 'Open', icon: 'book', fn: () => openScore(b.scoreId, { bookmark: b.id }) },
@@ -821,7 +817,7 @@ export function pickFolder(title, onPick, { note = '', start = '' } = {}) {
     const subs = M.childFolders(cur);
     body.replaceChildren(
       note ? h('p', { class: 'small muted' }, note) : null,
-      h('div', { class: 'row gap' }, cur ? btn('Up', () => { cur = parentPath(cur); draw(); }, { icon: 'back', class: 'sm' }) : null, h('b', { class: 'grow ellipsis' }, '📁 ' + (cur || 'Files'))),
+      h('div', { class: 'row gap' }, cur ? btn('Up', () => { cur = parentPath(cur); draw(); }, { icon: 'back', class: 'sm' }) : null, h('b', { class: 'grow ellipsis' }, cur || 'Files')),
       h('div', { class: 'list' }, subs.length ? subs.map(f => h('div', { class: 'lrow', onclick: () => { cur = f; draw(); } }, icon('folder', 20), h('div', { class: 'grow' }, baseName(f)), icon('fwd', 16))) : h('div', { class: 'lrow muted' }, 'No subfolders')),
       h('div', { class: 'row gap' },
         btn('New Folder', async () => { const n = await promptDlg('New folder in ' + (cur || 'Files')); if (n) { cur = joinPath(cur, n); await M.createFolder(cur); draw(); } }, { icon: 'plus' }),
@@ -927,9 +923,9 @@ export function editScore(s, draft = null) {
   const starSel = (k, max, sym) => { const w = h('div', { class: 'row gap' }); const draw = () => w.replaceChildren(...Array.from({ length: max }, (_, i) => h('button', { type: 'button', class: 'btn sm ' + (i < d[k] ? 'on' : ''), onclick: () => { d[k] = d[k] === i + 1 ? 0 : i + 1; draw(); } }, sym))); draw(); return w; };
   const durIn = h('input', { type: 'text', value: d.duration ? fmtDur(d.duration) : '', placeholder: 'm:ss' });
   durIn.addEventListener('input', () => { const p = durIn.value.split(':').map(Number); d.duration = p.length === 2 ? p[0] * 60 + p[1] : p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : (+p[0] || 0) * 60; });
-  const pathBtn = btn('📁 ' + (d.path || 'Files'), () => pickFolder('Folder', f => { d.path = f; pathBtn.lastChild.textContent = '📁 ' + (f || 'Files'); }), { class: 'sm' });
+  const pathBtn = btn(d.path || 'Files', () => pickFolder('Folder', f => { d.path = f; pathBtn.lastChild.textContent = f || 'Files'; }), { class: 'sm' });
   const aliasBox = h('div', { class: 'chips' });
-  const drawAliases = () => aliasBox.replaceChildren(...(d.aliases || []).map((a, i) => h('span', { class: 'chip' }, '🔗 ' + a, h('span', { class: 'x', onclick: () => { d.aliases.splice(i, 1); drawAliases(); } }, '✕'))),
+  const drawAliases = () => aliasBox.replaceChildren(...(d.aliases || []).map((a, i) => h('span', { class: 'chip' }, a, h('span', { class: 'x', onclick: () => { d.aliases.splice(i, 1); drawAliases(); } }, '✕'))),
     h('button', { class: 'chip', type: 'button', onclick: () => pickFolder('Also show in…', f => { d.aliases = [...new Set([...(d.aliases || []), f])]; drawAliases(); }) }, '+ Also show in folder'));
   drawAliases();
   d.related = [...(d.related || [])];
@@ -1001,7 +997,7 @@ function batchEdit(ids) {
 // ---------- Import ----------
 export function importSheet(dest = '') {
   dest = cleanPath(dest);
-  const destBtn = btn('📁 ' + (dest || 'Files'), () => pickFolder('Import into', f => { dest = f; destBtn.lastChild.textContent = '📁 ' + (f || 'Files'); }), { class: 'sm' });
+  const destBtn = btn(dest || 'Files', () => pickFolder('Import into', f => { dest = f; destBtn.lastChild.textContent = f || 'Files'; }), { class: 'sm' });
   const combine = h('input', { type: 'checkbox' });
   const enhance = h('input', { type: 'checkbox' });
   const go_ = async (files) => { if (!files.length) return; s.close(); await importItems(itemsFromFileList(files), dest, { combineImages: combine.checked, enhance: enhance.checked }); };

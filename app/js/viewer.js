@@ -473,7 +473,7 @@ async function prevItem() {
   await openScore(it.scoreId, keep);
 }
 function flashEdge(dir) {
-  const f = h('div', { class: 'turn-flash', style: { background: `linear-gradient(${dir > 0 ? 270 : 90}deg, rgba(232,87,58,.35), transparent 30%)` } });
+  const f = h('div', { class: 'turn-flash', style: { background: `linear-gradient(${dir > 0 ? 270 : 90}deg, rgba(43,76,126,.22), transparent 30%)` } });
   V.el.append(f); setTimeout(() => f.remove(), 260);
 }
 
