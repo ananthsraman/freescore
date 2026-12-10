@@ -976,6 +976,38 @@ test('Escape in the library closes the menu, then the tool panel, then the sheet
   esc(); await sleep(250);
   assert(!document.querySelector('.sheet-wrap'), 'sheet closed last');
 });
+test('Every score menu action and Score Info button runs without errors, for PDF and MusicXML scores', async () => {
+  // Opens each non-destructive entry of the library context menu, the reader's … menu and Score Info's buttons.
+  // (Score Info once crashed for every MusicXML score; this keeps that kind of bug from coming back.)
+  const L = await import('../js/library.js'), A = await import('../js/app.js');
+  const SKIP = /^(Delete|Move to Recently Deleted|Remove|Record|Export|Share|Download|Duplicate|Look up on IMSLP|Reference Video|Back to Library|Close|Cancel|Save|Open|Done|Red|Orange|Yellow|Green|Blue|Purple|Gray|★|◆|\+|Add)/;
+  const tidy = async () => { U.closeMenus(); for (let i = 0; i < 4; i++) U.closeTopSheet(); document.querySelectorAll('.sheet-wrap, .fpanel').forEach(e => e.remove()); (await import('../js/annotate.js')).stopAnnotating?.(); await sleep(40); };
+  const labelsOf = sel => [...new Set([...document.querySelectorAll(sel)].filter(b => b.offsetParent).map(b => (b.getAttribute('aria-label') || b.textContent).trim()))].filter(l => l.length > 1 && !SKIP.test(l));
+  const runAll = async (name, opener, sel) => {
+    await opener(); await sleep(250); const labels = labelsOf(sel); await tidy();
+    assert(labels.length >= 2, name + ': found the actions');
+    for (const lbl of labels) {
+      const e0 = errors.length; await opener(); await sleep(120);
+      [...document.querySelectorAll(sel)].find(b => b.offsetParent && (b.getAttribute('aria-label') || b.textContent).trim() === lbl)?.click();
+      await sleep(250); await tidy();
+      eq(errors.slice(e0), [], `${name} › ${lbl}`);
+    }
+    return labels.length;
+  };
+  const mx = window.__mx && state.scores.get(window.__mx.id); assert(mx, 'MusicXML fixture from the import test');
+  let n = 0;
+  for (const sc of [S1, mx]) {
+    const info = () => L.editScore(state.scores.get(sc.id));
+    n += await runAll(sc.title + ' Score Info', info, '.sheet-wrap button');
+    const ctx = async () => { A.go({ name: 'folder', path: sc.path }); await sleep(150); document.querySelector(`[data-id="${sc.id}"]`).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); };
+    n += await runAll(sc.title + ' context menu', ctx, '.popmenu button');
+    await Vw.openScore(sc.id, { page: 0 }); await sleep(500);
+    n += await runAll(sc.title + ' reader menu', async () => { Vw.updateChrome(); Vw.V.topBar.querySelector('button[aria-label="Tools"]').click(); }, '.popmenu button');
+    await Vw.closeViewer(); await sleep(200);
+  }
+  assert(n >= 30, 'ran ' + n + ' actions');
+  A.go({ name: 'home' });
+});
 test('Every screen renders without errors', async () => {
   const A = await import('../js/app.js'); const e0 = errors.length;
   const routes = [{ name: 'home' }, { name: 'all' }, { name: 'folder', path: '' }, { name: 'folder', path: 'Brass' }, { name: 'setlists' }, { name: 'setlist', id: window.__sl.id }, { name: 'bookmarks' }, { name: 'recent' }, { name: 'search', q: 'sonatina' },
