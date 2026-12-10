@@ -30,12 +30,16 @@ SCENES = [
     (4, 8.5, "Practice Spots", "Box a hard passage. Start slow; after three clean reps in a row it offers the next tempo step."),
     (5, 9.0, "Takes", "Record the whole piece or a section. Playback turns the pages with you; star your best take."),
     (6, 6.0, "Drone & tuner", "A drone in the piece's key for long tones, and a tuner that can show B♭ note names."),
-    (7, 5.5, "Practice log", "Time on each piece and your own goals. No reminders, ever."),
+    (7, 5.5, "Practice log", "Time on each piece, progress toward your goals, and pieces to keep fresh."),
     (8, 6.0, "Find Music", "Search IMSLP, Mutopia, OpenScore and CPDL, and import straight into your folders."),
     (9, 7.0, "Nothing gets lost", "Backups include every PDF, with an optional password. Any sync can be undone."),
     (10, 7.5, "MusicXML transposition", "A MusicXML part goes from concert pitch to B♭ trumpet in one tap."),
     (11, 6.5, "Shared Hubs", "A teacher can share a folder from Google Drive, Dropbox or OneDrive; new music just appears."),
 ]
+# Soundtrack: Bach, Prelude No. 1 in C major, BWV 846, performed by Kimiko Ishizaka (Open Well-Tempered Clavier), CC0.
+# A real recording, not generated: https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier,_Book_1_-_01_Prelude_No._1_in_C_major,_BWV_846.ogg
+MUSIC = pathlib.Path(__file__).resolve().parent / "media" / "bwv846-ishizaka.ogg"
+
 INTRO_S, OUTRO_S = 3.5, 4.5
 GIF_SCENES = {1: (3.2, 7.6), 2: (1.0, 6.8), 4: (0.8, 6.5), 5: (1.0, 7.5)}  # scene -> (start, end) seconds within the scene; no MusicXML scene
 
@@ -133,10 +137,19 @@ window.encode = async (index, fps, mime) => {
   const cache = new Map(); const want = i => { if (i < frames.length && !cache.has(i)) cache.set(i, load(i)); };
   for (let i = 0; i < 40; i++) want(i);
   let shown = await cache.get(0); draw(shown);
-  const rec = new MediaRecorder(c.captureStream(fps), { mimeType: mime, videoBitsPerSecond: 6e6 });
+  // Soundtrack: a real CC0 recording (see THIRD_PARTY_NOTICES), played in real time alongside the frames, faded in and out
+  const ac = new AudioContext({ sampleRate: 48000 }); const music = await fetch('music.ogg').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b));
+  const dest = ac.createMediaStreamDestination(), gain = ac.createGain(), src = ac.createBufferSource();
+  src.buffer = music; src.connect(gain).connect(dest);
+  const stream = new MediaStream([...c.captureStream(fps).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6e6, audioBitsPerSecond: 160000 });
   const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const stopped = new Promise(r => rec.onstop = r);
   rec.start(1000);
+  const a0 = ac.currentTime + 0.05, V = 0.8, fadeOut = Math.min(end, music.duration) - 3.5;
+  gain.gain.setValueAtTime(0, a0); gain.gain.linearRampToValueAtTime(V, a0 + 1.5);
+  gain.gain.setValueAtTime(V, a0 + fadeOut); gain.gain.linearRampToValueAtTime(0, a0 + fadeOut + 3.2);
+  src.start(a0);
   const t0 = performance.now(); let cur = 0;
   await new Promise(done => {
     const tick = async () => {
@@ -151,7 +164,7 @@ window.encode = async (index, fps, mime) => {
     };
     tick();
   });
-  rec.stop(); await stopped;
+  rec.stop(); await stopped; src.stop(); ac.close();
   const blob = new Blob(chunks, { type: mime });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'demo.mp4'; document.body.append(a); a.click();
   return blob.size;
@@ -223,19 +236,21 @@ async def record(p, url, frames_dir):
 
 async def encode(p, frames_dir, index, out_mp4):
     exe = os.environ.get("CHROME_PATH")
-    b = await (p.chromium.launch(executable_path=exe) if exe else p.chromium.launch())
+    args = ["--autoplay-policy=no-user-gesture-required"]  # the soundtrack starts without a click
+    b = await (p.chromium.launch(executable_path=exe, args=args) if exe else p.chromium.launch(args=args))
     ctx = await b.new_context(viewport={"width": FW, "height": FH}, accept_downloads=True)
     page = await ctx.new_page()
     async def serve(route):
         path = route.request.url.split("media.localhost/", 1)[1]
         if path == "": return await route.fulfill(body=ENCODER_HTML, content_type="text/html")
         if path == "bezel.png": return await route.fulfill(path=str(frames_dir.parent / "bezel.png"), content_type="image/png")
+        if path == "music.ogg": return await route.fulfill(path=str(MUSIC), content_type="audio/ogg")
         await route.fulfill(path=str(frames_dir / path.split("/", 1)[1]), content_type="image/jpeg")
     await page.route("http://media.localhost/**", serve)
     await page.goto("http://media.localhost/")
     index = {"frames": index["frames"], "end": index["end"]}
     async with page.expect_download(timeout=0) as dl:
-        size = await page.evaluate("([i]) => encode(i, 30, 'video/mp4;codecs=avc1.640028')", [index])
+        size = await page.evaluate("([i]) => encode(i, 30, 'video/mp4;codecs=avc1.640028,mp4a.40.2')", [index])
     await (await dl.value).save_as(out_mp4)
     await b.close()
     return size

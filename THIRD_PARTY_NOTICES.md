@@ -15,7 +15,7 @@ repository is under the MIT License in [LICENSE](LICENSE).
 ## Demo music
 
 All music in the demo library, the Demo Tour, the screenshots and the demo video is real, public-domain repertoire.
-None of it was composed or generated for this project. Every file comes from the [Mutopia Project](https://www.mutopiaproject.org),
+None of it was composed or generated for this project. Every score comes from the [Mutopia Project](https://www.mutopiaproject.org),
 whose typesetters placed these editions in the public domain. The Mutopia footer and reference number are kept on each PDF.
 
 | File in `app/demo-kit/` | Work | Edition (Mutopia ID) | License |
@@ -28,5 +28,13 @@ whose typesetters placed these editions in the public domain. The Mutopia footer
 | `tallis-o-nata-lux.pdf` | Thomas Tallis, *O nata lux de lumine* (SATB) | *Cantiones sacrae*, 1575 ([Mutopia-2007/04/03-949](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=949)) | Public Domain |
 | `minuet-in-g-concert.musicxml` | *Minuet in G*, BWV Anh. 114 (attributed to Christian Petzold; long credited to J. S. Bach): melody line | Encoded for Standlight from the LilyPond source of Bach-Gesellschaft-based [Mutopia-2017/01/19-75](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=75), typeset by Allen Garvin. The bass line and nothing else was left out; no notes were added or changed. | Public Domain |
 
+### Demo video soundtrack
+
+The demo video plays a real recording, faded in and out under the picture. It was not generated or synthesized.
+
+| File in `scripts/media/` | Recording | Source | License |
+|---|---|---|---|
+| `bwv846-ishizaka.ogg` | J. S. Bach, *Prelude No. 1 in C major*, BWV 846 (*Well-Tempered Clavier* I), performed by Kimiko Ishizaka on piano, from the *Open Well-Tempered Clavier* (welltemperedclavier.org) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier,_Book_1_-_01_Prelude_No._1_in_C_major,_BWV_846.ogg) (SHA-1 `520967d5e00d780e1e9ff6344dbbf0bf414530c1`) | CC0 |
+
 Tests only use tiny label-only PDFs, which contain no music, and the public-domain Minuet above.
-`scripts/check_demo_kit.py` fails CI if a file in `app/demo-kit/` isn't listed in this table.
+`scripts/check_demo_kit.py` fails CI if a file in `app/demo-kit/` or `scripts/media/` isn't listed in these tables.
