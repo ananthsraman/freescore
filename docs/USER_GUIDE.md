@@ -98,8 +98,12 @@ Apple Pencil draws and fingers turn pages, so there are no stray marks. Pressure
 * **Dashboard**: time today, this week and all time; streaks; a 6-month heatmap; most-practised pieces; repertoire by status; "keep these fresh" reminders; goals with progress rings; and a weekly report to share with a teacher.
 
 ## 7. Finding music
-* **IMSLP** search is built in. Open a work to see every edition with its editor and publisher. Download opens IMSLP in Safari (respecting their disclaimer and copyright rules). Then *Import downloaded file* files it under `IMSLP/<Composer>/<Title>` with metadata filled in.
-* **Look up on IMSLP** (in any score's Info): fills in the proper title, composer, catalogue number, style and instrumentation for a messily named PDF.
+* **Find Music** (sidebar) searches free sheet-music libraries. Pick *All libraries* or one library; freeScore remembers your last choice. Every result shows its library, licence and edition.
+  * **OpenScore** (Lieder and String Quartets): MusicXML files under CC0. *Import* brings one in with a single tap, into `OpenScore/<composer>`, with the source link and licence saved as a note.
+  * **Mutopia**: searched in the app, with each piece's licence read from its LilyPond file. *Open site* opens the piece's folder on mutopiaproject.org, where you download the PDF.
+  * **IMSLP** and **CPDL** don't let web apps read their catalogues, so *Open* runs your search on their own sites. Licences vary by edition there: check them before you download.
+  * Only clearly Public Domain or CC0 files download inside the app, and only from the library's own host. Everything else opens the library's site. Downloaded a file? *Import a downloaded file…* is at the bottom of the screen.
+* **Look up on IMSLP** (in any score's Info) opens an IMSLP search for that score's title and composer.
 * **Web**: shortcuts to free music libraries, plus "import from link".
 * **Google Drive**: the *Files › Google Drive* option works in every import or backup sheet with no setup. For full-Drive browsing, importing whole folder trees with their paths, backing up directly to Drive and publishing hubs, set up a free Client ID (Settings › Google Drive › How do I get these?).
 
@@ -123,4 +127,4 @@ Apple Pencil draws and fingers turn pages, so there are no stray marks. Pressure
 * **Why there's no built-in music recognition:** we tested the best open-source engine (oemer) on clean, computer-engraved trumpet parts. It got only about 22–64% of notes fully right, took minutes per page, and needed a 110 MB download. Dedicated apps do this far better, so *Transpose for…* hands off to them instead.
 
 ## 11. Tests
-Open `/tests.html` on the same server (or run `python scripts/run_browser_tests.py`). 58 automated checks run in a separate, throwaway database covering import, forScore parsing, MusicXML, search, setlists, duplicates, every reader layout, pedals, Stage Lock, pen strokes, backup and restore, sync rules, the demo tour and its public-domain content, PDF-to-MusicXML conversion, privacy (no outside requests) and security (code injection, unsafe links, hostile hub listings, the CSP, Dropbox/OneDrive hubs against simulated Dropbox and Microsoft responses: sync rules, allowed hosts, sign-in checks and tokens never saved), and big-library speed. Your real library is never touched.
+Open `/tests.html` on the same server (or run `python scripts/run_browser_tests.py`). 59 automated checks run in a separate, throwaway database covering import, forScore parsing, MusicXML, search, setlists, duplicates, every reader layout, pedals, Stage Lock, pen strokes, backup and restore, sync rules, the demo tour and its public-domain content, PDF-to-MusicXML conversion, privacy (no outside requests) and security (code injection, unsafe links, hostile hub listings, the CSP, Dropbox/OneDrive hubs against simulated Dropbox and Microsoft responses: sync rules, allowed hosts, sign-in checks and tokens never saved), and big-library speed. Your real library is never touched.
