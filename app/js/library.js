@@ -186,7 +186,7 @@ export async function convertDialog(s) {
       step('1', 'Save this score as a PDF', h('div', { class: 'small muted' }, 'Clean pages without your markings recognize best.'), h('div', { style: { marginTop: '6px' } }, btn('Save PDF…', () => import('./export.js').then(m => m.sharePdf(s, { annotations: false })), { class: 'sm' }))),
       step('2', 'Convert it in a music-recognition app', ...CONVERTERS.map(c => h('div', { class: 'small', style: { marginTop: '6px' } }, h('a', { href: c.url, target: '_blank', rel: 'noopener noreferrer' }, c.name), h('span', { class: 'muted' }, ' — ' + c.note)))),
       step('3', 'Import the MusicXML file it makes', h('div', { class: 'small muted' }, 'It’s linked to this score (switch with Related while reading), and the transpose options open straight away.'), h('div', { style: { marginTop: '6px' } }, btn('Import Converted File…', doImport, { class: 'sm primary' })))),
-    h('p', { class: 'small muted' }, 'Recognition isn’t perfect: always compare the converted part with the original before relying on it, especially accidentals, ties and rhythms.')), { size: 'small' });
+    h('p', { class: 'small muted' }, 'Recognition isn’t perfect: accidentals, ties and rhythms in particular can come out differently from the original.')), { size: 'small' });
 }
 
 export function scoreMenu(anchor, s, ctx = {}) {

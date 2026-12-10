@@ -27,7 +27,7 @@ SCENES = [
     (1, 8.5, "Page turns you can trust", "Tap or press a Bluetooth or MIDI pedal. Stage Lock blocks stray taps; a double-turn guard stops skips."),
     (2, 9.0, "Markings", "Pencil, highlighter and brass stamps: valve fingerings, mutes, T-K tonguing, doits and falls."),
     (3, 7.0, "A tempo for every section", "Bookmarks keep their own tempo: 108 for Arban No. 28, 60 for the long-note studies."),
-    (4, 8.5, "Practice Spots", "Box a hard passage. Start slow; after three clean reps in a row it offers the next tempo step."),
+    (4, 8.5, "Practice Spots", "A boxed passage starts slow; three clean reps in a row bring up the next tempo step."),
     (5, 9.0, "Takes", "Record the whole piece or a section. Playback turns the pages with you; star your best take."),
     (6, 6.0, "Drone & tuner", "A drone in the piece's key for long tones, and a tuner that can show B♭ note names."),
     (7, 5.5, "Practice log", "Time on each piece, progress toward your goals, and when you last played each piece."),
