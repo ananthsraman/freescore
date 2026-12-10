@@ -1336,6 +1336,27 @@ test('Tour step dots have screen-reader labels and mark the current step', async
   } finally { T.endTour(); await sleep(300); }
 });
 
+test('Takes works by keyboard: focus starts in the panel and stays on Record/Stop while recording', async () => {
+  const Tk = await import('../js/takes.js'), T = await import('../js/tools.js'), Vw = await import('../js/viewer.js');
+  const ctx = new AudioContext(), osc = ctx.createOscillator(), dest = ctx.createMediaStreamDestination(); osc.connect(dest); osc.start();
+  const realGUM = navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia = async () => dest.stream;
+  const sc = state.scores.get(S1.id); const before = (sc.audio || []).length;
+  try {
+    document.activeElement?.blur(); await Tk.openTakes(sc); await sleep(150);
+    eq(document.activeElement?.dataset.fk, 'pick', 'focus starts on "What to record"');
+    const rec = () => document.querySelector('.takes-panel [data-fk="rec"]');
+    rec().focus(); rec().click(); await sleep(1400);   // the 1-second timer has ticked
+    eq(document.activeElement, rec(), 'focus is still on the button while recording');
+    assert(/Stop/.test(rec().innerText), 'and it now says Stop');
+    rec().click(); await sleep(500);
+    eq((state.scores.get(S1.id).audio || []).length, before + 1, 'the take was saved');
+    eq(document.activeElement?.dataset.fk, 'rec', 'focus stays on Record after stopping');
+  } finally {
+    navigator.mediaDevices.getUserMedia = realGUM; osc.stop(); ctx.close(); T.closePanel('takes');
+    const s2 = state.scores.get(S1.id); for (const t of (s2.audio || []).slice(before)) await Tk.deleteTake(s2, t);
+  }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
