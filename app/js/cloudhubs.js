@@ -159,7 +159,7 @@ async function onedriveListing(hb, interactive) {
             fetch: async () => {
               let dl = e['@microsoft.graph.downloadUrl'];
               if (!dl && driveId) dl = (await get(`${GRAPH}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(id)}?$select=id,@microsoft.graph.downloadUrl`))['@microsoft.graph.downloadUrl'];
-              // pre-authorised, short-lived link on Microsoft's storage hosts: no token sent with it
+              // pre-authorized, short-lived link on Microsoft's storage hosts: no token sent with it
               return call('onedrive', dl, {}, DOWNLOAD_HOSTS).then(r => r.arrayBuffer());
             } });
         }

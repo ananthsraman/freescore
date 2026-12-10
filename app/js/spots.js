@@ -1,4 +1,4 @@
-// Practice Spots: mark the hard passages, then practise them deliberately.
+// Practice Spots: mark the hard passages, then practice them deliberately.
 //  • Draw a box around a passage → it becomes a "spot" with its own tempo.
 //  • Log clean ✓ / missed ✗ repetitions; 3 clean in a row suggests the next tempo on the ladder.
 //  • Reach the goal tempo with 5 clean in a row → mastered.
@@ -49,7 +49,7 @@ export async function markSpot() {
     if (!a) return;
     const b = { x: ev.clientX, y: ev.clientY }; const r0 = a; a = null;
     if (Math.abs(b.x - r0.x) < 20 || Math.abs(b.y - r0.y) < 15) { rect.style.display = 'none'; return; }
-    // which page slot holds the box centre?
+    // which page slot holds the box center?
     const cx = (r0.x + b.x) / 2, cy = (r0.y + b.y) / 2;
     const slot = [...document.querySelectorAll('#viewer .pageslot')].find(s => { const r = s.getBoundingClientRect(); return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom; });
     shade.remove();
@@ -163,7 +163,7 @@ export async function openSpot(sc, sp) {
     const pct = sp.goal > sp.start ? Math.min(1, (sp.bpm - sp.start) / (sp.goal - sp.start)) : 1;
     body.replaceChildren(
       h('div', { class: 'row gap' }, h('b', { class: 'grow', style: { fontSize: '17px' } }, sp.title), sp.mastered ? h('span', { class: 'chip on' }, 'Mastered') : null),
-      h('div', { class: 'small muted' }, `${sc.title} · p.${pageNum(sc, sp) + 1 + (sc.pageOffset || 0)} · last practised ${fmtAgo(sp.lastAt)}`),
+      h('div', { class: 'small muted' }, `${sc.title} · p.${pageNum(sc, sp) + 1 + (sc.pageOffset || 0)} · last practiced ${fmtAgo(sp.lastAt)}`),
       h('div', { class: 'spot-tempo' },
         btn('−', () => { sp.bpm = Math.max(20, sp.bpm - sp.step); save(); sync(); draw(); }, { class: 'sm' }),
         h('div', { class: 'grow', style: { textAlign: 'center' } }, h('div', { class: 'big' }, String(sp.bpm)), h('div', { class: 'tiny muted' }, `goal ${sp.goal} BPM`)),
@@ -183,7 +183,7 @@ export async function openSpot(sc, sp) {
           { label: 'Rename', icon: 'text', fn: async () => { const t = await promptDlg('Spot name', { value: sp.title }); if (t) { sp.title = t; await save(); redraw(); } } },
           { label: 'Set goal tempo', icon: 'target', fn: async () => { const g = +(await promptDlg('Goal tempo (BPM)', { value: String(sp.goal) })); if (g) { sp.goal = g; await save(); draw(); } } },
           { label: 'Tempo step', icon: 'up', fn: async () => { const g = +(await promptDlg('BPM added per step', { value: String(sp.step) })); if (g) { sp.step = g; await save(); draw(); } } },
-          { label: sp.mastered ? 'Practise again' : 'Mark mastered', icon: 'check', fn: async () => { sp.mastered = !sp.mastered; await save(); redraw(); } },
+          { label: sp.mastered ? 'Practice again' : 'Mark mastered', icon: 'check', fn: async () => { sp.mastered = !sp.mastered; await save(); redraw(); } },
           ...(sp.takes || []).length ? [{ label: 'Delete a take…', icon: 'mic', fn: e2 => (import('./util.js')).then(u => u.menu(null, sp.takes.map(t => ({ label: takeLabel(t), icon: 'trash', danger: true, fn: async () => { await deleteTake(sc, sp, t); draw(); } })), { title: 'Delete which take?' })) }] : [],
           { label: 'Reset history', icon: 'rotate', fn: async () => { sp.reps = []; sp.bpm = sp.start; sp.mastered = false; await save(); redraw(); } },
           { label: 'Delete spot', icon: 'trash', danger: true, fn: async () => { if (await confirmDlg(`Delete “${sp.title}”?`, { danger: true, ok: 'Delete' })) { sc.spots = sc.spots.filter(x => x !== sp); await save(); p.close(); redraw(); } } },
@@ -212,7 +212,7 @@ async function goToSpot(sc, sp, openPanel = true) {
   if (openPanel) openSpot(sc, sp);
 }
 
-// Interleaved practice: pick an unmastered spot, weighted towards ones not practised recently.
+// Interleaved practice: pick an unmastered spot, weighted towards ones not practiced recently.
 export async function randomSpot() {
   const list = allSpots().filter(x => !x.spot.mastered);
   if (!list.length) return toast(allSpots().length ? 'Every spot has reached its goal.' : 'No practice spots yet — open a score › Tools › Mark Practice Spot');

@@ -1,6 +1,6 @@
 // Find music: one search across free libraries.
-// Only libraries that let a web app read their catalogue are searched in the app (OpenScore, Mutopia's
-// GitHub catalogue). IMSLP and CPDL block that, so they open their own site search. One-tap import only
+// Only libraries that let a web app read their catalog are searched in the app (OpenScore, Mutopia's
+// GitHub catalog). IMSLP and CPDL block that, so they open their own site search. One-tap import only
 // for clearly Public Domain / CC0 files we can download from the library's own host; everything else opens the site.
 import { state, setSetting, saveScore } from './db.js';
 import { h, icon, btn, toast, joinPath, safeOpen, pickFiles } from './util.js';
@@ -112,8 +112,8 @@ async function mutopiaIndex() {
   }
   return (mutCache = out);
 }
-// Read title, composer, licence and source edition from the LilyPond \header fields (plain "quoted" values only).
-// Mutopia files name the licence in `license`, or in `copyright` in older files.
+// Read title, composer, license and source edition from the LilyPond \header fields (plain "quoted" values only).
+// Mutopia files name the license in `license`, or in `copyright` in older files.
 export function parseLyHeader(text) {
   const head = String(text).slice(0, 20000);
   const f = k => clean((head.match(new RegExp('^\\s*' + k + '\\s*=\\s*"([^"\\n]*)"', 'm')) || [])[1] || '', 200);
@@ -143,7 +143,7 @@ export function siteSearch(lib, q) {
   const e = encodeURIComponent(q.trim());
   return lib === 'imslp'
     ? { library: 'IMSLP', title: `Search IMSLP for “${clean(q, 80)}”`, licence: '', licenceText: 'Varies by file: check each edition on IMSLP', edition: 'Scans of printed editions, plus some new editions', siteUrl: 'https://imslp.org/index.php?title=Special:Search&search=' + e, link: true }
-    : { library: 'CPDL', title: `Search CPDL for “${clean(q, 80)}”`, licence: '', licenceText: 'Mostly the CPDL licence: check each edition on CPDL', edition: 'Choral editions (PDF, often MusicXML)', siteUrl: 'https://www.cpdl.org/wiki/index.php?search=' + e, link: true };
+    : { library: 'CPDL', title: `Search CPDL for “${clean(q, 80)}”`, licence: '', licenceText: 'Mostly the CPDL license: check each edition on CPDL', edition: 'Choral editions (PDF, often MusicXML)', siteUrl: 'https://www.cpdl.org/wiki/index.php?search=' + e, link: true };
 }
 
 export async function findMusic(q, source = 'all') {
@@ -172,20 +172,20 @@ export async function importResult(r) {
   const sc = out.score;
   sc.title = r.title || sc.title;
   if (r.composer) sc.composers = [r.composer];
-  addNote(sc, `From ${r.edition}. Licence: ${LICENCES[r.licence]}. ${r.siteUrl}`);
+  addNote(sc, `From ${r.edition}. License: ${LICENCES[r.licence]}. ${r.siteUrl}`);
   await saveScore(sc);
   return sc;
 }
 
 // ---------- Screen (the existing Discover/IMSLP route) ----------
 function resultRow(r) {
-  const lic = h('span', { class: 'lic' }, r.licence ? LICENCES[r.licence] : (r.licenceText || 'Checking licence…'));
+  const lic = h('span', { class: 'lic' }, r.licence ? LICENCES[r.licence] : (r.licenceText || 'Checking license…'));
   const sub = h('div', { class: 'sub' }, [r.composer, r.edition].filter(Boolean).join(' · '));
   const actions = h('div', { class: 'row gap' });
   const ttl = h('div', { class: 'ttl' }, r.title);
   const draw = () => {
     ttl.textContent = r.title; sub.textContent = [r.composer, r.edition].filter(Boolean).join(' · ');
-    lic.textContent = 'Licence: ' + (r.licence ? LICENCES[r.licence] : (r.licenceText || 'Checking…'));
+    lic.textContent = 'License: ' + (r.licence ? LICENCES[r.licence] : (r.licenceText || 'Checking…'));
     actions.replaceChildren(
       importable(r) ? btn('Import', async b => {
         try { const sc = await importResult(r); toast(`Imported “${sc.title}”`); } catch (e) { toast(e.message); }
@@ -209,7 +209,7 @@ export async function renderFind(content, top, r) {
   let seq = 0;
   const run = async () => {
     const q = input.value.trim(); r.q = q; const my = ++seq;
-    if (!q) { out.replaceChildren(h('p', { class: 'muted small' }, 'Search free sheet-music libraries. IMSLP, Mutopia and CPDL open on their own sites, where you check the licence and download the PDF; then import it here. As a bonus, OpenScore’s CC0 MusicXML files import in one tap.')); return; }
+    if (!q) { out.replaceChildren(h('p', { class: 'muted small' }, 'Search free sheet-music libraries. IMSLP, Mutopia and CPDL open on their own sites, where you check the license and download the PDF; then import it here. As a bonus, OpenScore’s CC0 MusicXML files import in one tap.')); return; }
     out.replaceChildren(h('div', { class: 'muted' }, 'Searching…'));
     const { results, errors } = await findMusic(q, source);
     if (my !== seq) return;

@@ -18,7 +18,7 @@ All music in the demo library, the Demo Tour, the screenshots and the demo video
 None of it was composed or generated for this project. Every file comes from the [Mutopia Project](https://www.mutopiaproject.org),
 whose typesetters placed these editions in the public domain. The Mutopia footer and reference number are kept on each PDF.
 
-| File in `app/demo-kit/` | Work | Edition (Mutopia ID) | Licence |
+| File in `app/demo-kit/` | Work | Edition (Mutopia ID) | License |
 |---|---|---|---|
 | `arban-first-studies.pdf` | J.-B. Arban, *Method for the Cornet: First Studies* | Fischer, 1893; typeset by Michael Firbank ([Mutopia-2013/06/16-1842](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1842)) | Public Domain |
 | `brandenburg-2-score.pdf`, `brandenburg-2-trumpet.pdf` | J. S. Bach, *Brandenburg Concerto No. 2*, BWV 1047: full score and trumpet part | Bach-Gesellschaft (Rust, 1871); typeset by Andy Vaught (Mutopia-2009/06/13-1680) | Public Domain |

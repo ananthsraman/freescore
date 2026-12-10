@@ -22,7 +22,7 @@ export async function signIn(prompt = '') {
     const client = window.google.accounts.oauth2.initTokenClient({
       client_id: state.settings.driveClientId, scope: SCOPES, prompt,
       callback: r => { if (r.error) return rej(new Error(r.error_description || r.error)); token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; res(token); },
-      error_callback: e => rej(new Error(e.message || e.type || 'Sign-in cancelled')),
+      error_callback: e => rej(new Error(e.message || e.type || 'Sign-in canceled')),
     });
     client.requestAccessToken();
   });

@@ -30,7 +30,7 @@ flowchart LR
 | Reading | `viewer.js` (layouts, page turns, pedals, Stage Lock), `pdf.js` (rendering), `pages.js` (rearrange, crop), `links.js` (jump links, page buttons) |
 | Markings | `annotate.js` (editing, live ink), `annotate-draw.js` (pure drawing + stamp library) |
 | Practice | `tools.js` (metronome, tuner, drone, recorder), `spots.js` (Practice Spots), `dashboard.js` (log, goals) |
-| Import / export | `importer.js`, `forscore.js` (forScore migration), `musicxml.js`, `export.js`, `find.js` (Find Music: OpenScore/Mutopia search, host allowlist, licence gating), `discover.js` (web shortcuts) |
+| Import / export | `importer.js`, `forscore.js` (forScore migration), `musicxml.js`, `export.js`, `find.js` (Find Music: OpenScore/Mutopia search, host allowlist, license gating), `discover.js` (web shortcuts) |
 | Data safety | `backup.js` (backups, restore points), `sync.js`, `drive.js`, `hubs.js`, `cloudhubs.js` (Dropbox, OneDrive) |
 | Onboarding | `demo.js` (generated demo library), `tour.js` (guided demo), `settings.js` |
 
@@ -51,7 +51,7 @@ is loaded with `import()` the first time it's needed.
 
 Every record has an `updatedAt` timestamp, and every deletion records a dated **tombstone**.
 
-1. Before any merge, a **restore point** of the organisation and markings is saved, so a sync can always be undone.
+1. Before any merge, a **restore point** of the organization and markings is saved, so a sync can always be undone.
 2. For each record in the incoming manifest:
    - not present locally → added, unless a newer local tombstone says it was deleted;
    - present on both sides → the side with the newer timestamp wins;
@@ -83,7 +83,7 @@ names in listings are cleaned up before they're used as folder paths.
 ## MusicXML
 
 `.mxl` files are unzipped by reading `META-INF/container.xml`. OSMD renders SVG pages, which are expanded to their
-content's bounding box (so titles above the page edge aren't clipped), rasterised at about 190 dpi and combined into a
+content's bounding box (so titles above the page edge aren't clipped), rasterized at about 190 dpi and combined into a
 PDF with pdf-lib. The original XML is stored next to the PDF, so a transposition re-engraves from the source
 (`TransposeCalculator`). The new copy is linked to the original as a related score.
 
