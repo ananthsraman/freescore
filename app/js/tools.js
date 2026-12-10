@@ -45,6 +45,13 @@ function panel(id, title, body, { width = 360, onClose } = {}) {
 let zTop = 150;
 export const floatingPanel = panel;
 export function closePanel(id) { panels.get(id)?.close(); }
+/** Close the frontmost open (not minimized) floating panel. Returns true if one was closed. */
+export function closeTopPanel() {
+  const open = [...panels.values()].filter(p => p.el.isConnected && !p.el.classList.contains('min'));
+  if (!open.length) return false;
+  open.sort((a, b) => (+a.el.style.zIndex || 0) - (+b.el.style.zIndex || 0)).pop().close();
+  return true;
+}
 
 export function openTool(name, opts = {}) {
   ({ metronome: openMetronome, tuner: openTuner, drone: openDrone, piano: openPiano, audio: openAudio, recorder: openRecorder, timer: openTimer })[name]?.(opts);

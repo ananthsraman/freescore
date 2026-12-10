@@ -270,6 +270,22 @@ test('Reader in Slide Over: buttons hidden from the narrow top bar are in the â€
   for (const want of ['Search Libraryâ€¦', 'Flag Page', 'Metronome']) assert(got.some(t => t.startsWith(want)), 'narrow window menu has ' + want + ': ' + got.slice(0, 5).join(' | '));
   U.closeMenus(); Vw.closeViewer(); await sleep(200);
 });
+test('Escape in the reader closes the menu, then the tool panel, and only then the score', async () => {
+  const esc = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  const T = await import('../js/tools.js');
+  await Vw.openScore(S1.id, { page: 0 }); await sleep(500);
+  T.openTool('tuner'); T.openTool('metronome', { score: S1 }); await sleep(200);
+  U.menu(document.body, [{ label: 'One', fn: () => {} }]); await sleep(50);
+  esc(); await sleep(100);
+  assert(!document.querySelector('.popmenu'), 'menu closed'); assert(document.getElementById('viewer'), 'score still open');
+  eq(document.querySelectorAll('.fpanel').length, 2, 'both panels still open');
+  esc(); await sleep(100);
+  eq([...document.querySelectorAll('.fpanel h3')].map(e => e.textContent), ['Tuner'], 'the frontmost panel (metronome) closed first');
+  esc(); await sleep(100);
+  eq(document.querySelectorAll('.fpanel').length, 0, 'tuner closed'); assert(document.getElementById('viewer'), 'score still open');
+  esc(); await sleep(300);
+  assert(!document.getElementById('viewer'), 'Escape with nothing on top closes the score');
+});
 test('Viewer opens in every layout without errors', async () => {
   const e0 = errors.length;
   for (const [k, v] of [['twoUp', 'never'], ['twoUp', 'always'], ['halfPage', true], ['scrollMode', true]]) {
