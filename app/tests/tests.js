@@ -1264,6 +1264,17 @@ test('Reopening the app returns to the same score, page and setlist position, or
   } finally { if (Vw.V.open) await Vw.closeViewer(); await D.setSetting('twoUp', D.DEFAULT_SETTINGS.twoUp); }
 });
 
+test('On a narrow screen the 6-month practice grid opens on the current week', async () => {
+  const A = await import('../js/app.js');
+  const narrow = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '.heat { max-width: 150px; }' }));
+  try {
+    A.go({ name: 'dashboard' }); await sleep(500);
+    const g = document.querySelector('.heat'); assert(g, 'grid shown');
+    assert(g.scrollWidth > g.clientWidth + 50, 'grid is wider than the screen');
+    assert(g.scrollLeft + g.clientWidth >= g.scrollWidth - 2, 'scrolled to the most recent weeks');
+  } finally { narrow.replaceWith(); A.go({ name: 'home' }, { replace: true }); }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;

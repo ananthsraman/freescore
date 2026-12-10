@@ -55,6 +55,8 @@ export async function renderDashboard(content, top) {
     Object.keys(statuses).length ? [h('div', { class: 'section-h' }, 'Repertoire'), h('div', { class: 'stat-row' }, Object.entries(statuses).map(([k, v]) => h('div', { class: 'stat', style: { cursor: 'pointer' }, onclick: () => import('./app.js').then(a => a.go({ name: 'cat', field: 'status', value: k })) }, h('div', { class: 'v' }, String(v)), h('div', { class: 'l' }, k))))] : null,
     neglected.length ? [h('div', { class: 'section-h' }, 'Keep these fresh (not played in 3+ weeks)'), h('div', { class: 'list' }, neglected.map(s => h('div', { class: 'lrow', onclick: () => L.openScore(s.id) }, icon('clock', 18), h('div', { class: 'grow ttl' }, s.title), h('span', { class: 'small muted' }, s.status))))] : null,
     h('p', { class: 'small muted' }, state.settings.trackPractice ? 'Practice tracking is on (Settings › Practice). Data stays on this device.' : 'Practice tracking is off.'));
+  // On a narrow screen the 6-month grid scrolls sideways: start at this week, not six months ago
+  requestAnimationFrame(() => { heat.scrollLeft = heat.scrollWidth; });
 }
 function stat(v, l) { return h('div', { class: 'stat' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, l)); }
 
