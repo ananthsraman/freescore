@@ -665,19 +665,23 @@ test('Lesson demo tour runs all steps without errors', async () => {
   eq(errors.slice(e0), [], 'no errors');
 });
 test('Tour content is real public-domain music', async () => {
-  const ids = state.settings.lessonDemo; eq(ids.v, 4, 'current tour content');
+  const ids = state.settings.lessonDemo; eq(ids.v, 5, 'current tour content');
   eq(state.scores.get(ids.etude).path, 'Demo Tour/Etudes', 'etude in a nested folder'); eq(state.scores.get(ids.concert).path, 'Demo Tour/Repertoire/Minuet in G', 'minuet two levels down'); eq(state.scores.get(ids.bflat).path, 'Demo Tour/Repertoire/Minuet in G', 'transposed copy beside its original'); eq(state.setlists.get(ids.setlist).items.map(i => i.type), ['bookmark', 'bookmark', 'score', 'placeholder'], 'Arban bookmarks before the MusicXML part');
   eq(state.scores.get(ids.etude).title, 'Arban — First Studies'); eq(state.scores.get(ids.etude).pageCount, 16);
   eq(state.scores.get(ids.concert).title, 'Minuet in G (concert pitch)'); eq(state.scores.get(ids.bflat).title, 'Minuet in G (B♭ trumpet)');
   assert(!/Fanfare|Flexibility|freeScore Demo/.test([...state.scores.values()].map(s => s.title + ' ' + (s.composers || []).join(' ')).join(' ')), 'no invented pieces');
 });
-test('Older tour libraries move into nested folders in place (no rebuild)', async () => {
-  const T = await import('../js/tour.js'); const ids = state.settings.lessonDemo;
-  for (const k of ['etude', 'concert', 'bflat']) { const sc = state.scores.get(ids[k]); sc.path = 'Demo Tour'; await D.saveScore(sc); }
-  await D.setSetting('lessonDemo', { ...ids, v: 3 });
+test('Rebuilding the tour removes its older copies and their markings', async () => {
+  const T = await import('../js/tour.js'); const ids = state.settings.lessonDemo, old = state.scores.get(ids.etude);
+  const stale = { id: D.uid('s_'), title: 'Arban — First Studies', path: 'Demo Tour', composers: ['J.-B. Arban'], tags: ['lesson-demo'], pages: [], addedAt: Date.now() }; await D.saveScore(stale);
+  const mine = { id: D.uid('s_'), title: 'My Arban', path: 'Demo Tour', composers: ['J.-B. Arban'], tags: ['technique'], pages: [], addedAt: Date.now() }; await D.saveScore(mine);
+  await D.setSetting('lessonDemo', { ...ids, v: 4 });
   const out = await T.ensureLessonDemo();
-  eq(out.etude, ids.etude, 'same scores kept'); eq(state.settings.lessonDemo.v, 4);
-  eq(state.scores.get(ids.etude).path, 'Demo Tour/Etudes'); eq(state.scores.get(ids.bflat).path, 'Demo Tour/Repertoire/Minuet in G');
+  eq(state.settings.lessonDemo.v, 5); assert(!state.scores.get(stale.id) && !state.scores.get(old.id), 'older tour copies removed');
+  const tour = [...state.scores.values()].filter(s => (s.tags || []).includes('lesson-demo')); eq(tour.length, 3, 'exactly one set of tour pieces');
+  eq([...state.setlists.values()].filter(l => l.folder === 'Demo Tour' && l.title === 'This Week').length, 1, 'one setlist');
+  assert(state.scores.get(mine.id), "the user's own score is kept"); const L = await import('../js/library.js'); await L.purgeScore(mine);
+  const anns = await D.getAnnotations(out.etude, state.scores.get(out.etude).pages[0].uid); eq(anns.items.filter(i => i.t === 'ink').length, 1, 'just the one measured circle');
 });
 test('Every pre-made marking, spot and the video circle sit on the printed music', async () => {
   const P = await import('../js/pdf.js'); const ids = state.settings.lessonDemo; const sc = state.scores.get(ids.etude);
@@ -715,18 +719,19 @@ test('Every pre-made marking, spot and the video circle sit on the printed music
     assert(k / (d.length / 4) > 0.05, `spot “${sp.title}” on ${s.title} has music in it`);
   }
 });
-test('Placeholder pieces from early demos are retired once, undoably, and real music is kept', async () => {
-  const M = await import('../js/demo.js'); const was = state.settings.oldDemoRetired; await D.setSetting('oldDemoRetired', 0);
-  const mk = async (o) => { const s = { id: D.uid('s_'), title: o.title, path: o.path, composers: o.composers || [], tags: o.tags || [], pages: [], addedAt: Date.now() }; await D.saveScore(s); return s; };
+test('Placeholder pieces from early demos are removed for good, even from Recently Deleted; real music kept', async () => {
+  const M = await import('../js/demo.js'); const was = state.settings.oldDemoPurged; await D.setSetting('oldDemoPurged', 0);
+  const mk = async (o) => { const s = { id: D.uid('s_'), title: o.title, path: o.path, composers: o.composers || [], tags: o.tags || [], pages: [], addedAt: Date.now(), deletedAt: o.deletedAt || 0 }; await D.saveScore(s); return s; };
   const a = await mk({ title: 'Morning Fanfare', path: 'Lesson Demo', composers: ['freeScore Demo'], tags: ['lesson-demo'] });
-  const b = await mk({ title: 'Evening Song', path: 'Demo/Warm-ups', composers: ['freeScore Ensemble'] });
+  const b = await mk({ title: 'Evening Song', path: 'Demo/Warm-ups', composers: ['freeScore Ensemble'], deletedAt: Date.now() });
   const keep = await mk({ title: 'My own etude', path: 'Lesson Demo', composers: ['Kopprasch'] });
   const n = await M.retireOldDemo();
-  assert(n >= 2, 'retired ' + n); assert(a.deletedAt && b.deletedAt, 'placeholder pieces moved to Recently Deleted'); assert(!keep.deletedAt, "the user's own music is untouched");
+  assert(n >= 2, 'removed ' + n); assert(!state.scores.get(a.id) && !state.scores.get(b.id), 'placeholder pieces gone, including from Recently Deleted');
+  assert(state.scores.get(keep.id) && !keep.deletedAt, "the user's own music is untouched");
   const ids = state.settings.lessonDemo; assert(!state.scores.get(ids.etude).deletedAt, 'current tour music kept');
   eq(await M.retireOldDemo(), 0, 'only once');
-  const L = await import('../js/library.js'); for (const s of [a, b, keep]) await L.purgeScore(s);
-  await D.setSetting('oldDemoRetired', was || 0);
+  const L = await import('../js/library.js'); await L.purgeScore(keep);
+  await D.setSetting('oldDemoPurged', was || 0);
 });
 test('No reminders by default: the backup reminder is off until the user turns it on', async () => {
   eq(D.DEFAULT_SETTINGS.backupReminderDays, 0, "default is off");
