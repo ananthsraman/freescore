@@ -28,6 +28,7 @@ export async function renderSettings(content, top) {
     group('Page Turning', [
       choice('tapZones', 'Tap zones', [['sides', 'Left half back, right half forward'], ['thirds', 'Left third back, the rest forward'], ['off', 'Off (swipe & pedals only)']]),
       choice('turnAnimation', 'Turn animation', [['slide', 'Slide'], ['fade', 'Fade'], ['none', 'None (fastest)']]),
+      choice('landscape', 'iPad turned sideways', [['spread', 'Two pages side by side'], ['width', 'One page, fit width (turns in halves)']], 'Upright always shows one whole page; the layout switches by itself when you rotate'),
       choice('twoUp', 'Two pages side by side', [['auto', 'In landscape'], ['always', 'Always'], ['never', 'Never']]),
       toggle('halfPage', 'Half-page turns', 'Turn the top half first so you can always read ahead — great for long systems'),
       toggle('scrollMode', 'Continuous vertical scrolling', 'Pages flow like a web page instead of turning'),

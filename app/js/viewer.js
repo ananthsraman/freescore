@@ -113,7 +113,13 @@ export function layoutMode() {
   if (isTwoUp()) return 'two';
   return 'single';
 }
-function isTwoUp() { const s = state.settings; const W = innerWidth, H = innerHeight; if (V.range && V.range[0] === V.range[1]) return false; return s.twoUp === 'always' || (s.twoUp === 'auto' && W > H * 1.15 && W > 700 && s.displayMode !== 'width'); }
+// Upright (portrait) shows one whole page; turned sideways (landscape) shows a two-page spread, or one page
+// fit to width if the player prefers. Rotating the device re-lays out the page by itself (see onResize).
+export function isLandscape() { return innerWidth > innerHeight * 1.15 && innerWidth > 700; }
+export function displayMode() { const s = state.settings; return s.displayMode === 'fit' && isLandscape() && s.landscape === 'width' ? 'width' : s.displayMode; }
+function isTwoUp() { const s = state.settings; if (V.range && V.range[0] === V.range[1]) return false; return s.twoUp === 'always' || (s.twoUp === 'auto' && isLandscape() && displayMode() !== 'width'); }
+// A page taller than the screen turns in halves: top half, then bottom half (or a screenful if a half won't fit)
+function tallStep(sp) { return sp.h / 2 <= innerHeight * 0.95 ? sp.h / 2 : innerHeight * 0.85; }
 
 async function sizeOf(i) {
   const e = V.score.pages[i];
@@ -154,11 +160,11 @@ export async function show(first = false, dir = 0) {
     if (b != null) specs.push({ idx: b, x: x0 + wa, y: (H - hb) / 2, w: wb, h: hb, scale });
   } else {
     const s = await sizeOf(V.page);
-    const widthMode = state.settings.displayMode === 'width';
+    const dm = displayMode(), widthMode = dm === 'width';
     // Next-page preview: keep a strip at the bottom for the first line of the next page
-    if (state.settings.nextPreview && mode === 'single' && !V.annotating && V.zoom <= 1 && !widthMode && state.settings.displayMode !== 'zoom' && V.page + 1 <= V.range[1]) peekH = Math.round(clamp(H * 0.15, 70, 170));
+    if (state.settings.nextPreview && mode === 'single' && !V.annotating && V.zoom <= 1 && !widthMode && dm !== 'zoom' && V.page + 1 <= V.range[1]) peekH = Math.round(clamp(H * 0.15, 70, 170));
     let scale = widthMode ? (W - pad * 2) / s.w : Math.min((W - pad * 2) / s.w, (H - peekH - pad * 2) / s.h);
-    if (state.settings.displayMode === 'zoom') scale = W / s.w * 1.0;
+    if (dm === 'zoom') scale = W / s.w * 1.0;
     const w = s.w * scale, hh = s.h * scale;
     const spec = { idx: V.page, x: (W - w) / 2, y: hh <= H - peekH ? (H - peekH - hh) / 2 : 0, w, h: hh, scale, tall: hh > H + 1 };
     if (spec.tall) { V.scrollY = clamp(V.scrollY, 0, hh - H); spec.y = -V.scrollY; } else V.scrollY = 0;
@@ -404,7 +410,7 @@ export async function next() {
   V.beatCount = 0;
   if (mode === 'scroll') { V.stage.scrollBy({ top: innerHeight * 0.82, behavior: 'smooth' }); maybeAdvanceAtEnd(); return; }
   const sp = V.specs?.[0];
-  if (sp && sp.tall && V.scrollY < sp.h - innerHeight - 2) { V.scrollY = Math.min(sp.h - innerHeight, V.scrollY + innerHeight * 0.85); return show(false, 0); }
+  if (sp && sp.tall && V.scrollY < sp.h - innerHeight - 2) { V.scrollY = Math.min(sp.h - innerHeight, V.scrollY + tallStep(sp)); return show(false, 0); }
   if (mode === 'half') {
     if (V.half === 0 && V.page < V.range[1]) { V.half = 1; return show(false, 0); }
     if (V.half === 1) { V.half = 0; V.page++; return show(false, 1); }
@@ -430,7 +436,7 @@ export async function prev() {
   V.beatCount = 0;
   if (mode === 'scroll') { V.stage.scrollBy({ top: -innerHeight * 0.82, behavior: 'smooth' }); return; }
   const sp = V.specs?.[0];
-  if (sp && sp.tall && V.scrollY > 2) { V.scrollY = Math.max(0, V.scrollY - innerHeight * 0.85); return show(false, 0); }
+  if (sp && sp.tall && V.scrollY > 2) { V.scrollY = Math.max(0, V.scrollY - tallStep(sp)); return show(false, 0); }
   if (mode === 'half') {
     if (V.half === 1) { V.half = 0; return show(false, 0); }
     if (V.page > V.range[0]) { V.page--; V.half = 1; return show(false, -1); }
@@ -953,6 +959,7 @@ export function displayOptions() {
     h('div', { class: 'group-title' }, 'Layout'),
     h('div', { class: 'group' },
       h('div', { class: 'gi' }, h('div', { class: 'grow' }, 'Page fit'), seg('displayMode', [['fit', 'Whole page'], ['width', 'Fit width'], ['zoom', 'Zoomed']])),
+      h('div', { class: 'gi' }, h('div', { class: 'grow' }, 'Turned sideways', h('div', { class: 'small muted' }, 'Upright shows one whole page')), seg('landscape', [['spread', 'Two pages'], ['width', 'One page, fit width']])),
       h('div', { class: 'gi' }, h('div', { class: 'grow' }, 'Two pages side by side'), seg('twoUp', [['auto', 'In landscape'], ['always', 'Always'], ['never', 'Never']])),
       tog('halfPage', 'Half-page turns', 'Portrait: turn the top half first so you can see ahead'),
       tog('nextPreview', 'Next-page preview', 'One page at a time: the first line of the next page sits under the current one'),
