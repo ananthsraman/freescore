@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-10
+
 ### Fixed
 - **Score Info opens for MusicXML scores.** Tapping a MusicXML score's title or *Info* did nothing (an error). This included the demo's *Minuet in G* and every transposed copy. Score Info now opens and notes "engraved from MusicXML (transposed up 2 semitones)".
 - **Escape closes the nearest thing first, everywhere.** In the library, Escape with a menu open over a sheet (such as Score Info) closed the sheet and left the menu floating; it now closes the menu, then any tool panel, then the sheet.
