@@ -286,6 +286,47 @@ test('Escape in the reader closes the menu, then the tool panel, and only then t
   esc(); await sleep(300);
   assert(!document.getElementById('viewer'), 'Escape with nothing on top closes the score');
 });
+test('Every documented reader shortcut does what the user guide says', async () => {
+  const key = (k, o = {}) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
+  const T = await import('../js/tools.js');
+  const other = [...state.scores.values()].find(s => s.id !== S1.id && !s.deletedAt && s.pageCount >= 1);
+  const saved = { scrollMode: state.settings.scrollMode, halfPage: state.settings.halfPage, stageLock: state.settings.stageLock };
+  await D.setSetting('scrollMode', false); await D.setSetting('halfPage', false); await D.setSetting('stageLock', false);
+  await Vw.openScore(S1.id, { page: 0, list: [S1.id, other.id] }); await sleep(500);
+  const sheetHas = txt => [...document.querySelectorAll('.sheet-wrap')].some(e => e.innerText.includes(txt));
+  try {
+    key('End'); await sleep(250); eq(Vw.V.page, S1.pageCount - 1, 'End: last page');
+    key('Home'); await sleep(250); eq(Vw.V.page, 0, 'Home: first page');
+    const flagged = () => (state.scores.get(S1.id).flags || []).some(f => (f.uid || f) === state.scores.get(S1.id).pages[0].uid);
+    const f0 = flagged(); key('f'); await sleep(250); eq(flagged(), !f0, 'F flags the page'); key('f'); await sleep(250); eq(flagged(), f0, 'F again unflags');
+    const nb = () => [...state.bookmarks.values()].filter(b => b.scoreId === S1.id).length, b0 = nb();
+    key('b'); await sleep(250); const inp = document.querySelector('.sheet-wrap input'); assert(inp, 'B asks for a bookmark name');
+    inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(300); eq(nb(), b0 + 1, 'B adds a bookmark');
+    const added = [...state.bookmarks.values()].filter(b => b.scoreId === S1.id).sort((a, b) => b.createdAt - a.createdAt)[0]; await D.deleteBookmark?.(added.id);
+    document.querySelectorAll('.toast').forEach(e => e.remove());
+    key('g'); await sleep(250); assert(document.querySelector('.sheet-wrap'), 'G opens Go to page'); key('Escape'); await sleep(150);
+    key('o'); await sleep(300); assert(document.querySelector('.ov-grid'), 'O opens the page overview'); closeSheets(); await sleep(100);
+    key('d'); await sleep(250); assert(sheetHas('Turned sideways') || document.querySelector('.sheet-wrap .seg'), 'D opens Display options'); key('Escape'); await sleep(150);
+    key('s'); await sleep(300); eq(state.settings.scrollMode, true, 'S turns continuous scrolling on'); key('s'); await sleep(300); eq(state.settings.scrollMode, false, 'and off');
+    key('h'); await sleep(300); eq(state.settings.halfPage, true, 'H turns half-page turns on'); key('h'); await sleep(300); eq(state.settings.halfPage, false, 'and off');
+    key('t'); await sleep(250); assert([...document.querySelectorAll('.fpanel h3')].some(e => e.textContent === 'Tuner'), 'T opens the tuner'); key('Escape'); await sleep(150);
+    T.metronomeCommand('stop'); key('m'); await sleep(200); assert(T.isMetronomeRunning(), 'M starts the metronome'); key('m'); await sleep(200); assert(!T.isMetronomeRunning(), 'M again stops it');
+    document.querySelectorAll('.fpanel').forEach(e => e.remove());
+    key('a'); await sleep(250); assert(Vw.V.annotating, 'A starts annotating'); key('Escape'); await sleep(250); assert(!Vw.V.annotating, 'Escape stops annotating');
+    key('n'); await sleep(700); eq(Vw.V.score.id, other.id, 'N: next piece'); key('p'); await sleep(700); eq(Vw.V.score.id, S1.id, 'P: previous piece');
+    // Stage Lock: page turns, Home, End, N, P and M still work; nothing else opens or changes
+    await D.setSetting('stageLock', true); await sleep(100);
+    const f1 = flagged(); key('f'); key('o'); key('d'); key('g'); key('s'); await sleep(300);
+    eq(flagged(), f1, 'F does nothing under Stage Lock'); assert(!document.querySelector('.sheet-wrap, .ov-grid'), 'no sheet opens under Stage Lock'); eq(state.settings.scrollMode, false, 'S does nothing under Stage Lock');
+    key('End'); await sleep(250); eq(Vw.V.page, S1.pageCount - 1, 'End still works under Stage Lock');
+    key('n'); await sleep(700); eq(Vw.V.score.id, other.id, 'N still works under Stage Lock');
+    key('m'); await sleep(200); assert(T.isMetronomeRunning(), 'M still works under Stage Lock'); T.metronomeCommand('stop');
+  } finally {
+    for (const [k, v] of Object.entries(saved)) await D.setSetting(k, v);
+    T.metronomeCommand('stop'); closeSheets(); document.querySelectorAll('.fpanel, .toast, .stage-hint').forEach(e => e.remove());
+    if (Vw.V.open) await Vw.closeViewer(); await sleep(200);
+  }
+});
 test('Viewer opens in every layout without errors', async () => {
   const e0 = errors.length;
   for (const [k, v] of [['twoUp', 'never'], ['twoUp', 'always'], ['halfPage', true], ['scrollMode', true]]) {
