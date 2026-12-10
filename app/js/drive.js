@@ -142,10 +142,16 @@ export async function renderDrive(content, top) {
 }
 
 // ---------- Uploads (backup / publish) ----------
-async function ensureFolder(name, parent = 'root') {
+async function findFolder(name, parent) {
   const q = encodeURIComponent(`name = '${name.replace(/'/g, "\\'")}' and mimeType = 'application/vnd.google-apps.folder' and '${parent}' in parents and trashed = false`);
   const r = await api(`/files?q=${q}&fields=files(id)`);
-  if (r.files[0]) return r.files[0].id;
+  return r.files[0]?.id;
+}
+// The app was called freeScore before; keep using a Drive folder made under that name, so sync and backups carry on.
+export const legacyName = name => name.replace(/^Standlight\b/, 'freeScore');
+async function ensureFolder(name, parent = 'root') {
+  const id = await findFolder(name, parent) || (legacyName(name) !== name && await findFolder(legacyName(name), parent));
+  if (id) return id;
   const c = await api('/files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: [parent] }) });
   return c.id;
 }
@@ -162,15 +168,15 @@ async function uploadFile(blob, name, parent, mime = 'application/octet-stream',
 }
 export async function uploadToDrive(blob, name) {
   await signIn();
-  const folder = await ensureFolder('freeScore Backups');
+  const folder = await ensureFolder('Standlight Backups');
   toast('Uploading to Google Drive…', 4000);
   await uploadFile(blob, name, folder, 'application/zip');
-  toast('Backup uploaded to Drive › freeScore Backups ✓', 5000);
+  toast('Backup uploaded to Drive › Standlight Backups ✓', 5000);
 }
 export async function publishFolderToDrive(name, files) {
   await signIn();
   const ui = progressUI('Publishing to Drive');
-  const root = await ensureFolder('freeScore Hub - ' + name);
+  const root = await ensureFolder('Standlight Hub - ' + name);
   const folderIds = new Map([['', root]]);
   const getFolder = async p => {
     p = cleanPath(p); if (folderIds.has(p)) return folderIds.get(p);
@@ -196,7 +202,7 @@ export async function publishFolderToDrive(name, files) {
 }
 
 // ---------- Two-way library sync through the user's own Google Drive ----------
-// Drive › "freeScore Sync" holds library.json (all metadata + markings + deletion records) and files/<id>.
+// Drive › "Standlight Sync" holds library.json (all metadata + markings + deletion records) and files/<id>.
 // Only files the other side lacks are transferred, so after the first sync it takes seconds.
 export async function syncWithDrive() {
   await signIn();
@@ -204,7 +210,7 @@ export async function syncWithDrive() {
   const { db, state } = await import('./db.js');
   const ui = progressUI('Syncing with Google Drive');
   try {
-    const root = await ensureFolder('freeScore Sync');
+    const root = await ensureFolder('Standlight Sync');
     const filesDir = await ensureFolder('files', root);
     const remoteFiles = new Map((await listChildren(filesDir)).map(f => [f.name, f.id]));
     const libQ = encodeURIComponent(`name = 'library.json' and '${root}' in parents and trashed = false`);

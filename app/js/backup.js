@@ -85,7 +85,7 @@ export function passwordDlg({ title, confirm = false, note = '', error = '' }) {
 
 
 // ---------- Build ----------
-export async function buildBackupZip({ scoreIds = null, setlistIds = null, includeSettings = true, title = 'freeScore Backup', onProgress } = {}) {
+export async function buildBackupZip({ scoreIds = null, setlistIds = null, includeSettings = true, title = 'Standlight Backup', onProgress } = {}) {
   const { Zip, ZipPassThrough, strToU8 } = window.fflate;
   const chunks = [];
   let err = null;
@@ -134,11 +134,11 @@ export async function backupNow(target = 'share', { encrypt = false } = {}) {
   try {
     let blob = await buildBackupZip({ onProgress: (i, n, name) => ui.set(i, n, `Packing ${i}/${n} · ${name || ''}`) });
     if (password) { blob = await encryptBackup(blob, password, { onProgress: (i, n) => ui.set(i, n, `Encrypting ${i}/${n}`) }); password = null; }
-    const name = `freeScore Backup ${new Date().toISOString().slice(0, 10)}${encrypt ? ' (encrypted)' : ''}.freescore`;
+    const name = `Standlight Backup ${new Date().toISOString().slice(0, 10)}${encrypt ? ' (encrypted)' : ''}.freescore`;
     ui.done(`Backup ready · ${fmtBytes(blob.size)}${encrypt ? ' · encrypted' : ''}`);
     if (target === 'drive') { const { uploadToDrive } = await import('./drive.js'); await uploadToDrive(blob, name); }
     else if (target === 'download') download(blob, name);
-    else { const ok = await saveFile(blob, name, 'freeScore Backup'); if (!ok) return; }
+    else { const ok = await saveFile(blob, name, 'Standlight Backup'); if (!ok) return; }
     await setSetting('lastBackup', Date.now());
     toast('Backup saved ✓');
   } catch (e) { console.error(e); ui.log(e.message || String(e), 'err'); ui.done('Backup failed'); }
@@ -200,7 +200,7 @@ export async function restoreBackup(file) {
       if (name === 'freescore.json') manifest = JSON.parse(new TextDecoder().decode(concat(parts)));
       else if (name.startsWith('files/')) files.push({ id: name.slice(6), blob: new Blob(parts) });
     }, (r, n) => ui.set(r, n, `Reading ${fmtBytes(r)} of ${fmtBytes(n)}`));
-    if (!manifest || manifest.format !== BACKUP_FORMAT) throw new Error('Not a freeScore backup');
+    if (!manifest || manifest.format !== BACKUP_FORMAT) throw new Error('Not a Standlight backup');
     if (mode === 'sync') {
       const S = await import('./sync.js');
       const byId = new Map(files.map(f => [f.id, f.blob]));
@@ -275,7 +275,7 @@ export async function renderBackup(content, top) {
     h('div', { class: 'group-title', style: { marginTop: '18px' } }, 'Back up the whole library'),
     h('div', { class: 'group' },
       row('cloud', 'Back Up Now…', 'Every score, annotation, setlist, bookmark, recording and setting in one .freescore file. Choose “Save to Files” and pick iCloud Drive, Google Drive, Dropbox, OneDrive, or a USB drive plugged into your iPad.', () => backupNow('share')),
-      row('drive', 'Back Up to Google Drive (direct)', s.driveClientId ? 'Uploads to a “freeScore Backups” folder in your Drive' : 'Set up Google Drive in Settings first', () => s.driveClientId ? backupNow('drive') : import('./app.js').then(a => a.go({ name: 'settings' }))),
+      row('drive', 'Back Up to Google Drive (direct)', s.driveClientId ? 'Uploads to a “Standlight Backups” folder in your Drive' : 'Set up Google Drive in Settings first', () => s.driveClientId ? backupNow('drive') : import('./app.js').then(a => a.go({ name: 'settings' }))),
       row('usb', 'Download Backup File', 'Same file, saved straight to Downloads (handy on a Mac/PC)', () => backupNow('download')),
       row('lock', 'Back Up with a Password…', 'The same backup, encrypted on this device (AES-256). Restoring asks for the password; without it the file cannot be opened.', () => backupNow('share', { encrypt: true }))),
     h('div', { class: 'group-title' }, 'Sync between your devices (iPad ⇄ iPhone ⇄ computer)'),
@@ -288,14 +288,14 @@ export async function renderBackup(content, top) {
     h('div', { class: 'group-title' }, 'Automatic safety snapshots'),
     h('div', { class: 'group' },
       snaps.length ? snaps.map(sn => h('div', { class: 'gi' }, icon('clock'), h('div', { class: 'grow' }, new Date(sn.at).toLocaleString(), h('div', { class: 'small muted' }, (sn.label ? sn.label + ' · ' : '') + `${sn.count} scores · metadata, setlists, bookmarks & annotations`)), btn('Restore', () => restoreSnapshot(sn), { class: 'sm' })))
-        : h('div', { class: 'gi muted small' }, 'freeScore saves a snapshot of your organization once a day (last 10 kept), so an accidental mass edit or delete can be undone.')),
+        : h('div', { class: 'gi muted small' }, 'Standlight saves a snapshot of your organization once a day (last 10 kept), so an accidental mass edit or delete can be undone.')),
     h('div', { class: 'group-title' }, 'Export for other apps'),
     h('div', { class: 'group' },
-      row('folder', 'Export Library as Folders (.zip)', 'Plain PDFs in your exact folder structure — readable anywhere, perfect for a USB stick', async () => { const m = await import('./export.js'); m.exportScoresZip(liveScores().map(x => x.id), 'freeScore Library'); }),
-      row('list', 'Export Metadata (CSV)', 'Titles, composers, genres, tags, ratings, folders — opens in Excel/Numbers', () => saveFile(exportCsvMetadata(), 'freeScore Metadata.csv')),
+      row('folder', 'Export Library as Folders (.zip)', 'Plain PDFs in your exact folder structure — readable anywhere, perfect for a USB stick', async () => { const m = await import('./export.js'); m.exportScoresZip(liveScores().map(x => x.id), 'Standlight Library'); }),
+      row('list', 'Export Metadata (CSV)', 'Titles, composers, genres, tags, ratings, folders — opens in Excel/Numbers', () => saveFile(exportCsvMetadata(), 'Standlight Metadata.csv')),
       row('import', 'Import Metadata (CSV)', 'Update scores by filename/title (forScore CSV works too)', async () => { const [f] = await pickFiles({ accept: '.csv,.tsv,text/csv', multiple: false }); if (f) { const n = await importCsvMetadata(await f.text()); toast(`Updated ${n} scores`); } })),
     h('div', { class: 'group-title' }, 'Reminders'),
     h('div', { class: 'group' }, h('label', { class: 'gi' }, h('div', { class: 'grow' }, 'Remind me to back up every'),
       h('select', { style: { width: 'auto' }, onchange: e => setSetting('backupReminderDays', +e.target.value) }, [[0, 'Never'], [7, '7 days'], [14, '14 days'], [30, '30 days']].map(([v, l]) => h('option', { value: v, selected: s.backupReminderDays === v }, l))))),
-    h('p', { class: 'small muted' }, 'Your library lives on this iPad inside freeScore. ' + (persisted ? 'Storage is marked persistent, so iPadOS will not clear it automatically. ' : 'Install freeScore to your Home Screen so iPadOS keeps its storage permanently. ') + 'Regular backups protect you if the iPad is lost or reset.'));
+    h('p', { class: 'small muted' }, 'Your library lives on this iPad inside Standlight. ' + (persisted ? 'Storage is marked persistent, so iPadOS will not clear it automatically. ' : 'Install Standlight to your Home Screen so iPadOS keeps its storage permanently. ') + 'Regular backups protect you if the iPad is lost or reset.'));
 }

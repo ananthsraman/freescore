@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Changed
+- **freeScore is now Standlight:** *Your music, in its best light.* The new name is used in the app, the install name, the README, the docs and the demo page, and the address is now ananthsraman.github.io/standlight. Your library, backups and settings are untouched. Backup files keep the `.freescore` extension, and Google Drive backups and sync keep using an existing "freeScore …" folder.
+
 ### Fixed
 - **Older demo copies are cleaned up.** Rebuilding the Demo Tour used to leave earlier copies of its pieces behind, with markings that no longer lined up with the music. Now every earlier tour copy is removed and one fresh set is built, with its measured markings. Your own scores are never touched.
 - **Invented placeholder pieces from early demos are removed for good**, including any copies sitting in Recently Deleted.

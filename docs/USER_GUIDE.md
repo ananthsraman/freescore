@@ -1,33 +1,33 @@
-# freeScore user guide
+# Standlight user guide
 
 A free sheet-music reader, organizer and practice studio for iPad. It installs to your Home Screen like a normal app and works fully offline.
 
-freeScore is a Progressive Web App (PWA): plain HTML/CSS/JavaScript with no build step and no server. Your library lives on the iPad (in IndexedDB) and never leaves it unless you back it up, share it, or publish a hub.
+Standlight is a Progressive Web App (PWA): plain HTML/CSS/JavaScript with no build step and no server. Your library lives on the iPad (in IndexedDB) and never leaves it unless you back it up, share it, or publish a hub.
 
 ---
 
 ## 1. Install it on your iPad (iPadOS 16.4 or newer)
 
-1. Open **https://ananthsraman.github.io/freescore/** in **Safari**.
+1. Open **https://ananthsraman.github.io/standlight/** in **Safari**.
 2. Tap **Share › Add to Home Screen › Add**.
-3. Launch freeScore from the Home Screen icon. It runs full-screen, works offline and keeps its storage. Settings › Storage shows "Persistent" once the iPad has agreed to protect it.
+3. Launch Standlight from the Home Screen icon. It runs full-screen, works offline and keeps its storage. Settings › Storage shows "Persistent" once the iPad has agreed to protect it.
 
 It also runs in any modern browser on a Mac, PC, Android tablet or phone.
 
 > **Updates** arrive automatically: when you're online the app fetches the newest version and tells you when to reload.
 
 ### Running your own copy
-freeScore is a static site, so any HTTPS host works: fork the repository and turn on GitHub Pages, or drag the `app/` folder onto Netlify Drop. To try it locally, run `python3 app/serve.py` and open http://localhost:8765. iPad installation and offline use need HTTPS.
+Standlight is a static site, so any HTTPS host works: fork the repository and turn on GitHub Pages, or drag the `app/` folder onto Netlify Drop. To try it locally, run `python3 app/serve.py` and open http://localhost:8765. iPad installation and offline use need HTTPS.
 
 ---
 
 ## 2. Switching from forScore
 
-freeScore reads as much of forScore's data as it can. forScore's backup format is not documented, so do one or more of the following:
+Standlight reads as much of forScore's data as it can. forScore's backup format is not documented, so do one or more of the following:
 
-| What you want to keep | Do this in forScore | Then in freeScore |
+| What you want to keep | Do this in forScore | Then in Standlight |
 |---|---|---|
-| **Everything (best effort)** | Tools › Backup › create a backup (`.4sb`) or archive (`.4sc`), then save it to Files | Import › Switch from forScore, then pick the file. freeScore unpacks the PDFs and recovers titles, composers, genres, tags, ratings, setlists and bookmarks where it can. |
+| **Everything (best effort)** | Tools › Backup › create a backup (`.4sb`) or archive (`.4sc`), then save it to Files | Import › Switch from forScore, then pick the file. Standlight unpacks the PDFs and recovers titles, composers, genres, tags, ratings, setlists and bookmarks where it can. |
 | **Setlists** | Share a setlist › "forScore setlist" (`.4ss`) | Import it. Scores are matched by title or filename. |
 | **Metadata** | Tools › Export metadata (CSV) | Backup & Restore › Import Metadata (CSV) |
 | **Annotations** | Share › Flatten annotations (PDF) | Import the flattened PDFs |
@@ -44,9 +44,9 @@ freeScore reads as much of forScore's data as it can. forScore's backup format i
 * **Setlists** hold scores, *bookmarks* (a single etude inside a big book), placeholders ("Encore TBD") and **live folders**, which stay in sync as the folder changes. **Smart setlists** fill themselves from rules, e.g. *composer is Bach and status is Polishing*. Setlists can live inside folders. Any folder can be played as a setlist.
 * **Notes**: plain, dated notes on any score (*Score Info › Notes*) or setlist (the *Notes* button on a setlist, or *More › Info & Notes*). For example "breathe after bar 12" or "tune before the Bach". Notes save as soon as you add them, newest first. You can edit or delete them. They go into backups and syncs, but not into shared hubs. A note imported from forScore or a spreadsheet shows as *Undated*.
 * **Pinned** items are one-tap shortcuts in the sidebar and on Home: a folder, setlist, smart list, score, bookmark or search.
-* **Look**: freeScore uses a light, paper-colored theme by default. *Settings › App theme* switches to Dark, or to *Match iPad* to follow the system.
+* **Look**: Standlight uses a light, paper-colored theme by default. *Settings › App theme* switches to Dark, or to *Match iPad* to follow the system.
 * **Shared Hubs** auto-sync with a group. One person shares a folder (a **Google Drive, Dropbox or OneDrive** shared folder, or a `hub.json` on any web host), and everyone else subscribes by pasting the folder link. When the leader adds, replaces or removes parts, everyone's copy updates. Subfolders become folders, replaced PDFs update in place **with each player's own markings kept**, removed ones go to Recently Deleted, and anything you deleted yourself stays deleted.
-  * **Dropbox / OneDrive** need a free one-time key (Settings › Dropbox & OneDrive › *How do I get this?*, about 5 minutes) and a sign-in. Sign-in is browser-only (OAuth with PKCE: no server, no secret). The access token lives only in memory and is never saved, so after the app restarts, the next manual **Sync** asks you to sign in again. Background refreshes skip those hubs until then. freeScore only reads from them and only talks to Dropbox's and Microsoft's own servers.
+  * **Dropbox / OneDrive** need a free one-time key (Settings › Dropbox & OneDrive › *How do I get this?*, about 5 minutes) and a sign-in. Sign-in is browser-only (OAuth with PKCE: no server, no secret). The access token lives only in memory and is never saved, so after the app restarts, the next manual **Sync** asks you to sign in again. Background refreshes skip those hubs until then. Standlight only reads from them and only talks to Dropbox's and Microsoft's own servers.
   * iCloud shared folders aren't supported: Apple offers no web access to them. For one-off imports, use *Import › Files › iCloud Drive*.
 
 ### Hosting a hub yourself (hub.json)
@@ -73,7 +73,7 @@ Members subscribe with the URL of `hub.json`. To push a corrected part, replace 
 * **Rehearsal marks** (nothing shows until you set them up): in the score menu, choose *Rehearsal Marks* and tap each printed letter. They're named A, B, C… in order, and you can rename any, e.g. to *12* or *Coda*. Then press `G` (or *Go to*) and tap a letter or type "F" or "letter F". The spot flashes and a *Go back* banner appears. From inside a bookmark, a jump to a letter outside it opens the whole book. A link can also land on a letter (*Links › Land on a letter…*). Marks stay with their page if you rearrange pages.
 * Crop margins (auto or manual, non-destructive), rotate, reorder, duplicate, delete and insert blank or manuscript pages.
 * **Links** jump from a repeat sign to its target with a "return" banner. **Buttons** do actions on a page: change the metronome tempo, start a track, open another score, and more.
-* **Duplicate check on import**: if a PDF you import is the same file as one already in your library, freeScore names the score you have and lets you choose. *Keep both* adds a separate copy. *Merge* adds nothing new, and the score you have also shows in the folder you imported into. *Skip* leaves the file out. With several duplicates you can apply one choice to the rest of that import. When nothing matches, you won't see anything.
+* **Duplicate check on import**: if a PDF you import is the same file as one already in your library, Standlight names the score you have and lets you choose. *Keep both* adds a separate copy. *Merge* adds nothing new, and the score you have also shows in the folder you imported into. *Skip* leaves the file out. With several duplicates you can apply one choice to the rest of that import. When nothing matches, you won't see anything.
 * **Find Duplicates** (All Scores, or Settings › Storage): identical files are merged into one score that still shows up in every folder the copies were in. Bookmarks, setlist entries, tags and practice history move onto it, and the extra copies go to Recently Deleted. Scores with the same title but a different file (other editions) are listed for you to review.
 * **Related scores**: link a part to its full score or piano reduction (Score Info › Related). A *Related* button then appears while reading, and switching lands on the same movement (matching bookmark) or the same point in the piece.
 * **MusicXML** (`.musicxml`, `.mxl`, from MuseScore, Finale, Sibelius or Dorico) is engraved into normal pages you can mark up. The original is kept, so **Transpose for…** (score menu) re-engraves a copy for B♭, E♭ or F instruments, or by any number of semitones. The copy is linked to the original as a Related score. **PDFs and scans** can be transposed too, after a one-time conversion: *Transpose for…* on a PDF walks you through reading it into MusicXML with a music-recognition app (PlayScore on the iPad itself, or MuseScore or Audiveris on a computer). It then links the result to the scan and opens the transpose options. If something can't be done (the file is still a PDF, has no notes, is percussion only, or the transposition is beyond two octaves), it says why.
@@ -128,7 +128,7 @@ Apple Pencil draws and fingers turn pages, so there are no stray marks. Pressure
 * **Dashboard**: time today, this week and all time; streaks; a 6-month heatmap; most-practiced pieces; repertoire by status; "keep these fresh" reminders; goals with progress rings; and a weekly report to share with a teacher.
 
 ## 7. Finding music
-* **Find Music** (sidebar) searches free sheet-music libraries. PDF libraries are listed first. Pick *All libraries* or one library; freeScore remembers your last choice. Every result shows its library, license and edition.
+* **Find Music** (sidebar) searches free sheet-music libraries. PDF libraries are listed first. Pick *All libraries* or one library; Standlight remembers your last choice. Every result shows its library, license and edition.
   * **Mutopia**: searched in the app, with each piece's license read from its LilyPond file. *Open site* opens the piece's folder on mutopiaproject.org, where you download the PDF.
   * **IMSLP** and **CPDL** don't let web apps read their catalogs, so *Open* runs your search on their own sites. Licenses vary by edition there: check them before you download.
   * **OpenScore** (Lieder and String Quartets), a bonus: MusicXML files under CC0. *Import* brings one in with a single tap, into `OpenScore/<composer>`, with the source link and license saved as a note.
@@ -153,9 +153,9 @@ Apple Pencil draws and fingers turn pages, so there are no stray marks. Pressure
 
 ## 10. Privacy & security
 * No account, no ads, no analytics or tracking. Your library lives in the browser storage on each device. Nothing is uploaded unless you back up, sync with your own Google Drive, or share.
-* A strict Content Security Policy: no inline or remotely injected scripts, no plugins, and no referrer sent to other sites. Outside links open only as normal web addresses (never `javascript:` links), in a tab that can't reach back into freeScore. Shared-hub listings from other people are checked and trimmed before use.
+* A strict Content Security Policy: no inline or remotely injected scripts, no plugins, and no referrer sent to other sites. Outside links open only as normal web addresses (never `javascript:` links), in a tab that can't reach back into Standlight. Shared-hub listings from other people are checked and trimmed before use.
 * Google sign-in tokens are kept in memory only, never saved.
 * **Why there's no built-in music recognition:** we tested the best open-source engine (oemer) on clean, computer-engraved trumpet parts. It got only about 22–64% of notes fully right, took minutes per page, and needed a 110 MB download. Dedicated apps do this far better, so *Transpose for…* hands off to them instead.
 
 ## 11. Tests
-Open `/tests.html` on the same server (or run `python scripts/run_browser_tests.py`). 78 automated checks run in a separate, throwaway database covering import, forScore parsing, MusicXML, search, setlists, duplicates, every reader layout, pedals, Stage Lock, pen strokes, backup and restore, sync rules, the demo tour and its public-domain content, PDF-to-MusicXML conversion, privacy (no outside requests) and security (code injection, unsafe links, hostile hub listings, the CSP, Dropbox/OneDrive hubs against simulated Dropbox and Microsoft responses: sync rules, allowed hosts, sign-in checks and tokens never saved), and big-library speed. Your real library is never touched.
+Open `/tests.html` on the same server (or run `python scripts/run_browser_tests.py`). 79 automated checks run in a separate, throwaway database covering import, forScore parsing, MusicXML, search, setlists, duplicates, every reader layout, pedals, Stage Lock, pen strokes, backup and restore, sync rules, the demo tour and its public-domain content, PDF-to-MusicXML conversion, privacy (no outside requests) and security (code injection, unsafe links, hostile hub listings, the CSP, Dropbox/OneDrive hubs against simulated Dropbox and Microsoft responses: sync rules, allowed hosts, sign-in checks and tokens never saved), and big-library speed. Your real library is never touched.

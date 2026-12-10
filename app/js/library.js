@@ -303,7 +303,7 @@ function renderHome(content, top) {
   const banner = [];
   if (!all.length) {
     content.replaceChildren(
-      h('div', { class: 'empty' }, h('div', { class: 'logo' }, 'free', h('b', {}, 'Score')),
+      h('div', { class: 'empty' }, h('div', { class: 'logo' }, 'Stand', h('b', {}, 'light')),
         h('h3', {}, 'No music yet'),
         h('p', {}, 'Import PDFs, a zipped folder or a forScore backup.'),
         h('div', { class: 'row gap', style: { justifyContent: 'center', flexWrap: 'wrap', marginTop: '16px' } },
@@ -1033,7 +1033,7 @@ export function importSheet(dest = '') {
     h('div', { class: 'group' },
       h('label', { class: 'gi' }, combine, h('div', { class: 'grow' }, 'Combine images in each folder into one score')),
       h('label', { class: 'gi' }, enhance, h('div', { class: 'grow' }, 'Clean up photos (whiten paper, sharpen ink)'))),
-    h('p', { class: 'small muted' }, 'You can also drag files or folders from the Files app (Split View) straight onto freeScore, onto a folder in the sidebar, or onto a folder tile.')));
+    h('p', { class: 'small muted' }, 'You can also drag files or folders from the Files app (Split View) straight onto Standlight, onto a folder in the sidebar, or onto a folder tile.')));
 }
 
 function renderImport(content, top, r) {
@@ -1044,15 +1044,15 @@ function renderImport(content, top, r) {
         h('li', {}, 'In forScore open Tools (☰) › Backup, then tap “Archive” (creates a .4sb that contains every PDF plus your metadata). Save it to Files / iCloud / USB.'),
         h('li', {}, 'Optionally, in the same Backup panel tap the scrolled-page icon › Export CSV to get all your titles, composers, genres, tags, ratings.'),
         h('li', {}, 'Optionally share each setlist as a .4ss file.'),
-        h('li', {}, 'Come back here and import those files (pick several at once). freeScore unpacks the PDFs, applies metadata, rebuilds setlists, and puts everything under a “forScore” folder you can reorganize.')),
-      h('p', { class: 'small muted' }, 'Annotations drawn in forScore are stored in forScore’s private format. To keep them, in forScore select scores › Share › “Flatten annotations” (PDF), then import those PDFs. freeScore also reads the title/composer embedded in PDFs.'))),
+        h('li', {}, 'Come back here and import those files (pick several at once). Standlight unpacks the PDFs, applies metadata, rebuilds setlists, and puts everything under a “forScore” folder you can reorganize.')),
+      h('p', { class: 'small muted' }, 'Annotations drawn in forScore are stored in forScore’s private format. To keep them, in forScore select scores › Share › “Flatten annotations” (PDF), then import those PDFs. Standlight also reads the title/composer embedded in PDFs.'))),
     h('div', { class: 'gi' }, btn('Choose forScore files…', async () => { const files = await pickFiles({ accept: '.4sb,.4sc,.4ss,.csv,.tsv,.pdf,.zip' }); if (files.length) importItems(itemsFromFileList(files), 'forScore'); }, { class: 'primary', icon: 'zap' })));
   content.replaceChildren(
     h('div', { class: 'section-h' }, 'Switch from forScore'), fs,
     h('div', { class: 'section-h' }, 'Everything else'),
-    h('div', { class: 'row gap wrap' }, btn('Open Import Options', () => importSheet(''), { icon: 'import', class: 'primary' }), btn('Google Drive', () => go({ name: 'drive' }), { icon: 'drive' }), btn('Restore a freeScore Backup', () => go({ name: 'backup' }), { icon: 'cloud' })),
+    h('div', { class: 'row gap wrap' }, btn('Open Import Options', () => importSheet(''), { icon: 'import', class: 'primary' }), btn('Google Drive', () => go({ name: 'drive' }), { icon: 'drive' }), btn('Restore a Standlight Backup', () => go({ name: 'backup' }), { icon: 'cloud' })),
     h('div', { class: 'section-h' }, 'Folder structure'),
-    h('p', { class: 'small muted' }, 'freeScore keeps real folder paths like Violin › Etudes › Kreutzer. When you import a folder or a .zip, every subfolder becomes a folder in your library. A score can live in one folder and also appear in others (aliases), so “Violin/Etudes/Kreutzer No. 2” can also show under “Violin/By Composer/Kreutzer” or “Violin/By Edition/Galamian” without a copy. Any folder can be played straight through like a setlist, linked live into a setlist, pinned as a hub, or shared as a hub with your group.'));
+    h('p', { class: 'small muted' }, 'Standlight keeps real folder paths like Violin › Etudes › Kreutzer. When you import a folder or a .zip, every subfolder becomes a folder in your library. A score can live in one folder and also appear in others (aliases), so “Violin/Etudes/Kreutzer No. 2” can also show under “Violin/By Composer/Kreutzer” or “Violin/By Edition/Galamian” without a copy. Any folder can be played straight through like a setlist, linked live into a setlist, pinned as a hub, or shared as a hub with your group.'));
 }
 
 function empty(ic, title, text, action) {

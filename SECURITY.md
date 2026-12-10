@@ -1,6 +1,6 @@
 # Security policy
 
-freeScore runs entirely in the browser and stores data only on the user's device. Even so, security reports are
+Standlight runs entirely in the browser and stores data only on the user's device. Even so, security reports are
 very welcome, especially about:
 
 - script injection through imported files, titles or shared-hub listings

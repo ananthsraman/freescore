@@ -1,5 +1,5 @@
 // Dropbox and OneDrive shared folders as Shared Hub sources.
-// Paste a normal shared-folder link; freeScore lists its PDFs (subfolders become folders) and keeps them in sync
+// Paste a normal shared-folder link; Standlight lists its PDFs (subfolders become folders) and keeps them in sync
 // exactly like Google Drive hubs. Sign-in is browser-only OAuth with PKCE (no server, no secret). Access tokens
 // are kept in memory only — never written to storage — so after the app restarts, the next manual Sync asks to
 // sign in again. Only the provider's own API hosts are ever contacted.

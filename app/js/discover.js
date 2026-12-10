@@ -28,7 +28,7 @@ export async function renderWeb(content, top) {
     h('div', { class: 'quick', style: { marginTop: '12px' } }, SITES.map(([name, url, ic]) => h('button', { onclick: () => go(url) }, icon(ic, 22), name))),
     h('div', { class: 'section-h' }, 'Import a PDF from a link'),
     h('div', { class: 'row gap' }, (() => { const u = h('input', { type: 'url', placeholder: 'https://…/music.pdf' }); return [u, btn('Import', async () => { if (!u.value) return; try { const r = await importFromUrl(u.value.trim()); toast('Imported ' + r.score.title); } catch (e) { toast(e.message, 6000); } }, { class: 'primary' })]; })()),
-    h('p', { class: 'small muted' }, 'Sites open in an in-app Safari sheet; your music stays right where you left it. Downloaded PDFs land in Files › Downloads — import them with Import › Files. Many sites block direct downloads from other apps, which is why freeScore hands them to Safari.'),
+    h('p', { class: 'small muted' }, 'Sites open in an in-app Safari sheet; your music stays right where you left it. Downloaded PDFs land in Files › Downloads — import them with Import › Files. Many sites block direct downloads from other apps, which is why Standlight hands them to Safari.'),
     h('div', { class: 'section-h' }, 'Reference recordings'),
     h('p', { class: 'small muted' }, 'Open a score › tuning-fork menu › “Reference Video” to play a YouTube performance in a floating window over your music.'));
   setTimeout(() => q.focus(), 50);

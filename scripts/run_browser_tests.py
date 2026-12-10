@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run freeScore's in-browser test suite (app/tests.html) headlessly and report the results.
+"""Run Standlight's in-browser test suite (app/tests.html) headlessly and report the results.
 
 The suite runs inside a real browser against a throwaway IndexedDB database, so it exercises the
 same code paths as the app: PDF.js rendering, IndexedDB, the service-worker-free module graph, etc.

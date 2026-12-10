@@ -1,4 +1,4 @@
-// freeScore storage layer — IndexedDB wrapper with an in-memory cache for metadata.
+// Standlight storage layer — IndexedDB wrapper with an in-memory cache for metadata.
 // Blobs (PDFs, audio) live in the "files" store and are loaded lazily.
 
 const DB_NAME = globalThis.FS_DB_NAME || 'freescore'; // the test page uses its own database
@@ -136,7 +136,7 @@ export const DEFAULT_SETTINGS = {
   dropboxAppKey: '',
   onedriveClientId: '',
   lastBackup: 0,
-  backupReminderDays: 0, // off: freeScore never nags; the user can turn a reminder on
+  backupReminderDays: 0, // off: Standlight never nags; the user can turn a reminder on
   stageLock: false,
   performanceMode: false,
   findSource: 'all',          // Find Music: last library picked (all / openscore / mutopia / imslp / cpdl)

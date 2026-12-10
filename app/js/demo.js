@@ -66,7 +66,7 @@ export async function makeDemo() {
 // Demo pieces from early versions were placeholder music made up for the demo, not real music. Remove them for good,
 // including any copies already in Recently Deleted, so only real public-domain editions remain.
 // Matched only by the made-up composer names those demos used, or the old tour's folder and tag.
-const OLD_DEMO_COMPOSERS = new Set(['freeScore Demo', 'freeScore Ensemble', 'A. Demo (b. 2026)']);
+const OLD_DEMO_COMPOSERS = new Set(['Standlight Demo', 'Standlight Ensemble', 'A. Demo (b. 2026)']);
 export function oldDemoScores() {
   return [...state.scores.values()].filter(s => !s.hub &&
     ((s.composers || []).some(c => OLD_DEMO_COMPOSERS.has(c)) || (s.path === 'Lesson Demo' && (s.tags || []).includes('lesson-demo'))));

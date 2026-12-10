@@ -1,5 +1,5 @@
 // Guided demo tour: a 5-minute walkthrough that does every step itself. The presenter only taps Next
-// and reads the short "Say" line on the card. Built for showing freeScore to a teacher in a lesson.
+// and reads the short "Say" line on the card. Built for showing Standlight to a teacher in a lesson.
 // Start it from Home › Demo Tour, Settings › About, or by opening the app with #tour at the end of the URL.
 import { db, state, uid, saveScore, saveBookmark, saveSetlist, setSetting, putAnnotations } from './db.js';
 import { h, icon, btn, toast, closeMenus } from './util.js';
@@ -88,7 +88,7 @@ const S = id => state.scores.get(state.settings.lessonDemo?.[id]);
 // ---------- Steps ----------
 // say: what to tell your teacher (keep it short); vs: the forScore comparison, for reference.
 const STEPS = [
-  { title: 'Meet freeScore', say: 'This is freeScore, a sheet-music reader for the PDFs I already play from. My music sits in real folders inside folders, like the Files app, and importing a zip, a folder or a Google Drive folder keeps its structure. It’s free and works offline with no account.',
+  { title: 'Meet Standlight', say: 'This is Standlight, a sheet-music reader for the PDFs I already play from. My music sits in real folders inside folders, like the Files app, and importing a zip, a folder or a Google Drive folder keeps its structure. It’s free and works offline with no account.',
     vs: 'forScore organizes scores by metadata, setlists and separate libraries; its folders are for setlists, not scores. forScore: $25 plus a $15/year Pro subscription; Apple devices only.',
     run: async () => { await closeViewer(); const A = await import('./app.js'); A.revealFolder(MINUET); A.go({ name: 'folder', path: FOLDER }); } },
   { title: 'Page turns you can trust', say: 'On stage I turn pages with a tap or a pedal. Stage Lock stops accidental taps from opening menus, pedals have a double-turn guard, and a bookmark never traps you at its last page.',
@@ -110,7 +110,7 @@ const STEPS = [
   { title: 'Nothing gets lost', say: 'One tap backs up everything, PDFs included, to iCloud, Google Drive or a USB stick. Syncing my iPad and phone keeps the newest edit of every item, and any sync can be undone.',
     vs: 'forScore’s own backups hold markings and metadata, not the PDFs; its help pages say sync changes are permanent.',
     run: async () => { await closeAll(); await closeViewer(); (await import('./app.js')).go({ name: 'backup' }); } },
-  { title: 'Got a MusicXML? One-tap transposition', say: 'If a part does come as MusicXML (from MuseScore, Finale or Sibelius), freeScore engraves it and can transpose it in one tap. Here the Minuet in G goes from concert pitch to B♭ trumpet, linked to the original.',
+  { title: 'Got a MusicXML? One-tap transposition', say: 'If a part does come as MusicXML (from MuseScore, Finale or Sibelius), Standlight engraves it and can transpose it in one tap. Here the Minuet in G goes from concert pitch to B♭ trumpet, linked to the original.',
     vs: 'A bonus: forScore can’t open or transpose MusicXML.',
     run: async () => { await openScore(S('concert').id, { page: 0 }); (await import('./library.js')).transposeDialog(S('concert')); await sleep(2200); document.querySelectorAll('.sheet-wrap').forEach(e => e.remove()); await openScore(S('bflat').id, { page: 0, force: true }); toast('Re-engraved for B♭ trumpet', 2500); } },
   { title: 'Shared folders with you', say: 'You could even share a folder of assignments with me as a Shared Hub. Anything you add appears on my iPad automatically, and my markings stay mine. And it’s all free.',

@@ -56,7 +56,7 @@ export async function renderSettings(content, top) {
     group('Google Drive', [
       h('div', { class: 'gi', style: { display: 'block' } }, h('div', { class: 'small' },
         'You never need this to use Drive: in any import or backup sheet choose ', h('b', {}, 'Files › Google Drive'), ' (install the Google Drive app once). ',
-        'Setting up the direct connection below lets freeScore browse your whole Drive, import entire folder trees with their paths, back up straight to Drive and publish Shared Hubs.'),
+        'Setting up the direct connection below lets Standlight browse your whole Drive, import entire folder trees with their paths, back up straight to Drive and publish Shared Hubs.'),
         btn('How do I get these? (5 minutes, free)', driveHelp, { class: 'sm', icon: 'info' })),
       text('driveClientId', 'OAuth Client ID', 'Ends in .apps.googleusercontent.com', 'xxxxxxxx.apps.googleusercontent.com'),
       text('driveApiKey', 'API key (optional)', 'Lets you subscribe to public shared Drive folders without signing in', 'AIza…'),
@@ -69,7 +69,7 @@ export async function renderSettings(content, top) {
       text('onedriveClientId', 'OneDrive (Microsoft) client ID', 'Application (client) ID from your app registration', 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'),
     ]),
     group('Storage', [
-      h('div', { class: 'gi' }, icon('usb', 22), h('div', { class: 'grow' }, `Using ${est ? fmtBytes(est.usage) : '?'}${est?.quota ? ' of ' + fmtBytes(est.quota) + ' available' : ''}`, h('div', { class: 'small muted' }, persisted ? 'Persistent: iPadOS will not evict your library.' : 'Not yet persistent. Add freeScore to your Home Screen, then tap Protect.')),
+      h('div', { class: 'gi' }, icon('usb', 22), h('div', { class: 'grow' }, `Using ${est ? fmtBytes(est.usage) : '?'}${est?.quota ? ' of ' + fmtBytes(est.quota) + ' available' : ''}`, h('div', { class: 'small muted' }, persisted ? 'Persistent: iPadOS will not evict your library.' : 'Not yet persistent. Add Standlight to your Home Screen, then tap Protect.')),
         persisted ? null : btn('Protect', async () => { const ok = await requestPersistence(); toast(ok ? 'Storage protected' : 'Install to Home Screen first, then try again'); L.rerender(); }, { class: 'sm' })),
       h('div', { class: 'gi click', onclick: () => import('./app.js').then(a => a.go({ name: 'backup' })) }, icon('cloud', 22), h('div', { class: 'grow' }, 'Backup & Restore'), icon('fwd', 16)),
       h('div', { class: 'gi click', onclick: () => import('./dupes.js').then(m => m.duplicatesSheet()) }, icon('copy', 22), h('div', { class: 'grow' }, 'Find duplicate scores', h('div', { class: 'small muted' }, 'Merge identical copies into one score that still appears in every folder'))),
@@ -78,15 +78,16 @@ export async function renderSettings(content, top) {
     ]),
     group('About & Install', [
       h('div', { class: 'gi', style: { display: 'block' } },
-        h('div', {}, h('b', {}, 'freeScore'), ' — a free, open sheet-music reader for musicians.'),
+        h('div', {}, h('b', {}, 'Standlight'), ' · ', h('i', {}, 'Your music, in its best light.')),
+        h('div', { class: 'small muted', style: { marginTop: '4px' } }, 'A free, open sheet-music reader for musicians. Formerly freeScore.'),
         h('div', { class: 'small muted', style: { marginTop: '6px' } }, isStandalone() ? '✓ Installed as an app. It works fully offline.' :
-          isIOS() ? 'To install: tap the Share button in Safari, then “Add to Home Screen”. freeScore then opens full-screen, works offline and keeps its storage.' :
+          isIOS() ? 'To install: tap the Share button in Safari, then “Add to Home Screen”. Standlight then opens full-screen, works offline and keeps its storage.' :
             'To install on iPad: open this page in Safari › Share › Add to Home Screen.'),
         h('div', { class: 'small muted', style: { marginTop: '6px' } }, 'Your music never leaves this device unless you back it up, share it, or publish a hub.'),
         h('div', { class: 'row gap', style: { marginTop: '10px', flexWrap: 'wrap' } },
           btn('5-minute demo tour', () => import('./tour.js').then(m => m.startTour()), { class: 'sm', icon: 'play' }),
           btn('Keyboard shortcuts', shortcuts, { class: 'sm', icon: 'keyboard' }),
-          btn('Check for update', async () => { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); toast(r?.waiting ? 'Update ready — reopen freeScore' : 'You have the latest version'); }, { class: 'sm', icon: 'sync' }),
+          btn('Check for update', async () => { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); toast(r?.waiting ? 'Update ready — reopen Standlight' : 'You have the latest version'); }, { class: 'sm', icon: 'sync' }),
           btn('Reset all settings', async () => { if (await confirmDlg('Reset every setting to default? Your music, setlists and annotations are not touched.', { ok: 'Reset' })) { for (const k of Object.keys(DEFAULT_SETTINGS)) if (!['pins', 'recent', 'customStamps', 'lastBackup', 'driveClientId', 'driveApiKey', 'recordings'].includes(k)) await setSetting(k, structuredClone(DEFAULT_SETTINGS[k])); toast('Settings reset'); } }, { class: 'sm' })))
     ]));
   find.oninput = () => {
@@ -119,9 +120,9 @@ function pedalSetup() {
 function driveHelp() {
   const origin = location.origin;
   sheet('Connect Google Drive', h('div', { class: 'dlg small' },
-    h('p', {}, 'Google requires every app that talks to Drive to have its own free “Client ID”. Because freeScore has no server and no company behind it, you create your own — it means your files only ever go between your iPad and your Google account.'),
+    h('p', {}, 'Google requires every app that talks to Drive to have its own free “Client ID”. Because Standlight has no server and no company behind it, you create your own — it means your files only ever go between your iPad and your Google account.'),
     h('ol', {},
-      h('li', {}, 'On a computer, open ', h('b', {}, 'console.cloud.google.com'), ' and create a project (any name, e.g. “freeScore”).'),
+      h('li', {}, 'On a computer, open ', h('b', {}, 'console.cloud.google.com'), ' and create a project (any name, e.g. “Standlight”).'),
       h('li', {}, 'APIs & Services › Library › enable ', h('b', {}, 'Google Drive API'), '.'),
       h('li', {}, 'OAuth consent screen › External › fill in the app name and your email › add yourself as a Test user.'),
       h('li', {}, 'Credentials › Create credentials › ', h('b', {}, 'OAuth client ID'), ' › Web application. Under “Authorized JavaScript origins” add:', h('div', { class: 'code' }, origin)),
@@ -133,25 +134,25 @@ function driveHelp() {
 function redirectCode() { return h('div', { class: 'code' }, location.origin + location.pathname.replace(/[^/]*$/, '')); }
 function dropboxHelp() {
   sheet('Connect Dropbox', h('div', { class: 'dlg small' },
-    h('p', {}, 'Dropbox asks every app to have its own free “app key”. freeScore has no server, so you make your own; files go only between Dropbox and your device.'),
+    h('p', {}, 'Dropbox asks every app to have its own free “app key”. Standlight has no server, so you make your own; files go only between Dropbox and your device.'),
     h('ol', {},
       h('li', {}, 'On a computer, open ', h('b', {}, 'dropbox.com/developers/apps'), ' › ', h('b', {}, 'Create app'), '.'),
-      h('li', {}, 'Choose ', h('b', {}, 'Scoped access'), ' › ', h('b', {}, 'Full Dropbox'), ' (needed to read folders other people share with you), and give it any name, such as “freeScore” plus your initials.'),
+      h('li', {}, 'Choose ', h('b', {}, 'Scoped access'), ' › ', h('b', {}, 'Full Dropbox'), ' (needed to read folders other people share with you), and give it any name, such as “Standlight” plus your initials.'),
       h('li', {}, h('b', {}, 'Permissions'), ' tab: tick ', h('b', {}, 'files.metadata.read'), ', ', h('b', {}, 'files.content.read'), ' and ', h('b', {}, 'sharing.read'), ', then Submit.'),
       h('li', {}, h('b', {}, 'Settings'), ' tab: under OAuth 2 › Redirect URIs add this exact address:', redirectCode(), 'and set ', h('b', {}, 'Allow public clients (Implicit Grant & PKCE)'), ' to Allow.'),
       h('li', {}, 'Copy the ', h('b', {}, 'App key'), ' (not the secret) into Settings › Dropbox app key.')),
-    h('p', { class: 'muted' }, 'Then in Shared Hubs › Subscribe, paste the folder’s normal Dropbox share link. The first sync asks you to sign in to Dropbox. freeScore only reads; it never changes anything in Dropbox.')), { size: 'medium' });
+    h('p', { class: 'muted' }, 'Then in Shared Hubs › Subscribe, paste the folder’s normal Dropbox share link. The first sync asks you to sign in to Dropbox. Standlight only reads; it never changes anything in Dropbox.')), { size: 'medium' });
 }
 function onedriveHelp() {
   sheet('Connect OneDrive', h('div', { class: 'dlg small' },
-    h('p', {}, 'Microsoft now requires a sign-in even for “anyone with the link” folders, so freeScore needs its own free app registration. It’s free with a personal Microsoft account.'),
+    h('p', {}, 'Microsoft now requires a sign-in even for “anyone with the link” folders, so Standlight needs its own free app registration. It’s free with a personal Microsoft account.'),
     h('ol', {},
       h('li', {}, 'On a computer, open ', h('b', {}, 'portal.azure.com'), ' › ', h('b', {}, 'Microsoft Entra ID'), ' › ', h('b', {}, 'App registrations'), ' › ', h('b', {}, 'New registration'), '.'),
       h('li', {}, 'Any name. Supported account types: ', h('b', {}, 'Accounts in any organizational directory and personal Microsoft accounts'), '.'),
       h('li', {}, 'Redirect URI: platform ', h('b', {}, 'Single-page application (SPA)'), ', address:', redirectCode()),
       h('li', {}, 'Register, then ', h('b', {}, 'API permissions'), ' › Add › Microsoft Graph › Delegated › ', h('b', {}, 'Files.Read.All'), '.'),
       h('li', {}, 'Copy the ', h('b', {}, 'Application (client) ID'), ' into Settings › OneDrive client ID.')),
-    h('p', { class: 'muted' }, 'Then in Shared Hubs › Subscribe, paste the folder’s OneDrive share link. The first sync asks you to sign in. freeScore only reads; it never changes anything in OneDrive.')), { size: 'medium' });
+    h('p', { class: 'muted' }, 'Then in Shared Hubs › Subscribe, paste the folder’s OneDrive share link. The first sync asks you to sign in. Standlight only reads; it never changes anything in OneDrive.')), { size: 'medium' });
 }
 
 function shortcuts() {

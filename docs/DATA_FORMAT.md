@@ -1,6 +1,6 @@
-# freeScore data format
+# Standlight data format
 
-This page describes the `.freescore` backup file and the records inside it: scores, bookmarks, setlists, markings and the rest. Any program that wants to read or write a freeScore library needs exactly this, a future native iPad app included.
+This page describes the `.freescore` backup file and the records inside it: scores, bookmarks, setlists, markings and the rest. Any program that wants to read or write a Standlight library needs exactly this, a future native iPad app included.
 
 The names listed in [`app/js/format.js`](../app/js/format.js) are checked against this page in CI (`scripts/check_data_format.py`), and the browser tests check that real backups use only those names.
 
@@ -30,7 +30,7 @@ A backup saved with a password is the same zip, encrypted in chunks so large lib
 | 0–6 | ASCII `FSENC1` followed by a newline (`0x0A`) |
 | 7–22 | PBKDF2 salt (16 random bytes) |
 | 23–34 | Base AES-GCM IV (12 random bytes) |
-| 35–38 | Chunk size *C* in bytes, unsigned 32-bit big-endian (freeScore writes 4 MiB) |
+| 35–38 | Chunk size *C* in bytes, unsigned 32-bit big-endian (Standlight writes 4 MiB) |
 | 39– | The zip split into chunks of *C* bytes (the last may be shorter), each stored as AES-256-GCM ciphertext followed by its 16-byte tag |
 
 - **Key:** PBKDF2-HMAC-SHA-256 over the UTF-8 password, 600,000 iterations, 256-bit output.
@@ -45,7 +45,7 @@ A backup saved with a password is the same zip, encrypted in chunks so large lib
 | `format` | string | Always `"freescore-backup"`. Reject the file if it differs. |
 | `version` | number | Format version, currently `1`. It changes only if older readers would misread the file. |
 | `created` | time | When the backup was made. |
-| `title` | string | A label, e.g. "freeScore Backup". |
+| `title` | string | A label, e.g. "Standlight Backup". |
 | `tombstones` | object | Deletions, for sync: `"<store>:<key>": time deleted`, e.g. `"scores:s_ab12": 1765400000000`. Kept 180 days. Empty in partial exports. |
 | `scores` | array | [Score records](#scores), including ones in Recently Deleted (`deletedAt` set). |
 | `bookmarks` | array | [Bookmarks](#bookmarks). |
@@ -150,5 +150,5 @@ Every item has `t` (its kind), and usually `c` (color, CSS), `a` (opacity 0–1)
 ## Compatibility promise
 
 - New fields can be added at any time. Readers ignore what they don't know, and writers keep it.
-- Renaming or removing a field, or changing what one means, requires a new `version`. freeScore will keep reading version 1.
+- Renaming or removing a field, or changing what one means, requires a new `version`. Standlight will keep reading version 1.
 - Restores merge by ID, and the newer `updatedAt` wins, so a backup from an older device never overwrites newer edits.

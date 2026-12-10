@@ -1,4 +1,4 @@
-// The parts of freeScore's data that other programs depend on: the .freescore backup file and the
+// The parts of Standlight's data that other programs depend on: the .freescore backup file and the
 // records inside it. docs/DATA_FORMAT.md describes each name listed here; scripts/check_data_format.py
 // fails CI if one is missing from the document, and the browser tests check real backups against these lists.
 // Change a list only together with the document (and bump BACKUP_VERSION if old readers would misread it).

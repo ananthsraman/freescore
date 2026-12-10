@@ -1,6 +1,6 @@
 # Architecture
 
-freeScore is a static Progressive Web App: an `index.html`, a service worker, 32 native ES modules and a handful of
+Standlight is a static Progressive Web App: an `index.html`, a service worker, 32 native ES modules and a handful of
 vendored libraries. There is no build step, bundler or server. The `app/` folder is deployed exactly as it is in the
 repository.
 
@@ -99,7 +99,7 @@ PDF with pdf-lib. The original XML is stored next to the PDF, so a transposition
 
 ## Testing
 
-`app/tests.html` runs 78 tests in a real browser against a throwaway database (`freescore-test`), so a real library is
+`app/tests.html` runs 79 tests in a real browser against a throwaway database (`freescore-test`), so a real library is
 never touched. They cover PDF, image, ChordPro, zip and MusicXML import; forScore plist parsing; search and smart rules;
 duplicates; every reader layout; pedal debounce; Stage Lock; per-movement tempos; pen-stroke accuracy; annotation
 anchoring; export; backup and restore; sync merges; the demo tour; Dropbox and OneDrive hubs against simulated APIs; the

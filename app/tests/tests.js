@@ -1,4 +1,4 @@
-// freeScore automated test suite. Open /tests.html (served over http) — results appear on the right and
+// Standlight automated test suite. Open /tests.html (served over http) — results appear on the right and
 // in window.__results. Uses its own IndexedDB ("freescore-test"), so a real library is never touched.
 const log = document.getElementById('log');
 const results = []; window.__results = results;
@@ -669,7 +669,7 @@ test('Tour content is real public-domain music', async () => {
   eq(state.scores.get(ids.etude).path, 'Demo Tour/Etudes', 'etude in a nested folder'); eq(state.scores.get(ids.concert).path, 'Demo Tour/Repertoire/Minuet in G', 'minuet two levels down'); eq(state.scores.get(ids.bflat).path, 'Demo Tour/Repertoire/Minuet in G', 'transposed copy beside its original'); eq(state.setlists.get(ids.setlist).items.map(i => i.type), ['bookmark', 'bookmark', 'score', 'placeholder'], 'Arban bookmarks before the MusicXML part');
   eq(state.scores.get(ids.etude).title, 'Arban — First Studies'); eq(state.scores.get(ids.etude).pageCount, 16);
   eq(state.scores.get(ids.concert).title, 'Minuet in G (concert pitch)'); eq(state.scores.get(ids.bflat).title, 'Minuet in G (B♭ trumpet)');
-  assert(!/Fanfare|Flexibility|freeScore Demo/.test([...state.scores.values()].map(s => s.title + ' ' + (s.composers || []).join(' ')).join(' ')), 'no invented pieces');
+  assert(!/Fanfare|Flexibility|Standlight Demo/.test([...state.scores.values()].map(s => s.title + ' ' + (s.composers || []).join(' ')).join(' ')), 'no invented pieces');
 });
 test('Rebuilding the tour removes its older copies and their markings', async () => {
   const T = await import('../js/tour.js'); const ids = state.settings.lessonDemo, old = state.scores.get(ids.etude);
@@ -722,8 +722,8 @@ test('Every pre-made marking, spot and the video circle sit on the printed music
 test('Placeholder pieces from early demos are removed for good, even from Recently Deleted; real music kept', async () => {
   const M = await import('../js/demo.js'); const was = state.settings.oldDemoPurged; await D.setSetting('oldDemoPurged', 0);
   const mk = async (o) => { const s = { id: D.uid('s_'), title: o.title, path: o.path, composers: o.composers || [], tags: o.tags || [], pages: [], addedAt: Date.now(), deletedAt: o.deletedAt || 0 }; await D.saveScore(s); return s; };
-  const a = await mk({ title: 'Morning Fanfare', path: 'Lesson Demo', composers: ['freeScore Demo'], tags: ['lesson-demo'] });
-  const b = await mk({ title: 'Evening Song', path: 'Demo/Warm-ups', composers: ['freeScore Ensemble'], deletedAt: Date.now() });
+  const a = await mk({ title: 'Morning Fanfare', path: 'Lesson Demo', composers: ['Standlight Demo'], tags: ['lesson-demo'] });
+  const b = await mk({ title: 'Evening Song', path: 'Demo/Warm-ups', composers: ['Standlight Ensemble'], deletedAt: Date.now() });
   const keep = await mk({ title: 'My own etude', path: 'Lesson Demo', composers: ['Kopprasch'] });
   const n = await M.retireOldDemo();
   assert(n >= 2, 'removed ' + n); assert(!state.scores.get(a.id) && !state.scores.get(b.id), 'placeholder pieces gone, including from Recently Deleted');
@@ -753,7 +753,7 @@ test('Tour leads with PDF reading; MusicXML is one later step', async () => {
   const titles = []; await T.startTour(0); await sleep(300);
   for (let k = 0; k < 9; k++) { titles.push(document.querySelector('.tour-card b')?.innerText); const n = [...document.querySelectorAll('.tour-card button')].find(b => /Next/.test(b.innerText)); if (!n) break; n.click(); for (let i = 0; i < 80 && [...document.querySelectorAll('.tour-card button')].some(b => b.innerText.includes('Working')); i++) await sleep(100); await sleep(150); }
   T.endTour(); await sleep(300);
-  eq(titles.slice(0, 3), ['Meet freeScore', 'Page turns you can trust', 'Markings, made for brass']);
+  eq(titles.slice(0, 3), ['Meet Standlight', 'Page turns you can trust', 'Markings, made for brass']);
   eq(titles.filter(t => /MusicXML|transpos/i.test(t)).length, 1, 'one MusicXML step'); assert(titles.findIndex(t => /MusicXML/.test(t)) >= 6, 'and it comes late');
 });
 // ---------------- Privacy & security ----------------
@@ -1139,6 +1139,15 @@ test('Big libraries stay fast (2,000 scores render < 1.5 s)', async () => {
   const t1 = performance.now(); M.search('composer 7'); const sms = performance.now() - t1;
   for (const s of many) state.scores.delete(s.id);
   assert(ms < 1500, `rendered in ${ms | 0} ms`); assert(sms < 300, `search in ${sms | 0} ms`);
+});
+
+test('Renamed to Standlight: name and tagline shown, old data names still work', async () => {
+  const man = await (await fetch('manifest.webmanifest')).json(); eq(man.name, 'Standlight'); assert(man.description.startsWith('Your music, in its best light.'), 'tagline in the manifest');
+  const html = await (await fetch('index.html')).text(); assert(/<title>Standlight<\/title>/.test(html) && !/freeScore/.test(html), 'index.html uses the new name');
+  const Dr = await import('../js/drive.js'); eq(Dr.legacyName('Standlight Sync'), 'freeScore Sync'); eq(Dr.legacyName('Standlight Backups'), 'freeScore Backups'); eq(Dr.legacyName('files'), 'files');
+  const F = await import('../js/format.js'); eq(F.BACKUP_FORMAT, 'freescore-backup', 'backup format id unchanged, so older backups restore');
+  closeSheets(); const A = await import('../js/app.js'); A.go({ name: 'home' }); await sleep(400);
+  assert(!/freeScore/.test(document.querySelector('#app, main, body').innerText), 'no old name on the Home screen');
 });
 
 // ---------------- run ----------------

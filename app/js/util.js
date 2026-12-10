@@ -283,7 +283,7 @@ export function download(blob, filename) {
 
 // Save a file: on iPad use the share sheet ("Save to Files" → iCloud, USB drive, Google Drive...),
 // otherwise fall back to a normal download.
-export async function saveFile(blob, filename, title = 'freeScore') {
+export async function saveFile(blob, filename, title = 'Standlight') {
   const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title }); return true; }
@@ -339,7 +339,7 @@ export function hashColor(str) {
 export const LABEL_COLORS = { Red: '#e5484d', Orange: '#f76b15', Yellow: '#f5d90a', Green: '#30a46c', Blue: '#0090ff', Purple: '#8e4ec6', Gray: '#8b8d98' };
 
 // Open an outside web page safely: only web/mail/phone links (never javascript: or data:), and the new tab
-// gets no handle back to freeScore (stops a page from redirecting this app behind your back).
+// gets no handle back to Standlight (stops a page from redirecting this app behind your back).
 export function safeOpen(url) {
   let u; try { u = new URL(String(url || '').trim()); } catch { toast('That isn’t a valid web link'); return false; }
   if (!['https:', 'http:', 'mailto:', 'tel:'].includes(u.protocol)) { toast('Blocked a link that isn’t a normal web address'); return false; }
