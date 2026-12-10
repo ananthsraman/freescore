@@ -372,6 +372,11 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
   .topbar .searchbox { flex: 1 1 150px; min-width: 0; max-width: none; }
 }
 @media (max-width: 400px) {
+  /* Reader in Slide Over: Library, Flag and Metronome move into the … menu; labeled buttons show just their icon */
+  .vbar.top { gap: 2px; padding-left: 6px; padding-right: 6px; }
+  .vbar.top .narrow-hide { display: none; }
+  .vbar.top .btn.icon-only { width: 36px; }
+  .vbar.top .btn.related > span, .vbar.top .btn.setpos > svg { display: none; }
   /* Slide Over: just the current folder's name; Back goes up a level */
   .crumbs > :not(:last-child) { display: none !important; }
 }

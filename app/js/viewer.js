@@ -657,16 +657,16 @@ export function updateChrome() {
   const flagged = (sc.flags || []).some(f => (f.uid || f) === sc.pages[V.page]?.uid);
   V.topBar.replaceChildren(
     btn('Close', () => closeViewer(), { icon: 'back', iconOnly: true, class: 'ghost' }),
-    btn('Library', e => libraryMenu(e.currentTarget), { icon: 'library', iconOnly: true, class: 'ghost' }),
+    btn('Library', e => libraryMenu(e.currentTarget), { icon: 'library', iconOnly: true, class: 'ghost narrow-hide' }),
     btn('Bookmarks', e => bookmarksMenu(e.currentTarget), { icon: 'bookmark', iconOnly: true, class: 'ghost' + (isBm ? ' on' : '') }),
-    pl ? btn(`${pl.index + 1}/${pl.items.length}`, e => playlistMenu(e.currentTarget), { icon: 'setlist', class: 'sm ghost' }) : null,
-    relatedOf(sc).length ? btn('Related', e => relatedMenu(e.currentTarget), { icon: 'copy', class: 'sm ghost', title: 'Switch to a related part or score' }) : null,
+    pl ? btn(`${pl.index + 1}/${pl.items.length}`, e => playlistMenu(e.currentTarget), { icon: 'setlist', class: 'sm ghost setpos', title: 'Setlist position' }) : null,
+    relatedOf(sc).length ? btn('Related', e => relatedMenu(e.currentTarget), { icon: 'copy', class: 'sm ghost related', title: 'Switch to a related part or score' }) : null,
     h('div', { class: 'vtitle', onclick: () => import('./library.js').then(l => l.editScore(sc)) },
       h('div', { class: 't ellipsis' }, V.bookmark ? `${V.bookmark.title}` : sc.title),
       h('div', { class: 'c ellipsis' }, V.bookmark ? sc.title : (sc.composers || []).join(', ') + (sc.key ? ' · ' + sc.key : ''))),
-    btn('Flag page', () => toggleFlag(), { icon: 'flag', iconOnly: true, class: 'ghost' + (flagged ? ' on' : '') }),
+    btn('Flag page', () => toggleFlag(), { icon: 'flag', iconOnly: true, class: 'ghost narrow-hide' + (flagged ? ' on' : '') }),
     btn('Annotate', () => toggleAnnotate(), { icon: 'pen', iconOnly: true, class: 'ghost' + (V.annotating ? ' on' : '') }),
-    btn('Metronome', () => import('./tools.js').then(t => t.openTool('metronome', { score: sc })), { icon: 'metronome', iconOnly: true, class: 'ghost' }),
+    btn('Metronome', () => import('./tools.js').then(t => t.openTool('metronome', { score: sc })), { icon: 'metronome', iconOnly: true, class: 'ghost narrow-hide' }),
     btn('Audio tools', e => menu(e.currentTarget, [
       { label: 'Metronome', icon: 'metronome', hint: 'M', fn: () => import('./tools.js').then(t => t.openTool('metronome', { score: sc })) },
       { label: 'Tuner', icon: 'tuner', hint: 'T', fn: () => import('./tools.js').then(t => t.openTool('tuner')) },
@@ -924,7 +924,16 @@ export async function toggleAnnotate() {
 
 function toolsMenu(anchor) {
   const sc = V.score;
+  // In a very narrow window (Slide Over) these top-bar buttons are hidden, so they move into this menu
+  const hidden = l => { const b = V.topBar.querySelector(`button[aria-label="${l}"]`); return b && !b.offsetParent; };
+  const flagged = (sc.flags || []).some(f => (f.uid || f) === sc.pages[V.page]?.uid);
+  const narrow = [
+    hidden('Library') ? { label: 'Search Library…', icon: 'search', fn: () => quickSwitcher() } : null,
+    hidden('Flag page') ? { label: flagged ? 'Unflag Page' : 'Flag Page', icon: 'flag', hint: 'F', fn: () => toggleFlag() } : null,
+    hidden('Metronome') ? { label: 'Metronome', icon: 'metronome', hint: 'M', fn: () => import('./tools.js').then(t => t.openTool('metronome', { score: sc })) } : null,
+  ].filter(Boolean);
   menu(anchor, [
+    ...narrow, ...(narrow.length ? ['-'] : []),
     { label: 'Score Info', icon: 'info', fn: () => import('./library.js').then(l => l.editScore(sc)) },
     { label: 'Annotate', icon: 'pen', hint: 'A', fn: () => toggleAnnotate() },
     { label: 'Links (repeats & jumps)', icon: 'link', fn: () => import('./links.js').then(m => m.linksEditor()) },

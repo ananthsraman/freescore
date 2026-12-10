@@ -253,6 +253,23 @@ test('Duplicate finder merges identical files into one score with aliases', asyn
 });
 
 // ---------------- Reading ----------------
+test('Reader in Slide Over: buttons hidden from the narrow top bar are in the … menu', async () => {
+  await Vw.openScore(S1.id, { page: 0 }); await sleep(500); Vw.setChrome?.(true); Vw.updateChrome();
+  const bar = Vw.V.topBar, hide = [...bar.querySelectorAll('.narrow-hide')].map(b => b.getAttribute('aria-label'));
+  eq(hide.sort(), ['Flag page', 'Library', 'Metronome'], 'the buttons that give way in a narrow window');
+  const css = [...document.styleSheets].flatMap(ss => { try { return [...ss.cssRules].map(r => r.cssText); } catch { return []; } }).join('\n');
+  assert(/max-width: 400px[\s\S]*\.vbar\.top \.narrow-hide \{ display: none; \}/.test(css), 'hidden at Slide Over width');
+  const items = () => [...document.querySelectorAll('.popmenu button, .popmenu .item, .popmenu [role=menuitem]')].map(e => e.textContent.trim());
+  const more = bar.querySelector('button[aria-label="Tools"]');
+  more.click(); await sleep(150);
+  assert(!items().some(t => t.startsWith('Flag Page') || t.startsWith('Search Library')), 'wide window: no duplicates in the menu');
+  U.closeMenus();
+  bar.querySelectorAll('.narrow-hide').forEach(b => b.style.display = 'none'); // what the 400 px rule does
+  more.click(); await sleep(150);
+  const got = items();
+  for (const want of ['Search Library…', 'Flag Page', 'Metronome']) assert(got.some(t => t.startsWith(want)), 'narrow window menu has ' + want + ': ' + got.slice(0, 5).join(' | '));
+  U.closeMenus(); Vw.closeViewer(); await sleep(200);
+});
 test('Viewer opens in every layout without errors', async () => {
   const e0 = errors.length;
   for (const [k, v] of [['twoUp', 'never'], ['twoUp', 'always'], ['halfPage', true], ['scrollMode', true]]) {
