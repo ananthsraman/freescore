@@ -59,10 +59,14 @@ export function topbar(top, { title, crumbs, actions = [], search = true }) {
 
 function crumbsFor(path) {
   const parts = cleanPath(path).split('/').filter(Boolean);
+  // Deep paths show as Files / … / parent / current on one line; the "…" opens the levels in between.
+  const mid = i => parts.length > 2 && i < parts.length - 2;
   const out = [h('button', { onclick: () => go({ name: 'folder', path: '' }) }, 'Files')];
+  if (parts.length > 2) out.push(h('span', { class: 'sep more' }, '/'), h('button', { class: 'more', 'aria-label': 'Show the full folder path',
+    onclick: e => menu(e.currentTarget, [{ label: 'Files', icon: 'folder', fn: () => go({ name: 'folder', path: '' }) }, ...parts.slice(0, -2).map((p, i) => ({ label: parts.slice(0, i + 1).join(' / '), icon: 'folder', fn: () => go({ name: 'folder', path: parts.slice(0, i + 1).join('/') }) }))]) }, '…'));
   parts.forEach((p, i) => {
-    out.push(h('span', { class: 'sep' }, '/'));
-    const b = h('button', { onclick: () => go({ name: 'folder', path: parts.slice(0, i + 1).join('/') }) }, p);
+    out.push(h('span', { class: 'sep' + (mid(i) ? ' mid' : '') }, '/'));
+    const b = h('button', { class: mid(i) ? 'mid' : '', title: p, onclick: () => go({ name: 'folder', path: parts.slice(0, i + 1).join('/') }) }, p);
     makeDropTarget(b, { folder: parts.slice(0, i + 1).join('/') });
     out.push(b);
   });

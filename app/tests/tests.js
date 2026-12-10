@@ -806,6 +806,36 @@ test('Backups match the documented data format (docs/DATA_FORMAT.md)', async () 
   const drawn = new Set([...src.matchAll(/case '([a-z]+)'/g)].map(x => x[1]));
   eq([...drawn].filter(t => !F.ITEM_TYPES.includes(t)), [], 'drawable kinds missing from format.js');
 });
+test('Top bar fits on a phone: deep folder paths shorten, nothing spills sideways', async () => {
+  const D = await import('../js/db.js'), L = await import('../js/library.js'), A = await import('../js/app.js');
+  // deep paths collapse to Files / … / parent / folder at any width
+  const sc = D.newScore({ title: 'Deep path probe', path: 'Probe A/Probe B/Probe C/Probe D' }); await D.saveScore(sc); await D.loadState();
+  try {
+    A.go({ name: 'folder', path: 'Probe A/Probe B/Probe C/Probe D' }); await new Promise(r => setTimeout(r, 300));
+    eq([...document.querySelectorAll('.crumbs > *')].filter(e => e.offsetParent !== null).map(e => e.textContent).join(''), 'Files/…/Probe C/Probe D');
+    document.querySelector('.crumbs button.more').click(); await new Promise(r => setTimeout(r, 100));
+    const items = [...document.querySelectorAll('.popmenu .popitem')].map(e => e.textContent.trim());
+    assert(items.some(x => x.includes('Probe A / Probe B')), 'the … menu lists the hidden levels: ' + items);
+    document.querySelectorAll('.popmenu, .menu-shade').forEach(e => e.remove());
+  } finally { await L.purgeScore(sc); A.go({ name: 'home' }); }
+  // the real app at iPhone width: no screen's top bar spills sideways or puts a button over the title
+  const frame = document.createElement('iframe'); frame.style.cssText = 'position:fixed;left:0;top:0;width:375px;height:812px;border:0;visibility:hidden';
+  frame.src = '../index.html#t=' + Date.now(); document.body.append(frame);
+  try {
+    await new Promise(r => frame.onload = r); await new Promise(r => setTimeout(r, 1500));
+    const doc = frame.contentWindow.document;
+    const click = async label => { const el = [...doc.querySelectorAll('#sidebar *')].find(e => e.children.length === 0 && e.textContent.trim() === label); assert(el, 'sidebar ' + label); el.click(); await new Promise(r => setTimeout(r, 350)); };
+    for (const [name, go] of [['home', null], ['files', () => click('Files')], ['setlists', () => click('All Setlists')], ['backup', () => click('Backup & Restore')]]) {
+      if (go) await go();
+      const top = doc.querySelector('.topbar');
+      assert(top.scrollWidth <= top.clientWidth + 1, name + ': top bar overflows sideways');
+      const cur = top.querySelector('.crumbs button:last-child'); if (cur) assert(cur.scrollWidth <= cur.clientWidth + 1, name + ': folder name cut off');
+      const h1 = top.querySelector('h1'); if (h1) assert(h1.scrollWidth <= h1.clientWidth + 1, name + ': title cut off (' + h1.textContent + ')');
+      const tb = top.firstElementChild.getBoundingClientRect();
+      for (const o of [...top.children].slice(1)) { const b = o.getBoundingClientRect(); assert(b.top >= tb.bottom - 2 || b.left >= tb.right - 1, name + ': ' + (o.className || o.tagName) + ' overlaps the title'); }
+    }
+  } finally { frame.remove(); }
+});
 test('Every screen renders without errors', async () => {
   const A = await import('../js/app.js'); const e0 = errors.length;
   const routes = [{ name: 'home' }, { name: 'all' }, { name: 'folder', path: '' }, { name: 'folder', path: 'Brass' }, { name: 'setlists' }, { name: 'setlist', id: window.__sl.id }, { name: 'bookmarks' }, { name: 'recent' }, { name: 'search', q: 'sonatina' },
