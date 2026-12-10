@@ -913,6 +913,23 @@ test('Keyboard only: tiles, rows and sidebar items can be focused and opened wit
     assert(!document.querySelector('button[role=button]'), 'native buttons keep their own role');
   } finally { await (await import('../js/library.js')).purgeScore(sc); A.go({ name: 'home' }); }
 });
+test('Text contrast meets WCAG AA in the light and dark themes', async () => {
+  const lum = h => { if (h.length === 4) h = '#' + [...h.slice(1)].map(x => x + x).join(''); const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const root = document.documentElement, prev = root.getAttribute('data-theme');
+  try {
+    for (const theme of ['light', 'dark']) {
+      root.setAttribute('data-theme', theme);
+      const v = n => getComputedStyle(root).getPropertyValue(n).trim().toLowerCase();
+      for (const [fg, bgs] of [['--text', ['--bg', '--bg2', '--bg3', '--sidebar-bg']], ['--muted', ['--bg', '--bg2', '--bg3', '--sidebar-bg', '--accent-2']], ['--accent-text', ['--accent']]]) {
+        for (const bg of bgs) { const r = ratio(v(fg), v(bg)); assert(r >= 4.5, `${theme}: ${fg} on ${bg} is ${r.toFixed(2)}:1, needs 4.5`); }
+      }
+    }
+  } finally { prev == null ? root.removeAttribute('data-theme') : root.setAttribute('data-theme', prev); }
+  // nothing puts hard-coded white text on the accent color (it is light blue in the dark theme)
+  const css = [...document.styleSheets].flatMap(ss => { try { return [...ss.cssRules].map(r => r.cssText); } catch { return []; } });
+  eq(css.filter(r => /background(-color)?: var\(--accent\)[;\s]/.test(r) && /(^|[\s;{])color: (#fff|white|rgb\(255, 255, 255\))/.test(r)), [], 'white on accent');
+});
 test('Every screen renders without errors', async () => {
   const A = await import('../js/app.js'); const e0 = errors.length;
   const routes = [{ name: 'home' }, { name: 'all' }, { name: 'folder', path: '' }, { name: 'folder', path: 'Brass' }, { name: 'setlists' }, { name: 'setlist', id: window.__sl.id }, { name: 'bookmarks' }, { name: 'recent' }, { name: 'search', q: 'sonatina' },
