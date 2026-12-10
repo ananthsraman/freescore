@@ -1,7 +1,7 @@
 /* freeScore — iPad-first UI */
 :root {
   /* Classic: warm paper, one ink-blue accent used sparingly */
-  --bg: #f7f4ee; --bg2: #fffdf9; --bg3: #efebe3; --line: #e2dbce; --text: #23211e; --muted: #736d63;
+  --bg: #f7f4ee; --bg2: #fffdf9; --bg3: #efebe3; --line: #e2dbce; --text: #23211e; --muted: #6b655b; /* 4.8:1 or better on every light background */
   --accent: #2b4c7e; --accent-2: #e6ecf5; --accent-text: #fff; --ok: #3d7a57; --warn: #a9741c; --danger: #b0392f;
   --mark: #a4372d; /* red pencil: practice spots and selection on the music */
   --sidebar-bg: #f1ede5;
@@ -62,9 +62,9 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
 label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { border: 1px solid var(--line); background: var(--bg2); border-radius: 999px; padding: 4px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
-.chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .chip .x { opacity: .6; margin-left: 2px; }
-.badge { background: var(--accent); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
+.badge { background: var(--accent); color: var(--accent-text); border-radius: 999px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
 
 /* ---------- Shell ---------- */
@@ -297,7 +297,7 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 .big-num { font-size: 56px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -1px; line-height: 1; }
 .beats { display: flex; gap: 6px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
 .beat { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 11px; font-weight: 700; cursor: pointer; }
-.beat.lvl2 { background: var(--accent); border-color: var(--accent); color: #fff; }
+.beat.lvl2 { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .beat.lvl1 { background: var(--accent-2); border-color: var(--accent); }
 .beat.lvl0 { opacity: .35; border-style: dashed; }
 .beat.now { transform: scale(1.25); box-shadow: 0 0 0 3px #ffb020; }
