@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-10
+
 ### Added
 - **Password-encrypted backups (optional).** *Backup & Restore › Back Up with a Password…* encrypts the whole backup on the device with AES-256-GCM, using a key derived from your password with PBKDF2-SHA-256 at 600,000 iterations. It works in 4 MB authenticated chunks, so large libraries don't need extra memory, and chunks can't be reordered, dropped or cut off unnoticed. Restoring an encrypted file asks for the password. A wrong password or a damaged file is refused cleanly and nothing is half-restored. Off unless you choose it; plain backups are unchanged.
 - **README: an Accessibility row** in the features table (VoiceOver names, keyboard and switch access, the ? shortcuts sheet, AA contrast in both themes, every window size). The module and line counts are updated (32 modules, about 8,800 lines), and CI now checks them against the code.
