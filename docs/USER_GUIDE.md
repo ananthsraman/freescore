@@ -88,6 +88,33 @@ Members subscribe with the URL of `hub.json`. To push a corrected part, replace 
 * Page color: white, sepia, dimmed, night (inverted), high contrast.
 * **Autoturn**: turn pages from the metronome (beats per page) or from a recorded turn timeline that replays with an audio track. There's also a smooth autoscroll teleprompter.
 
+### Keyboard
+
+With an iPad keyboard, a Bluetooth page turner or Full Keyboard Access:
+
+* **In the library**, Tab moves between buttons, folders, scores and sidebar items, and Enter or Space opens the one with the blue outline. ⌘K jumps to Search. Escape closes the nearest menu, tool panel or sheet.
+* **In the reader**, pedal keys turn pages (→ ↓ Page Down Space forward; ← ↑ Page Up back; *Learn* others in Settings › Page Turning). These single keys do the rest:
+
+<!-- reader-keys: kept in sync with viewer.js by scripts/check_keyboard_docs.py -->
+| Key | Does |
+|---|---|
+| Home / End | First / last page |
+| B | Bookmark this page |
+| F | Flag this page |
+| A | Annotate (Escape stops) |
+| M | Start or stop the metronome |
+| T | Tuner |
+| G | Go to page… |
+| O | Page overview |
+| D | Display options |
+| N / P | Next / previous piece in a setlist |
+| S | Continuous scrolling on or off |
+| H | Half-page turns on or off |
+| Escape | Close the nearest menu or tool panel, then stop annotating, then close the score |
+<!-- /reader-keys -->
+
+  ⌘Z and ⇧⌘Z undo and redo ink. With Stage Lock on, only page turns, Home, End, N, P and M work, so a stray key can't open anything mid-performance.
+
 ## 5. Annotating
 Apple Pencil draws and fingers turn pages, so there are no stray marks. Pressure-sensitive pens and highlighter, whiteout, eraser, shapes, text, a ruler, layers and undo/redo. About 160 stamps cover fingering, **winds & brass** (stacked valve fingerings, mutes, T-K tonguing, doits, falls, shakes), bowing, articulation, dynamics, accidentals, navigation, reminders (👓 eyeglasses!), rehearsal marks and piano pedaling. You can turn any drawing into your own stamp. While you annotate, **the page moves out of the toolbar's way** (top, bottom or floating: More › Toolbar Position), and every stroke is saved the moment you lift the pen, and again if you switch apps. Copy markings from one page to another. Export with or without annotations.
 
