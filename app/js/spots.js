@@ -196,8 +196,8 @@ export async function openSpot(sc, sp) {
     sp.lastAt = Date.now();
     const n = streakOf(sp);
     if (ok && n >= STREAK_TO_MASTER && sp.bpm >= sp.goal && !sp.mastered) { sp.mastered = true; toast(`“${sp.title}” reached its goal at ${sp.bpm} BPM`, 4000); }
-    else if (ok && n === STREAK_TO_BUMP && sp.bpm < sp.goal) toast(`Three clean — ready for ${Math.min(sp.goal, sp.bpm + sp.step)}? Tap +`, 3000);
-    if (!ok && sp.reps.slice(-3).every(r => !r.ok) && sp.reps.length >= 3) toast('Three misses — try one step slower', 3000);
+    else if (ok && n === STREAK_TO_BUMP && sp.bpm < sp.goal) toast(`Three clean in a row · next step: ${Math.min(sp.goal, sp.bpm + sp.step)} BPM`, 3000);
+    if (!ok && sp.reps.slice(-3).every(r => !r.ok) && sp.reps.length >= 3) toast(`Three misses in a row at ${sp.bpm} BPM`, 3000);
     await save(); redraw();
   };
   draw();

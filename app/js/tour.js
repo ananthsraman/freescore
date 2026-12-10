@@ -102,7 +102,7 @@ const STEPS = [
     text: 'Each bookmark or movement keeps its own tempo. The metronome switches to 108 for Arban No. 28 and back to 60 for the long-note studies as you turn pages.',
     run: async () => { await closeAll(); await openScore(S('etude').id, { bookmark: state.settings.lessonDemo.bB, force: true }); (await tools()).openTool('metronome', { score: S('etude') }); } },
   { title: 'Practice Spots',
-    text: 'Box a hard passage as a Practice Spot. It starts slow, and after three clean reps in a row it offers the next tempo step, up to your goal. Each spot shows when you last worked on it.',
+    text: 'Box a hard passage as a Practice Spot. It starts slow, and after three clean reps in a row it shows the next tempo step, up to your goal. Each spot shows when you last worked on it.',
     run: async () => { await closeAll(); await openScore(S('etude').id, { page: 7 }); const sc = S('etude'); const sp = (sc.spots || [])[0]; if (sp) (await import('./spots.js')).openSpot(sc, sp); } },
   { title: 'Takes',
     text: 'Record yourself playing the whole piece or any section. Each take remembers your page turns, so playback turns the pages with you. Star your best take, add a note, and compare it with your latest.',

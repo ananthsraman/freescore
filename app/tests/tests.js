@@ -1307,6 +1307,24 @@ test('The practice dashboard states facts and gives no advice', async () => {
   A.go({ name: 'home' }, { replace: true });
 });
 
+test('Practice Spot messages report what happened and give no advice', async () => {
+  const Sp = await import('../js/spots.js'), T = await import('../js/tools.js'); const sc = state.scores.get(S1.id);
+  const sp = { id: D.uid('sp_'), uid: sc.pages[0].uid, x: 0.1, y: 0.1, w: 0.5, h: 0.1, title: 'Wording spot', bpm: 60, start: 60, goal: 90, step: 5, createdAt: Date.now(), reps: [] };
+  sc.spots = [...(sc.spots || []), sp]; await D.saveScore(sc);
+  const seen = []; const host = () => document.querySelector('#toasts');
+  const watch = new MutationObserver(() => host() && seen.push(host().innerText)); watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+  try {
+    await Sp.openSpot(sc, sp); await sleep(150);
+    const press = async label => { [...document.querySelectorAll('.fpanel button')].find(b => b.textContent.includes(label)).click(); await sleep(120); };
+    for (let i = 0; i < 3; i++) await press('Clean');
+    for (let i = 0; i < 3; i++) await press('Missed');
+    const msgs = seen.join('\n');
+    assert(/Three clean in a row · next step: 65 BPM/.test(msgs), 'reports the next tempo step: ' + msgs);
+    assert(/Three misses in a row at 60 BPM/.test(msgs), 'reports the misses as a fact');
+    assert(!/\b(try|ready for|should|slow down)\b/i.test(msgs), 'no advice in: ' + msgs);
+  } finally { watch.disconnect(); T.closePanel('spot'); sc.spots = sc.spots.filter(x => x.id !== sp.id); await D.saveScore(sc); }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;

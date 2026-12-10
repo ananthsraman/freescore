@@ -278,7 +278,7 @@ async function openTuner() {
   const p = panel('tuner', 'Tuner', h('div', {},
     note, cents, meter, hist, h('div', { style: { margin: '8px 0' } }, level),
     h('div', { class: 'row gap wrap small' }, 'A4 =', a4in, 'Hz', tr),
-    h('p', { class: 'tiny muted' }, 'The trace shows your pitch over the last few seconds — great for checking long tones and vibrato centering. If a drone is playing, the readout also shows the pure (just) interval to it.')),
+    h('p', { class: 'tiny muted' }, 'The trace shows your pitch over the last few seconds, including how steady long tones are and where vibrato centers. If a drone is playing, the readout also shows the pure (just) interval to it.')),
     { width: 380, onClose: stopTuner });
   try {
     setAudioSession('play-and-record');
