@@ -301,7 +301,7 @@ export async function saveFile(blob, filename, title = 'freeScore') {
 
 export function pickFiles({ accept = '', multiple = true, directory = false, capture = null } = {}) {
   return new Promise(resolve => {
-    // iPadOS greys out files whose extension it has no type for (.freescore, .4sb, .4ss, .cho…) when they are
+    // iPadOS grays out files whose extension it has no type for (.freescore, .4sb, .4ss, .cho…) when they are
     // listed in accept — so for custom formats let the picker show everything; importers sort it out.
     const KNOWN = /^(\.(pdf|zip|csv|tsv|txt|jpe?g|png|heic|heif|gif|webp|tiff?|bmp|mp3|m4a|wav|aac|aiff?|mp4|mov)|[a-z]+\/[\w.+*-]+)$/i;
     if (accept && isIOS() && accept.split(',').map(x => x.trim()).some(x => x && !KNOWN.test(x))) accept = '';

@@ -169,7 +169,7 @@ export async function convertDialog(s) {
   const sh = sheet('Transpose: convert first', h('div', { class: 'dlg' },
     h('p', { class: 'small muted' }, 'This score is a PDF or scan: a picture of the notes. To transpose it, the notes first need to be read into editable music (MusicXML) by a music-recognition app. You only do this once per piece; afterwards you can transpose it to any key in one tap.'),
     h('div', { class: 'group' },
-      step('1', 'Save this score as a PDF', h('div', { class: 'small muted' }, 'Clean pages without your markings recognise best.'), h('div', { style: { marginTop: '6px' } }, btn('Save PDF…', () => import('./export.js').then(m => m.sharePdf(s, { annotations: false })), { class: 'sm' }))),
+      step('1', 'Save this score as a PDF', h('div', { class: 'small muted' }, 'Clean pages without your markings recognize best.'), h('div', { style: { marginTop: '6px' } }, btn('Save PDF…', () => import('./export.js').then(m => m.sharePdf(s, { annotations: false })), { class: 'sm' }))),
       step('2', 'Convert it in a music-recognition app', ...CONVERTERS.map(c => h('div', { class: 'small', style: { marginTop: '6px' } }, h('a', { href: c.url, target: '_blank', rel: 'noopener noreferrer' }, c.name), h('span', { class: 'muted' }, ' — ' + c.note)))),
       step('3', 'Import the MusicXML file it makes', h('div', { class: 'small muted' }, 'It’s linked to this score (switch with Related while reading), and the transpose options open straight away.'), h('div', { style: { marginTop: '6px' } }, btn('Import Converted File…', doImport, { class: 'sm primary' })))),
     h('p', { class: 'small muted' }, 'Recognition isn’t perfect: always compare the converted part with the original before relying on it, especially accidentals, ties and rhythms.')), { size: 'small' });
@@ -871,7 +871,7 @@ function tagInput(values, suggestions, placeholder) {
   return wrap;
 }
 
-// Look the piece up on IMSLP's own site (IMSLP doesn't let web apps read its catalogue directly).
+// Look the piece up on IMSLP's own site (IMSLP doesn't let web apps read its catalog directly).
 function imslpLookup(d) {
   safeOpen('https://imslp.org/index.php?title=Special:Search&search=' + encodeURIComponent([d.title, (d.composers || [])[0]].filter(Boolean).join(' ')));
 }
@@ -917,7 +917,7 @@ export function setlistInfo(sl) {
 export function editScore(s, draft = null) {
   const d = draft || structuredClone(s);
   const practiceLine = h('div', { style: { fontWeight: 600, color: 'var(--text)' } });
-  db.all('sessions').then(all => { const mine = all.filter(x => x.scoreId === s.id); if (!mine.length) return; const tot = mine.reduce((a, x) => a + x.seconds, 0); practiceLine.textContent = `Practised ${fmtDur(tot)} over ${new Set(mine.map(x => x.day)).size} days · last ${fmtAgo(Math.max(...mine.map(x => x.start)))}` + ((s.spots || []).length ? ` · ${s.spots.filter(x => !x.mastered).length} open practice spots` : ''); });
+  db.all('sessions').then(all => { const mine = all.filter(x => x.scoreId === s.id); if (!mine.length) return; const tot = mine.reduce((a, x) => a + x.seconds, 0); practiceLine.textContent = `Practiced ${fmtDur(tot)} over ${new Set(mine.map(x => x.day)).size} days · last ${fmtAgo(Math.max(...mine.map(x => x.start)))}` + ((s.spots || []).length ? ` · ${s.spots.filter(x => !x.mastered).length} open practice spots` : ''); });
   const f = (label, el, full) => h('label', { class: 'field' + (full ? ' full' : '') }, label, el);
   const inp = (k, type = 'text', extra = {}) => { const e = h('input', { type, value: d[k] ?? '', ...extra }); e.addEventListener('input', () => d[k] = type === 'number' ? +e.value : e.value); return e; };
   const starSel = (k, max, sym) => { const w = h('div', { class: 'row gap' }); const draw = () => w.replaceChildren(...Array.from({ length: max }, (_, i) => h('button', { type: 'button', class: 'btn sm ' + (i < d[k] ? 'on' : ''), onclick: () => { d[k] = d[k] === i + 1 ? 0 : i + 1; draw(); } }, sym))); draw(); return w; };

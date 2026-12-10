@@ -57,7 +57,7 @@ export function whyNotMusicXml(name, text) {
 // Friendly checks before engraving. mode: 'import' | 'transpose'
 export function checkScoreXml(xml, mode = 'import') {
   const a = analyzeXml(xml);
-  if (!a.notes) throw new Error('This file has no notes in it. The converter may not have recognised the page; try a sharper scan, or check the result in MuseScore before exporting.');
+  if (!a.notes) throw new Error('This file has no notes in it. The converter may not have recognized the page; try a sharper scan, or check the result in MuseScore before exporting.');
   if (mode === 'transpose' && !a.pitched) throw new Error('This part is percussion only (unpitched notes), so there is nothing to transpose.');
   return a;
 }

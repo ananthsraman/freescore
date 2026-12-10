@@ -18,7 +18,7 @@ There is no build step: edit files in `app/` and reload. The architecture is des
    pip install playwright && python -m playwright install chromium
    python scripts/run_browser_tests.py
    ```
-2. Add a test for any bug fix or new behaviour (`app/tests/tests.js`).
+2. Add a test for any bug fix or new behavior (`app/tests/tests.js`).
 3. If you change any file the app needs offline, bump `VERSION` in `app/sw.js`.
 4. Keep the project's principles in mind:
    - **No build step, no framework.** Plain ES modules; anything not needed at startup is loaded with `import()`.

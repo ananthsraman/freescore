@@ -52,7 +52,7 @@ test('Importing the same file twice is detected as a duplicate', async () => {
   const bytes = await makePdf(2, 'Dup'); await I.addPdf(bytes, { name: 'Dup.pdf', path: 'Tests' });
   const r = await I.addPdf(bytes, { name: 'Dup again.pdf', path: 'Tests' }); assert(r.duplicate, 'second import flagged duplicate');
 });
-test('Find music: OpenScore / Mutopia / IMSLP / CPDL with mocked libraries, licences, safe imports', async () => {
+test('Find music: OpenScore / Mutopia / IMSLP / CPDL with mocked libraries, licenses, safe imports', async () => {
   const F = await import('../js/find.js'); F.resetCaches();
   const minuet = await (await fetch('demo-kit/minuet-in-g-concert.musicxml')).text();
   const seen = [];
@@ -84,12 +84,12 @@ test('Find music: OpenScore / Mutopia / IMSLP / CPDL with mocked libraries, lice
     eq(os[0].composer, 'Franz Schubert'); eq(os[0].licence, 'cc0'); assert(/OpenScore Lieder · Winterreise, D.911/.test(os[0].edition), os[0].edition);
     assert(os.every(F.importable), 'OpenScore is one-tap');
     assert(seen.every(([, c]) => c === 'omit'), 'no cookies sent');
-    // hostile metadata: sanitised, path traversal dropped
+    // hostile metadata: sanitized, path traversal dropped
     res = await F.findMusic('mallory', 'openscore');
     eq(res.results.length, 1); const bad = res.results[0];
     assert(!/\u202e/.test(bad.title + bad.composer), 'direction override removed'); eq(F.clean('a\u0007b\u200bc_d'), 'abc d'); eq(bad.composer, 'Mallory Evil');
     eq((await F.findMusic('passwd', 'openscore')).results.length, 0, 'path traversal skipped');
-    // Mutopia: licence read from the LilyPond header; never one-tap (PDFs live on mutopiaproject.org)
+    // Mutopia: license read from the LilyPond header; never one-tap (PDFs live on mutopiaproject.org)
     const mut = (await F.findMusic('schubert', 'mutopia')).results; eq(mut.length, 2);
     for (const r of mut) await F.mutopiaDetails(r);
     const imp = mut.find(r => /Impromptu/.test(r.title)), mom = mut.find(r => /Moment/.test(r.title));
@@ -99,12 +99,12 @@ test('Find music: OpenScore / Mutopia / IMSLP / CPDL with mocked libraries, lice
     // IMSLP / CPDL alone: only a link to their own search
     for (const lib of ['imslp', 'cpdl']) { const r = (await F.findMusic('ave verum', lib)).results; eq(r.length, 1); assert(r[0].link && !F.importable(r[0]) && r[0].licenceText, lib); }
     assert((await F.findMusic('ave verum', 'imslp')).results[0].siteUrl.startsWith('https://imslp.org/'));
-    // unclear licence can't be imported even if asked
-    let threw = false; try { await F.importResult({ ...os[0], licence: '' }); } catch { threw = true; } assert(threw, 'unclear licence refused');
+    // unclear license can't be imported even if asked
+    let threw = false; try { await F.importResult({ ...os[0], licence: '' }); } catch { threw = true; } assert(threw, 'unclear license refused');
     // one-tap import of a CC0 OpenScore file (the mock serves the real public-domain Minuet MusicXML)
     const sc = await F.importResult(os[0]);
     eq(sc.title, '01 - Gute Nacht'); eq(sc.composers, ['Franz Schubert']); eq(sc.source.kind, 'musicxml'); eq(sc.path, 'OpenScore/Franz Schubert');
-    assert(/CC0/.test(sc.noteLog[0].text) && /github\.com\/OpenScore/.test(sc.noteLog[0].text), 'source and licence kept in a note');
+    assert(/CC0/.test(sc.noteLog[0].text) && /github\.com\/OpenScore/.test(sc.noteLog[0].text), 'source and license kept in a note');
     // the screen: picker inside the existing route, default All, remembers the last choice
     await D.setSetting('findSource', 'bogus');
     (await import('../js/app.js')).go({ name: 'imslp', q: 'schubert' }); await sleep(500);
@@ -113,7 +113,7 @@ test('Find music: OpenScore / Mutopia / IMSLP / CPDL with mocked libraries, lice
     eq([...document.querySelectorAll('#content .section-h')].map(e => e.textContent.replace(/ \(\d+\)$/, '')), ['Sheet music (PDF)', 'Bonus: MusicXML from OpenScore'], 'PDF libraries first, MusicXML as a bonus');
     eq(chips().find(c => c.classList.contains('on')).dataset.source, 'all', 'default All');
     const rows = [...document.querySelectorAll('.find-row')]; assert(rows.length >= 4, 'results shown');
-    assert(rows.every(r => /Licence:/.test(r.textContent)), 'licence on every result');
+    assert(rows.every(r => /License:/.test(r.textContent)), 'license on every result');
     const osRow = rows.find(r => r.dataset.library === 'OpenScore'); assert([...osRow.querySelectorAll('button')].some(b => b.textContent === 'Import'));
     const imRow = rows.find(r => r.dataset.library === 'IMSLP'); assert(![...imRow.querySelectorAll('button')].some(b => b.textContent === 'Import'), 'IMSLP opens the site');
     assert(!document.querySelector('.find-row img'), 'metadata rendered as text');
@@ -228,7 +228,7 @@ test('forScore NSKeyedArchiver data is resolved', async () => {
   eq(F.parseAnyPlist(Uint8Array.from(atob(b64), c => c.charCodeAt(0))), { root: { title: 'Clair de Lune', composers: ['Claude Debussy', 'Debussy'] } });
 });
 
-// ---------------- Organising ----------------
+// ---------------- Organizing ----------------
 test('Search finds by composer across fields', () => { assert(M.search('arban').scores.some(s => s.id === S1.id)); });
 test('Smart setlist rules (composer AND folder)', () => {
   const res = M.smartResults({ match: 'all', rules: [{ field: 'composer', value: 'Arban' }, { field: 'path', value: 'Brass' }] });
@@ -705,7 +705,7 @@ test('Cloud sign-in: tokens stay in memory; forged or stale redirects are refuse
   C._setTokenForTests('dropbox', null); await D.setSetting('dropboxAppKey', '');
 });
 
-test('Classic look: light by default, no emoji or shouting labels on the main screens', async () => {
+test('Classic look: light by default, US spelling, no emoji or shouting labels on the main screens', async () => {
   eq(D.DEFAULT_SETTINGS.theme, 'light', 'light theme by default');
   const A = await import('../js/app.js'); const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}]/u;
   for (const r of [{ name: 'home' }, { name: 'dashboard' }, { name: 'backup' }, { name: 'settings' }, { name: 'imslp' }, { name: 'setlists' }]) {
@@ -713,6 +713,7 @@ test('Classic look: light by default, no emoji or shouting labels on the main sc
     const txt = document.querySelector('#content').innerText;
     assert(!emoji.test(txt.replace(/[♩♪♫♭♮♯★☆⚑]/g, '')), 'no emoji on ' + r.name + ': ' + (txt.match(emoji) || [])[0]);
     for (const el of document.querySelectorAll('#content .section-h')) eq(getComputedStyle(el).textTransform, 'none', 'sentence-case heading on ' + r.name);
+    const uk = txt.match(/\b(practis\w*|colour\w*|licence\w*|organis\w*|catalogue\w*|favourite\w*|behaviour)\b/i); assert(!uk, 'US spelling on ' + r.name + ': ' + (uk || [])[0]);
   }
 });
 test('Engraving size follows the number of staves (songs and quartets fit on fewer pages)', async () => {

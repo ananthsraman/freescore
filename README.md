@@ -7,7 +7,7 @@
 **A free, offline-first sheet-music reader and practice studio for iPad and the web.**
 
 Read and mark up the PDFs you already play from, turn pages with a tap or a pedal, run setlists on stage,
-and practise hard passages with a tempo ladder. Free, offline, no account; everything stays on your device.
+and practice hard passages with a tempo ladder. Free, offline, no account; everything stays on your device.
 Got a MusicXML part? It transposes in one tap, too.
 
 [![Tests](https://github.com/ananthsraman/freescore/actions/workflows/ci.yml/badge.svg)](https://github.com/ananthsraman/freescore/actions/workflows/ci.yml)
@@ -49,7 +49,7 @@ I play trumpet and read all my music from an iPad. The established apps are good
 the same problems that come up again and again in user reviews: markings that lag or shift, sync that can't
 be undone, backups that leave out the actual PDFs, features held back for a subscription, and no way to open
 MusicXML. freeScore is my attempt at a reader that is **free, reliable with your data, and built around how
-musicians actually practise.**
+musicians actually practice.**
 
 ## Features
 
@@ -57,7 +57,7 @@ musicians actually practise.**
 |---|---|
 | **Reading** | Two-up pages, half-page turns, an optional next-page preview strip, continuous scroll, crop and rotate, D.C./D.S. jump links, rehearsal-mark jumps ("go to letter F"), Bluetooth pedals with a double-turn guard, a Stage Lock that ignores stray taps, and an opt-in Performance mode for setlists that keeps the screen awake, hides messages and shows the next piece on the last page. |
 | **Markings** | Pressure-sensitive pens and highlighter, shapes, text, layers and about 160 stamps (including stacked valve fingerings, mutes and T-K tonguing). Saved the moment the pen lifts. |
-| **Practising** | Practice Spots with a tempo ladder and recorded takes you can compare, a metronome that follows each movement's tempo, drone, tuner, recorder, and a practice log with goals. |
+| **Practicing** | Practice Spots with a tempo ladder and recorded takes you can compare, a metronome that follows each movement's tempo, drone, tuner, recorder, and a practice log with goals. |
 | **Library** | Real folder paths, aliases (one score in many folders), smart setlists, dated notes on scores and setlists, a duplicate finder and an import-time duplicate check, Find Music (search OpenScore, Mutopia, IMSLP and CPDL; plus CC0 MusicXML from OpenScore as a bonus), and import from forScore backups. |
 | **Your data** | One-file backups that include every PDF, daily restore points, two-way device sync (newest edit wins, undoable), and Shared Hubs from Google Drive, Dropbox or OneDrive folders. |
 | **Privacy** | No account, no ads, no tracking. Nothing leaves the device unless you back up, sync or share. |
@@ -76,10 +76,10 @@ musicians actually practise.**
 - **Low-latency ink.** The stroke in progress is drawn on its own overlay canvas from coalesced pointer events and
   committed on pen-up. Markings are anchored to stable page IDs (not page numbers), so reordering or cropping pages
   can't scatter them, and they are flushed on `visibilitychange` and `pagehide`.
-- **MusicXML pipeline.** OSMD engraves to SVG, which is fit to its content, rasterised and packed into a PDF with
+- **MusicXML pipeline.** OSMD engraves to SVG, which is fit to its content, rasterized and packed into a PDF with
   pdf-lib. The source XML is kept, so any transposition is a re-engrave, not an image edit.
 - **Security by default.** A strict Content Security Policy (no inline or `eval`'d script), a link opener that only
-  allows web addresses and uses `noopener`, sanitised third-party hub data, and OAuth with PKCE for
+  allows web addresses and uses `noopener`, sanitized third-party hub data, and OAuth with PKCE for
   Dropbox and OneDrive: tokens live in memory only, and only allowlisted API hosts are contacted.
 - **Tested in a real browser.** 61 tests run in a real browser against a throwaway database, covering import, sync
   rules, every reader layout, pen accuracy, backup and restore, cloud hubs (against simulated APIs) and security
@@ -126,7 +126,7 @@ docs/                 user guide, architecture notes, screenshots, README GIF
 - [ ] Confirm the Dropbox/OneDrive sign-in redirect on an installed iPad home-screen app
 - [ ] Optional end-to-end encrypted backups
 - [ ] Web MIDI page turning where the browser supports it
-- [ ] Localisation
+- [ ] Localization
 
 ## Acknowledgements
 

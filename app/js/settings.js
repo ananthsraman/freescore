@@ -21,7 +21,7 @@ export async function renderSettings(content, top) {
   const body = h('div', {},
     group('Appearance', [
       choice('theme', 'App theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match iPad']]),
-      choice('pageTheme', 'Page colour', [['normal', 'White paper'], ['sepia', 'Sepia (easy on eyes)'], ['dim', 'Dimmed'], ['night', 'Night (inverted)'], ['contrast', 'High contrast']], 'Night mode inverts the music so dark stages stay dark'),
+      choice('pageTheme', 'Page color', [['normal', 'White paper'], ['sepia', 'Sepia (easy on eyes)'], ['dim', 'Dimmed'], ['night', 'Night (inverted)'], ['contrast', 'High contrast']], 'Night mode inverts the music so dark stages stay dark'),
       choice('libraryView', 'Library layout', [['grid', 'Covers'], ['list', 'List']]),
       toggle('showBookmarksInLibrary', 'Show bookmarks alongside scores', 'Bookmarked pieces inside a book appear in folders and search like real scores'),
     ]),
@@ -123,7 +123,7 @@ function driveHelp() {
       h('li', {}, 'On a computer, open ', h('b', {}, 'console.cloud.google.com'), ' and create a project (any name, e.g. “freeScore”).'),
       h('li', {}, 'APIs & Services › Library › enable ', h('b', {}, 'Google Drive API'), '.'),
       h('li', {}, 'OAuth consent screen › External › fill in the app name and your email › add yourself as a Test user.'),
-      h('li', {}, 'Credentials › Create credentials › ', h('b', {}, 'OAuth client ID'), ' › Web application. Under “Authorised JavaScript origins” add:', h('div', { class: 'code' }, origin)),
+      h('li', {}, 'Credentials › Create credentials › ', h('b', {}, 'OAuth client ID'), ' › Web application. Under “Authorized JavaScript origins” add:', h('div', { class: 'code' }, origin)),
       h('li', {}, 'Copy the Client ID into Settings › Google Drive.'),
       h('li', {}, 'Optional: Credentials › Create credentials › API key (restrict it to the Drive API) for subscribing to public hub folders.')),
     h('p', { class: 'muted' }, 'Share the same Client ID with your ensemble so everyone can subscribe to hubs — or have one person set it up and send it round.')), { size: 'medium' });
@@ -154,7 +154,7 @@ function onedriveHelp() {
 }
 
 function shortcuts() {
-  const rows = [['→ ↓ Space PageDown', 'Next page'], ['← ↑ PageUp', 'Previous page'], ['Home / End', 'First / last page'], ['G', 'Go to page'], ['O', 'Page overview (all pages)'], ['B', 'Bookmark this page'], ['F', 'Flag page / toggle favourite'], ['A', 'Annotate'], ['⌘Z / ⇧⌘Z', 'Undo / redo ink'], ['M', 'Metronome'], ['T', 'Tuner'], ['D', 'Drone'], ['N / P', 'Next / previous piece in setlist'], ['S', 'Quick switcher'], ['H', 'Hide/show bars'], ['⌘K', 'Search everything'], ['Esc', 'Close / back']];
+  const rows = [['→ ↓ Space PageDown', 'Next page'], ['← ↑ PageUp', 'Previous page'], ['Home / End', 'First / last page'], ['G', 'Go to page'], ['O', 'Page overview (all pages)'], ['B', 'Bookmark this page'], ['F', 'Flag page / toggle favorite'], ['A', 'Annotate'], ['⌘Z / ⇧⌘Z', 'Undo / redo ink'], ['M', 'Metronome'], ['T', 'Tuner'], ['D', 'Drone'], ['N / P', 'Next / previous piece in setlist'], ['S', 'Quick switcher'], ['H', 'Hide/show bars'], ['⌘K', 'Search everything'], ['Esc', 'Close / back']];
   sheet('Keyboard Shortcuts', h('table', { class: 'kbd-table' }, rows.map(([k, v]) => h('tr', {}, h('td', {}, h('kbd', {}, k)), h('td', {}, v)))), { size: 'small' });
 }
 
