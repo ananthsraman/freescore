@@ -163,7 +163,7 @@ function draw(st, busy) {
       h('span', { class: 'tc-step' }, `Tour ${n}/${N}`), h('b', { class: 'grow' }, st.title), icon(T.min ? 'fwd' : 'close', 14, 'muted')),
     T.min ? null : [
       h('div', { class: 'tc-text' }, st.text),
-      h('div', { class: 'tc-dots' }, STEPS.map((_, k) => h('i', { class: k === T.i ? 'on' : '', onclick: () => goStep(k) }))),
+      h('div', { class: 'tc-dots', role: 'group', 'aria-label': 'Tour steps' }, STEPS.map((s, k) => h('i', { class: k === T.i ? 'on' : '', 'aria-label': `Step ${k + 1} of ${STEPS.length}: ${s.title}`, 'aria-current': k === T.i ? 'step' : null, onclick: () => goStep(k) }))),
       h('div', { class: 'row gap' },
         btn('End', () => endTour(), { class: 'sm ghost' }), h('span', { class: 'grow' }),
         n > 1 ? btn('Back', () => goStep(T.i - 1), { class: 'sm', icon: 'back' }) : null,
