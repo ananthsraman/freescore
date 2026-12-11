@@ -28,11 +28,13 @@ def main():
     port = free_port()
     server = subprocess.Popen([sys.executable, str(APP / "serve.py"), str(port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        for _ in range(50):
+        for _ in range(150):
             try:
                 socket.create_connection(("127.0.0.1", port), timeout=0.2).close(); break
             except OSError:
                 time.sleep(0.1)
+        else:
+            sys.exit(f"The test server didn't start on port {port} within 15 seconds.")
         with sync_playwright() as p:
             if os.environ.get("BROWSER", "chromium") == "webkit":
                 # WebKit is Safari's engine: the closest Playwright gets to an iPad.

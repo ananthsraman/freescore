@@ -12,11 +12,14 @@ class H(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 print(f'Standlight at http://localhost:{port}')
-import socket
+import socket, socketserver
 class S(http.server.ThreadingHTTPServer):
     address_family = socket.AF_INET6
     def server_bind(self):
         try: self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
         except Exception: pass
-        super().server_bind()
+        # Bind directly: HTTPServer.server_bind also looks up the machine's full hostname, which can hang for
+        # a long time on some Macs (GitHub's macOS runners), and nothing here uses it.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = 'localhost', self.server_address[1]
 S(('::', port), H).serve_forever()

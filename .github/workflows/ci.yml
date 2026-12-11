@@ -80,20 +80,6 @@ jobs:
         run: |
           pip install -r scripts/requirements.txt
           python -m playwright install webkit
-      - name: Diagnose WebKit networking (temporary)
-        run: |
-          python app/serve.py 8799 > /dev/null 2>&1 &
-          sleep 2
-          for u in http://localhost:8799/tests.html http://127.0.0.1:8799/tests.html "http://[::1]:8799/tests.html"; do echo "curl $u -> $(curl -s -o /dev/null -w '%{http_code}' -m 5 "$u")"; done
-          python - <<'PY'
-          from playwright.sync_api import sync_playwright
-          with sync_playwright() as p:
-              b = p.webkit.launch(); pg = b.new_page()
-              for u in ["http://localhost:8799/tests.html", "http://127.0.0.1:8799/tests.html", "http://[::1]:8799/tests.html", "http://localhost:8799/css/app.css"]:
-                  try: r = pg.goto(u, wait_until="commit", timeout=10000); print("webkit", u, "->", r.status if r else None)
-                  except Exception as e: print("webkit", u, "-> FAILED", str(e).splitlines()[0])
-              b.close()
-          PY
       - name: Run the in-browser test suite in WebKit
         env:
           BROWSER: webkit
