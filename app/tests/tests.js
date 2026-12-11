@@ -1725,6 +1725,7 @@ test('Turning a page: the default fade keeps the page still (no shake); slide mo
   assert(maxShift > innerWidth * 0.3, 'slide moves the page a long way, not a 40px nudge: ' + Math.round(maxShift));
   eq(Math.round(slide[slide.length - 1].x), Math.round(slide[0].x), 'and ends where it started');
   await D.setSetting('turnAnimation', 'fade'); await D.setSetting('twoUp', 'auto');
+});
 test('In the Home Screen app, pages stay clear of the status bar and the home indicator', async () => {
   const root = document.documentElement.style;
   await D.setSetting('twoUp', 'never'); await D.setSetting('nextPreview', false);
