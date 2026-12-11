@@ -1776,6 +1776,18 @@ test('Reader Library menu: no empty divider or "Recent" title when nothing else 
   eq(m.querySelectorAll('.sep').length, 0, 'no divider'); eq(m.querySelector('.popmenu-title').textContent, 'Library', 'titled Library');
   closeSheets(); await Vw.closeViewer(); await D.setSetting('recent', keep || []);
 });
+test('Sheets are dialogs that keep keyboard focus inside (Tab wraps around)', async () => {
+  const sh = U.sheet('Focus test', U.h('div', {}, U.h('button', { id: 'ft-a' }, 'A'), U.h('button', { id: 'ft-b' }, 'B')));
+  await sleep(60);
+  eq(sh.panel.getAttribute('role'), 'dialog'); eq(sh.panel.getAttribute('aria-modal'), 'true');
+  eq(document.getElementById(sh.panel.getAttribute('aria-labelledby')).textContent, 'Focus test', 'labelled by its title');
+  assert(sh.panel.contains(document.activeElement), 'focus moved into the sheet');
+  const tab = (shift) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: shift, bubbles: true, cancelable: true }));
+  document.getElementById('ft-b').focus(); tab(false);
+  eq(document.activeElement.textContent, 'Done', 'Tab from the last control goes to the first (Done, in the header)');
+  tab(true); eq(document.activeElement.id, 'ft-b', 'Shift-Tab from the first goes to the last');
+  sh.close(); await sleep(250);
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.
