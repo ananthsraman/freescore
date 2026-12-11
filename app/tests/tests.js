@@ -1833,6 +1833,24 @@ test('Menus work from the keyboard: focus starts inside, arrows move, Escape ret
   assert(Vw.V.open, 'the score stays open');
   await Vw.closeViewer();
 });
+test('Jump To lists recent scores before anything is typed, and Enter opens the first result', async () => {
+  const keep = D.state.settings.recent;
+  const a = await addScore(2, 'Jump A.pdf'), b = await addScore(2, 'Jump B.pdf'), c = await addScore(2, 'Zygote Etude.pdf');
+  await D.setSetting('recent', [{ id: a.id }, { id: b.id }, { id: c.id }]);
+  try {
+    await Vw.openScore(a.id, { page: 0 }); await sleep(300);
+    Vw.quickSwitcher(); await sleep(200);
+    const titles = [...document.querySelectorAll('.sheet .list .lrow .ttl')].map(e => e.textContent);
+    assert(titles.length >= 2, 'recent scores are listed right away: ' + titles.join(', '));
+    assert(!titles.includes(a.title), 'the score already open is not listed');
+    eq(titles[0], b.title, 'most recent first');
+    const input = document.querySelector('.sheet input[type=search]');
+    input.value = 'zygote'; input.dispatchEvent(new Event('input')); await sleep(250);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(400);
+    eq(Vw.V.score.id, c.id, 'Enter opened the first result');
+    eq(document.querySelectorAll('.sheet-wrap:not(.closing)').length, 0, 'and closed Jump To');
+  } finally { closeSheets(); await Vw.closeViewer(); await D.setSetting('recent', keep || []); }
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.
