@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-11
+
 ### Fixed
 - Pop-up menus (Tools, Library, Bookmarks and the others) couldn't be used from a keyboard: focus stayed on the button behind, and arrow keys turned the page underneath. Now a menu opened from the keyboard puts focus on its first item. Up and Down, Home and End move between items, Escape closes it and returns to the button, and Tab closes it. Screen readers announce it as a menu. A menu opened by tap looks the same as before.
 - Keyboard in sheets opened from the reader: Escape did nothing while typing in a search box (Jump To). When it did close a sheet, it removed the bottom one without the usual close, so focus wasn't returned. Enter and Space on rows (the import options, Jump To results) did nothing. Now Escape closes the nearest menu or the top sheet, and Enter or Space opens the focused row.
