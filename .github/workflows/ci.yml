@@ -61,8 +61,8 @@ jobs:
         run: python scripts/run_browser_tests.py
 
   browser-tests-webkit:
-    # WebKit is Safari's engine, the closest thing to an iPad that CI can run. Informational for now: it reports
-    # Safari-only problems without blocking a merge, until the suite is known to pass there.
+    # WebKit is Safari's engine, the closest thing to an iPad that CI can run. The suite passes here; the job stays
+    # informational (continue-on-error) so a flaky CI Mac can't block a merge, but a red result is worth reading.
     name: Browser tests (WebKit)
     # On macOS, Playwright's WebKit is close to Safari. The Linux build can't store files (Blobs) in IndexedDB,
     # which Safari has done for years, so most of the suite would fail there for reasons the iPad doesn't share.
