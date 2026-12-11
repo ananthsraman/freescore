@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- Continuous scroll in the Home Screen app: the first page, and any page jumped to, started under the iPad's status bar. The 1.10.0 fix only covered page-by-page reading. Scroll mode now leaves the status bar's height above the page, and the home indicator's below the last one.
+
 ### Added
 - Reader shortcuts: **J** opens Jump To and **I** opens Import Music. They're listed under **?** and in the user guide, which now also describes how menus and sheets work from the keyboard.
 
