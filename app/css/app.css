@@ -212,8 +212,9 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 #viewer { position: fixed; inset: 0; background: var(--page-bg); z-index: 100; display: flex; flex-direction: column; touch-action: none; }
 #viewer .stage { position: absolute; inset: 0; overflow: hidden; }
 #viewer .stage.scrollmode { overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
-.pageslot { position: absolute; background: #fff; box-shadow: 0 2px 16px rgba(0, 0, 0, .35); }
-.pageslot canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pageslot, .pageslot-old { position: absolute; background: #fff; box-shadow: 0 2px 16px rgba(0, 0, 0, .35); }
+.pageslot-old { pointer-events: none; }
+:is(.pageslot, .pageslot-old) canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .pageslot canvas.ann { pointer-events: none; }
 .pageslot .pnum { position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #aaa; }
 .half-divider { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed rgba(164, 55, 45, .7); pointer-events: none; }
@@ -264,11 +265,11 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 .page-theme-night .peek { background: #111; }
 .page-theme-contrast .peek canvas.pg { filter: contrast(1.6) brightness(1.05); }
 .page-theme-dim .peek canvas.pg { filter: brightness(.82); }
-.page-theme-sepia .pageslot canvas.pg { filter: sepia(.45) brightness(.98); }
-.page-theme-night .pageslot canvas.pg, .page-theme-night .pageslot canvas.ann { filter: invert(.92) hue-rotate(180deg); }
-.page-theme-night .pageslot { background: #111; }
-.page-theme-contrast .pageslot canvas.pg { filter: contrast(1.6) brightness(1.05); }
-.page-theme-dim .pageslot canvas.pg { filter: brightness(.82); }
+.page-theme-sepia :is(.pageslot, .pageslot-old) canvas.pg { filter: sepia(.45) brightness(.98); }
+.page-theme-night :is(.pageslot, .pageslot-old) canvas.pg, .page-theme-night :is(.pageslot, .pageslot-old) canvas.ann { filter: invert(.92) hue-rotate(180deg); }
+.page-theme-night :is(.pageslot, .pageslot-old) { background: #111; }
+.page-theme-contrast :is(.pageslot, .pageslot-old) canvas.pg { filter: contrast(1.6) brightness(1.05); }
+.page-theme-dim :is(.pageslot, .pageslot-old) canvas.pg { filter: brightness(.82); }
 .stage-lock-ind { position: absolute; top: calc(8px + var(--safe-t)); right: 10px; z-index: 4; background: rgba(0, 0, 0, .5); color: #fff; border-radius: 99px; padding: 4px 10px; font-size: 12px; display: flex; gap: 4px; align-items: center; pointer-events: none; }
 .vbanner { position: absolute; top: calc(64px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 7; background: var(--bg2); border-radius: 12px; padding: 8px 12px; box-shadow: var(--shadow); display: flex; gap: 8px; align-items: center; }
 .next-hint { position: absolute; right: 12px; bottom: calc(14px + var(--safe-b)); z-index: 4; background: rgba(0, 0, 0, .6); color: #fff; border-radius: 10px; padding: 6px 10px; font-size: 12px; pointer-events: none; }

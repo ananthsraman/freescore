@@ -130,7 +130,7 @@ export const DEFAULT_SETTINGS = {
   pageTurn: 'tap-swipe',      // tap zones + swipe
   pedalDebounce: 350,         // ms: ignore a second pedal press this soon (stops accidental double turns)
   tapZones: 'sides',          // sides | thirds (left back / right+bottom forward)
-  turnAnimation: 'slide',     // none | slide | fade
+  turnAnimation: 'fade',      // none | fade (crossfade, nothing moves) | slide (a full page width)
   halfPage: false,
   twoUp: 'auto',              // auto (landscape) | always | never
   landscape: 'spread',        // in landscape: spread (two pages side by side) | width (one page, fit width, turns in halves)

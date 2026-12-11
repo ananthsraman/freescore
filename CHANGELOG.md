@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- Pages shook when turning: the default slide animation started the new page 40 px to the side and snapped it back. The default is now a crossfade, in which the page doesn't move and the outgoing page stays underneath until the new one is in. *Slide* is now a full page width. With Reduce Motion on, pages turn instantly.
+
 ## [1.9.0] - 2026-12-11
 
 ### Added
