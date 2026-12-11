@@ -34,6 +34,10 @@ const PIECES = [
   { key: 'clementi', file: 'clementi-sonatina-op36-1.pdf', name: 'Clementi - Sonatina Op. 36 No. 1 (Schirmer).pdf', path: 'Demo/Piano',
     meta: { title: 'Sonatina in C, Op. 36 No. 1', composers: ['Muzio Clementi'], genres: ['Classical', 'Sonatina'], tags: ['demo', 'piano', 'historical edition'], key: 'C major', bpm: 132, difficulty: 2, status: 'Learning', instruments: ['Piano'], reference: 'G. Schirmer, plate 10420 (scan: Sibley Music Library, IMSLP #73600)' },
     marks: [['I. Spiritoso', 1, 1], ['II. Andante', 2, 2], ['III. Vivace', 2, 3]] },
+  // Also a real printed page: the 1893 Carl Fischer plates of Arban's method, scanned by archive.org (the tour uses a modern engraving of the same studies)
+  { key: 'arbanScan', file: 'arban-first-studies-fischer-1893.pdf', name: 'Arban - First Studies (Fischer 1893).pdf', path: 'Demo/Brass',
+    meta: { title: 'First Studies (Fischer, 1893)', composers: ['Jean-Baptiste Arban'], genres: ['Method', 'Etude'], tags: ['demo', 'brass', 'historical edition'], difficulty: 1, status: 'Learning', instruments: ['Trumpet', 'Cornet'], reference: 'Carl Fischer, New York, 1893, plate 3654 (scan: archive.org, IMSLP #372829)' },
+    marks: [['Nos. 1–6', 1, 1], ['Nos. 7–9', 2, 2], ['Nos. 10–14', 3, 3]] },
   { key: 'tallis', file: 'tallis-o-nata-lux.pdf', name: 'O nata lux.pdf', path: 'Demo/Choir',
     meta: { title: 'O nata lux de lumine', composers: ['Thomas Tallis'], genres: ['Renaissance', 'Choral'], tags: ['demo', 'choir'], key: 'F major', bpm: 60, difficulty: 2, status: 'Performance-ready', instruments: ['Choir (SATB)'] } },
 ];
