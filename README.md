@@ -28,15 +28,23 @@ Got a MusicXML part? It transposes in one tap, too.
 
 <table>
   <tr>
-    <td width="25%"><img src="docs/screenshots/home.png" alt="Library home screen on an upright iPad: setlists, tools and recently added scores"></td>
-    <td width="25%"><img src="docs/screenshots/annotate.png" alt="Pen tools and the winds &amp; brass stamp set over an Arban page"></td>
-    <td width="25%"><img src="docs/screenshots/practice-spots.png" alt="Practice Spot panel with tempo ladder on Arban No. 28"></td>
-    <td width="25%"><img src="docs/screenshots/backup.png" alt="Backup and Restore screen: one-file backups that include every PDF, and undoable sync"></td>
+    <td width="33%"><img src="docs/screenshots/home.png" alt="Library home screen on an upright iPad: setlists, tools and recently added scores"></td>
+    <td width="33%"><img src="docs/screenshots/annotate.png" alt="Pen tools and the winds &amp; brass stamp set over an Arban page"></td>
+    <td width="33%"><img src="docs/screenshots/practice-spots.png" alt="Practice Spot panel with tempo ladder on Arban No. 28"></td>
   </tr>
   <tr>
     <td align="center"><sub>Library, setlists and tools</sub></td>
     <td align="center"><sub>Pencil markings and brass stamps</sub></td>
     <td align="center"><sub>Practice Spots: a tempo ladder for hard passages</sub></td>
+  </tr>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/journal.png" alt="Journal panel beside Arban No. 28: typed lesson notes and a handwritten crescendo hairpin"></td>
+    <td width="33%"><img src="docs/screenshots/reader-bflat.png" alt="Minuet in G engraved from MusicXML and transposed for B-flat trumpet"></td>
+    <td width="33%"><img src="docs/screenshots/backup.png" alt="Backup and Restore screen: one-file backups that include every PDF, and undoable sync"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>A journal you can type or handwrite in</sub></td>
+    <td align="center"><sub>MusicXML parts transposed in one tap</sub></td>
     <td align="center"><sub>Backups that include every PDF; sync you can undo</sub></td>
   </tr>
 </table>
