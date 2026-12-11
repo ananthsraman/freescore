@@ -308,9 +308,12 @@ test('Every documented reader shortcut does what the user guide says', async () 
     document.querySelectorAll('.toast').forEach(e => e.remove());
     key('g'); await sleep(250); assert(document.querySelector('.sheet-wrap'), 'G opens Go to page'); key('Escape'); await sleep(150);
     key('o'); await sleep(300); assert(document.querySelector('.ov-grid'), 'O opens the page overview'); closeSheets(); await sleep(100);
+    key('j'); await sleep(250); assert(sheetHas('Jump To'), 'J opens Jump To'); key('Escape'); await sleep(250);
+    key('i'); await sleep(300); assert(sheetHas('Import Music'), 'I opens Import Music'); key('Escape'); await sleep(250);
+    assert(!document.querySelector('.sheet-wrap:not(.closing)'), 'Escape closed them');
     key('?'); await sleep(250); assert(sheetHas('Keyboard Shortcuts'), '? shows the shortcuts');
     const kbds = [...document.querySelectorAll('.sheet-wrap .kb-row kbd')].map(e => e.textContent);
-    for (const k of ['Home / End', 'B', 'F', 'A', 'M', 'T', 'G', 'O', 'D', 'N / P', 'S', 'H', 'Escape', '?']) assert(kbds.includes(k), 'the sheet lists ' + k);
+    for (const k of ['Home / End', 'B', 'F', 'A', 'M', 'T', 'G', 'O', 'D', 'N / P', 'S', 'H', 'J', 'I', 'Escape', '?']) assert(kbds.includes(k), 'the sheet lists ' + k);
     key('Escape'); await sleep(200); assert(!sheetHas('Keyboard Shortcuts'), 'Escape closes it');
     key('d'); await sleep(250); assert(sheetHas('Turned sideways') || document.querySelector('.sheet-wrap .seg'), 'D opens Display options'); key('Escape'); await sleep(150);
     key('s'); await sleep(300); eq(state.settings.scrollMode, true, 'S turns continuous scrolling on'); key('s'); await sleep(300); eq(state.settings.scrollMode, false, 'and off');
