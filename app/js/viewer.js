@@ -853,11 +853,21 @@ function goToPageDlg() {
 }
 
 // ---------- Menus ----------
+// Import from inside the reader: the new score opens right away; the score you were in stays in Recent.
+export function importFromReader() {
+  import('./library.js').then(L => L.importSheet('', { beforeLeave: () => closeViewer(), onImported: sc => openImported(sc) }));
+}
+export async function openImported(scores) {
+  const s = (scores || []).find(Boolean); if (!s) return;
+  await openScore(s.id);
+  if (scores.length > 1) toast(`Opened ${s.title}. The other ${scores.length - 1} are in the Library.`);
+}
 function libraryMenu(anchor) {
   const recent = (state.settings.recent || []).map(r => state.scores.get(r.id)).filter(s => s && !s.deletedAt && s.id !== V.score.id).slice(0, 10);
   menu(anchor, [
     { label: 'Back to Library', icon: 'library', fn: () => closeViewer() },
     { label: 'Search Library…', icon: 'search', fn: () => quickSwitcher() },
+    { label: 'Import Music…', icon: 'import', fn: () => importFromReader() },
     '-', ...recent.map(s => ({ label: s.title, icon: 'music', fn: () => openScore(s.id) })),
   ], { title: 'Recent' });
 }
@@ -875,7 +885,8 @@ export function quickSwitcher() {
     list.replaceChildren(...rows);
   };
   input.addEventListener('input', debounce(draw, 100));
-  const sh = sheet('Jump To', h('div', {}, input, list));
+  const sh = sheet('Jump To', h('div', {}, input, list,
+    h('div', { class: 'lrow', style: { marginTop: '6px' }, onclick: () => { sh.close(); importFromReader(); } }, icon('import', 18), h('div', { class: 'grow ttl' }, 'Import new music…'))));
   setTimeout(() => input.focus(), 50);
 }
 function playlistMenu(anchor) {
@@ -1015,6 +1026,7 @@ function toolsMenu(anchor) {
     { label: 'Print', icon: 'export', fn: () => import('./export.js').then(m => m.printScore(sc)) },
     { label: 'Pin as Hub', icon: 'pin', fn: () => import('./library.js').then(l => l.pin({ type: 'score', ref: sc.id, title: sc.title })) },
     { label: 'Jump to Another Score…', icon: 'search', fn: () => quickSwitcher() },
+    { label: 'Import Music…', icon: 'import', fn: () => importFromReader() },
   ], { title: 'Tools' });
 }
 

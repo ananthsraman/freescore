@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- Import from inside the reader: *Import Music…* in the reader's Library menu, Tools menu and Jump To sheet. It opens the usual import options over the music, and the imported score opens when it's in. Options that move to another screen (Google Drive, Find Music, Switch from forScore) close the reader first.
+
 ### Fixed
 - In the Home Screen app, the top of the music could sit under the iPad's status bar (clock, battery): pages were centered on the whole screen, including that strip. It showed with pages taller than US Letter, such as A4 or many scans, and with fit-width in landscape, which put the page right at the top edge. Pages are now laid out between the status bar and the home indicator. Nothing changes in a browser tab.
 - Pages shook when turning: the default slide animation started the new page 40 px to the side and snapped it back. The default is now a crossfade, in which the page doesn't move and the outgoing page stays underneath until the new one is in. *Slide* is now a full page width. With Reduce Motion on, pages turn instantly.
