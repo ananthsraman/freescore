@@ -1357,6 +1357,21 @@ test('Takes works by keyboard: focus starts in the panel and stays on Record/Sto
   }
 });
 
+test('While a score is open, Tab and screen readers stay out of the library behind it', async () => {
+  const Vw = await import('../js/viewer.js'), T = await import('../js/tools.js');
+  const app = document.getElementById('app'); assert(app, 'library container present');
+  await Vw.openScore(S1.id); await sleep(300);
+  try {
+    assert(app.inert, 'library is inert while reading');
+    T.openTool('metronome'); await sleep(100);
+    const panelBtn = document.querySelector('.fpanel button'); panelBtn.focus();
+    eq(document.activeElement, panelBtn, 'tool panels still work');
+    await Vw.closeViewer(true); await Vw.openScore(S1.id); await sleep(200);
+    assert(app.inert, 'still inert after switching scores');
+  } finally { T.closePanel('metronome'); await Vw.closeViewer(); }
+  assert(!app.inert, 'library usable again once the score closes');
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
