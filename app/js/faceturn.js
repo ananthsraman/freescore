@@ -1,9 +1,9 @@
 // Face-gesture page turns (opt-in, Settings › Page Turning › Face gestures). The front camera's frames go to an
 // on-device face model (TensorFlow.js + MediaPipe Face Mesh, in app/vendor/tfjs and app/models/face, loaded only
 // when this is turned on). Frames are never drawn, stored or sent anywhere. The camera runs only while a score is
-// open and the app is in front; a chip in the reader shows when it is on.
+// open, or Settings › Try face gestures is showing, and the app is in front; a chip shows when it is on.
 import { state } from './db.js';
-import { h, toast } from './util.js';
+import { h, toast, sheet } from './util.js';
 import { features, createGestureDetector } from './facegesture.js';
 
 const SCRIPTS = ['tf-core.min.js', 'tf-backend-webgl.min.js', 'tf-converter.min.js', 'face-detection.min.js', 'face-landmarks-detection.min.js'].map(f => 'vendor/tfjs/' + f);
@@ -94,6 +94,24 @@ export function stopFaceTurns() {
   if (!run) return;
   run.stopped = true; clearTimeout(run.timer);
   run.cam?.stop(); run.chip.remove(); run = null;
+}
+// Settings › Try face gestures: the same camera and model, but each gesture is shown instead of turning a page
+export function tryFaceGestures() {
+  const mode = state.settings.faceTurns;
+  if (!mode || mode === 'off') { toast('Face gestures are set to Off. The choices are in the row above.'); return; }
+  stopFaceTurns();
+  const n = { next: 0, prev: 0 };
+  const big = h('div', { class: 'face-try-big', 'aria-live': 'polite' }, '·');
+  const counts = h('div', { class: 'small muted face-try-count' });
+  const draw = () => { counts.textContent = `Forward ${n.next} · Back ${n.prev}`; };
+  draw();
+  const box = h('div', { class: 'face-try' }, big, counts);
+  const how = mode === 'wink' ? 'A right wink shows Forward and a left wink shows Back.' : 'A head turn to the right shows Forward and to the left shows Back.';
+  sheet('Try Face Gestures', h('div', {}, h('p', { class: 'small muted' }, how + ' Pages don’t turn here. Ordinary blinks show nothing.'), box), { onClose: () => stopFaceTurns() });
+  startFaceTurns(g => {
+    n[g]++; draw(); big.textContent = g === 'next' ? 'Forward →' : '← Back';
+    big.animate([{ transform: 'scale(1.2)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+  }, box);
 }
 export const faceTurnsRunning = () => !!run;
 export const faceTurnsStatus = () => run?.status || 'off';

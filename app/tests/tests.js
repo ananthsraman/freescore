@@ -1902,6 +1902,28 @@ test('Face gestures turn pages in the reader, show a camera label while on, and 
   } finally { FT.__setFaceHooks(null); await D.setSetting('faceTurns', 'off'); await D.setSetting('twoUp', 'auto'); }
 });
 
+test('Settings › Try face gestures shows each gesture without turning pages, and stops the camera when closed', async () => {
+  const FT = await import('../js/faceturn.js'); const F = await faceFrames();
+  FT.tryFaceGestures(); await sleep(100);
+  assert([...document.querySelectorAll('.toast')].some(t => /set to Off/.test(t.textContent)), 'with gestures off, it says so');
+  assert(!document.querySelector('.sheet .face-try'), 'and opens nothing');
+  let frame = F.open, stopped = 0;
+  FT.__setFaceHooks({ engine: async () => ({ estimate: async () => frame }), camera: async () => ({ video: null, stop: () => stopped++ }), frameMs: 20, detectorOpts: { calibrationFrames: 5, holdMs: 60, cooldownMs: 100 } });
+  await D.setSetting('faceTurns', 'wink');
+  try {
+    FT.tryFaceGestures(); await sleep(400);
+    const box = document.querySelector('.sheet .face-try'); assert(box, 'the try sheet opens');
+    eq(box.querySelector('.face-chip')?.dataset.status, 'watching', 'the camera label sits in the sheet and is watching');
+    frame = F.rightClosed; await sleep(250); frame = F.open; await sleep(200);
+    eq(box.querySelector('.face-try-big').textContent, 'Forward →', 'a right wink shows Forward');
+    frame = F.leftClosed; await sleep(250); frame = F.open; await sleep(200);
+    eq(box.querySelector('.face-try-big').textContent, '← Back', 'a left wink shows Back');
+    eq(box.querySelector('.face-try-count').textContent, 'Forward 1 · Back 1');
+    U.closeTopSheet(); await sleep(250);
+    assert(!FT.faceTurnsRunning(), 'closing the sheet stops watching'); eq(stopped, 1, 'and stops the camera');
+  } finally { FT.__setFaceHooks(null); await D.setSetting('faceTurns', 'off'); closeSheets(); }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;

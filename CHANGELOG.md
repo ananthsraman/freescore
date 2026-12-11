@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- Settings › Page Turning › *Try face gestures*: a sheet that shows Forward or Back for each wink or head turn it sees, with a count, without turning pages. It uses the same camera, model and calibration as the reader. Closing the sheet turns the camera off.
+
 ## [1.10.1] - 2026-12-11
 
 ### Fixed
