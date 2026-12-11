@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Fixed
+- Keyboard in sheets opened from the reader: Escape did nothing while typing in a search box (Jump To). When it did close a sheet, it removed the bottom one without the usual close, so focus wasn't returned. Enter and Space on rows (the import options, Jump To results) did nothing. Now Escape closes the nearest menu or the top sheet, and Enter or Space opens the focused row.
 - With a keyboard, Tab moved out of an open sheet (Import, Jump To, Settings panels and others) to the page behind it. Sheets are now dialogs: focus moves into a sheet when it opens and Tab wraps around inside it. Screen readers announce each sheet by its title.
 - The reader's Library menu ended in an empty divider under a "Recent" title when no other score had been opened. Both now appear only when there are recent scores.
 

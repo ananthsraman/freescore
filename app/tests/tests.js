@@ -1788,6 +1788,25 @@ test('Sheets are dialogs that keep keyboard focus inside (Tab wraps around)', as
   tab(true); eq(document.activeElement.id, 'ft-b', 'Shift-Tab from the first goes to the last');
   sh.close(); await sleep(250);
 });
+test('Keyboard in sheets over the reader: Escape from a search box closes the top sheet properly; Enter opens a row', async () => {
+  const a = await addScore(2, 'Keys.pdf');
+  await Vw.openScore(a.id, { page: 0 }); await sleep(300);
+  const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  Vw.quickSwitcher(); await sleep(150);
+  const input = document.querySelector('.sheet input[type=search]'); input.focus();
+  key(input, 'Escape'); await sleep(250);
+  eq(document.querySelectorAll('.sheet-wrap').length, 0, 'Escape in the search box closes Jump To');
+  eq(U.closeTopSheet(), false, 'and it was closed the normal way (nothing left on the sheet stack)');
+  assert(Vw.V.open, 'the score stays open');
+  Vw.quickSwitcher(); await sleep(150);
+  const row = [...document.querySelectorAll('.sheet .lrow')].find(r => /Import new music/.test(r.textContent));
+  row.focus(); key(row, 'Enter'); await sleep(300);
+  assert([...document.querySelectorAll('.sheet h2')].some(h => h.textContent === 'Import Music'), 'Enter on a row works like a tap');
+  key(document.activeElement || document.body, 'Escape'); await sleep(250);
+  eq(document.querySelectorAll('.sheet-wrap').length, 0, 'Escape closes it');
+  eq(Vw.V.page, 0, 'no page turned underneath'); assert(Vw.V.open);
+  closeSheets(); await Vw.closeViewer();
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.
