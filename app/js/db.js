@@ -293,6 +293,7 @@ export async function putFile(blob, name = '', id = uid('f_')) {
   return id;
 }
 export async function getFileBlob(id) {
+  if (id == null || id === '') return null; // a page with no stored file: callers report it as missing
   const rec = await db.get('files', id);
   return rec ? rec.blob : null;
 }
