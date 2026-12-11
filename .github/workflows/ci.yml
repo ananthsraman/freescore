@@ -34,6 +34,8 @@ jobs:
         run: python scripts/check_readme_facts.py
       - name: App text states facts, not advice
         run: python scripts/check_wording.py
+      - name: Version shown in the app matches the changelog
+        run: python scripts/check_version.py
       - name: JavaScript modules parse
         run: |
           # .mjs makes Node parse each file as an ES module, the way the browser loads them

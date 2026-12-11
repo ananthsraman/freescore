@@ -1,6 +1,6 @@
 // Settings page: grouped, searchable, every option explained in plain words.
 import { state, setSetting, DEFAULT_SETTINGS, storageEstimate, requestPersistence, db } from './db.js';
-import { h, icon, btn, toast, fmtBytes, fmtAgo, isIOS, isStandalone, confirmDlg, sheet } from './util.js';
+import { h, icon, btn, toast, APP_VERSION, checkForUpdate, fmtBytes, fmtAgo, isIOS, isStandalone, confirmDlg, sheet } from './util.js';
 
 const toggle = (key, label, sub) => {
   const inp = h('input', { type: 'checkbox', class: 'switch', checked: !!state.settings[key], onchange: e => setSetting(key, e.target.checked) });
@@ -82,7 +82,7 @@ export async function renderSettings(content, top) {
     ]),
     group('About & Install', [
       h('div', { class: 'gi', style: { display: 'block' } },
-        h('div', {}, h('b', {}, 'Standlight'), ' · ', h('i', {}, 'Your music, in its best light.')),
+        h('div', {}, h('b', {}, 'Standlight'), ' ', h('span', { class: 'muted app-version' }, APP_VERSION), ' · ', h('i', {}, 'Your music, in its best light.')),
         h('div', { class: 'small muted', style: { marginTop: '4px' } }, 'A free, open sheet-music reader for musicians.'),
         h('div', { class: 'small muted', style: { marginTop: '6px' } }, isStandalone() ? '✓ Installed as an app. It works fully offline.' :
           isIOS() ? 'To install: tap the Share button in Safari, then “Add to Home Screen”. Standlight then opens full-screen, works offline and keeps its storage.' :
@@ -91,7 +91,7 @@ export async function renderSettings(content, top) {
         h('div', { class: 'row gap', style: { marginTop: '10px', flexWrap: 'wrap' } },
           btn('Take the tour', () => import('./tour.js').then(m => m.startTour()), { class: 'sm', icon: 'play' }),
           btn('Keyboard shortcuts', shortcuts, { class: 'sm', icon: 'keyboard' }),
-          btn('Check for update', async () => { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); toast(r?.waiting ? 'Update ready — reopen Standlight' : 'You have the latest version'); }, { class: 'sm', icon: 'sync' }),
+          btn('Check for update', () => checkForUpdate(), { class: 'sm', icon: 'sync' }),
           btn('Reset all settings', async () => { if (await confirmDlg('Reset every setting to default? Your music, setlists and annotations are not touched.', { ok: 'Reset' })) { for (const k of Object.keys(DEFAULT_SETTINGS)) if (!['pins', 'recent', 'customStamps', 'lastBackup', 'driveClientId', 'driveApiKey', 'recordings'].includes(k)) await setSetting(k, structuredClone(DEFAULT_SETTINGS[k])); toast('Settings reset'); } }, { class: 'sm' })))
     ]));
   find.oninput = () => {

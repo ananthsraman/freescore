@@ -1912,6 +1912,22 @@ test('The "Standlight updated" message waits until no score is open', async () =
   assert(m.querySelector('.toast-act')?.textContent === 'Reload', 'with a Reload button');
   m.remove();
 });
+test('Check for update reports what happened; the version shows in Settings › About', async () => {
+  const last = () => [...document.querySelectorAll('.toast')].pop()?.textContent || '';
+  const clear = () => document.querySelectorAll('.toast').forEach(t => t.remove());
+  assert(/^\d+\.\d+\.\d+$/.test(U.APP_VERSION), 'a version number');
+  clear(); eq(await U.checkForUpdate(() => ({ update: async () => { }, installing: null, waiting: null })), 'latest');
+  assert(last().includes(U.APP_VERSION) && /latest version/.test(last()), 'no newer version: says so, with the number');
+  // the old code read reg.waiting, which is never set because new versions activate at once
+  clear(); eq(await U.checkForUpdate(() => ({ update: async () => { }, installing: {}, waiting: null })), 'found');
+  assert(/new version is downloading/.test(last()), 'a newer version found: says it is downloading');
+  clear(); eq(await U.checkForUpdate(() => ({ update: async () => { throw new Error('net'); } })), 'failed');
+  assert(/didn’t complete|offline/.test(last()), 'a failed check is not reported as up to date');
+  clear(); eq(await U.checkForUpdate(() => undefined), 'none');
+  const A = await import('../js/app.js'); A.go({ name: 'settings' }); await sleep(400);
+  eq(document.querySelector('.app-version')?.textContent, U.APP_VERSION, 'Settings › About shows the version');
+  clear();
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.

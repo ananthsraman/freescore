@@ -4,6 +4,12 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- Settings › About shows the version number (for example *Standlight 1.12.1*).
+
+### Fixed
+- *Check for update* always said “You have the latest version”, even when it had just found a new one. New versions start installing straight away, and it only looked for one waiting. It also said that when the check failed offline. It now says whether a new version is downloading, the current one is the latest (with its number), or the check didn't complete.
+
 ## [1.12.1] - 2026-12-11
 
 ### Fixed

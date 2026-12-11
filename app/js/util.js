@@ -1,5 +1,9 @@
 // UI helpers: element builder, icons, toasts, sheets, menus, prompts.
 
+// The released version, shown in Settings › About. The release PR updates it; scripts/check_version.py keeps it
+// equal to the newest version in CHANGELOG.md.
+export const APP_VERSION = '1.12.1';
+
 // Make append/prepend/replaceChildren behave like h(): skip null/false, flatten arrays.
 for (const P of [Element.prototype, DocumentFragment.prototype]) for (const m of ['append', 'prepend', 'replaceChildren']) {
   const orig = P[m];
@@ -282,6 +286,16 @@ export function updateChecker(reg, minGap = 30 * 60 * 1000, now = () => Date.now
     last = now(); Promise.resolve().then(() => reg.update()).catch(() => { });
     return true;
   };
+}
+// Settings › About › Check for update. New versions activate as soon as they download (the service worker skips
+// waiting), so the result is read from reg.installing, not reg.waiting. A found update is announced by the
+// 'updatefound' handler in app.js when it has installed.
+export async function checkForUpdate(getReg = () => navigator.serviceWorker?.getRegistration()) {
+  const r = await Promise.resolve(getReg()).catch(() => null);
+  if (!r) { toast('Update checks run in the installed app and on the website; this copy has no update service.', 5000); return 'none'; }
+  try { await r.update(); } catch { toast(navigator.onLine === false ? 'No update check: this device is offline.' : 'The update check didn’t complete.', 4000); return 'failed'; }
+  if (r.installing || r.waiting) { toast('A new version is downloading. A message with a Reload button follows when it is ready.', 5000); return 'found'; }
+  toast(`Standlight ${APP_VERSION} is the latest version.`, 3000); return 'latest';
 }
 export function closeMenus() { $$('.popmenu').forEach(m => m._opener && m._opener.setAttribute('aria-expanded', 'false')); $$('.popmenu, .menu-shade').forEach(e => e.remove()); }
 
