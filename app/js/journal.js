@@ -111,23 +111,57 @@ function inkPad(j, save) {
     const c = canvas.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, cssW, j.inkH * scale);
     drawInk(c, j.ink, scale, ink());
   };
-  let cur = null;
+  let cur = null, curId = null, curType = '', erasing = null, penSeen = false, eraserOn = false;
+  const history = [];   // this visit's changes, so Undo can also bring back erased strokes
   const at = e => { const r = canvas.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / scale), Math.round((e.clientY - r.top) / scale), Math.round((e.pressure || 0.5) * 100)]; };
+  const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0; return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
+  const hits = (st, x, y, r) => { const p = st.pts; if (p.length < 6) return Math.hypot(p[0] - x, p[1] - y) <= r; for (let i = 3; i < p.length; i += 3) if (segDist(x, y, p[i - 3], p[i - 2], p[i], p[i + 1]) <= r) return true; return false; };
+  const eraseAt = e => {
+    const [x, y] = at(e), r = 12 / scale; let hit = false;
+    for (let i = j.ink.length - 1; i >= 0; i--) if (hits(j.ink[i], x, y, r)) { erasing.push({ i, st: j.ink[i] }); j.ink.splice(i, 1); hit = true; }
+    if (hit) paint();
+  };
+  const isEraserTip = e => e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32));
   canvas.addEventListener('pointerdown', e => {
-    if (e.button > 0) return; e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch { }
+    if (e.pointerType === 'mouse' && e.button > 0) return;
+    if (e.pointerType === 'pen') {
+      if (!penSeen) { penSeen = true; canvas.style.touchAction = 'pan-y'; }           // from now on, fingers scroll and a resting palm doesn't draw
+      if (cur && curType === 'touch') { j.ink.splice(j.ink.indexOf(cur), 1); cur = null; paint(); } // a palm that landed first
+    } else if (e.pointerType === 'touch' && penSeen) return;
+    if (cur || erasing) return;                                                    // one stroke at a time
+    e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch { }
+    curId = e.pointerId; curType = e.pointerType;
+    if (eraserOn || isEraserTip(e)) { erasing = []; eraseAt(e); return; }
     cur = { w: e.pointerType === 'pen' ? 3 : 2.6, pts: at(e) }; j.ink.push(cur);
   });
   canvas.addEventListener('pointermove', e => {
+    if (e.pointerId !== curId) return;
+    if (erasing) { const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const ev of (evs.length ? evs : [e])) eraseAt(ev); return; }
     if (!cur) return;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const ev of (evs.length ? evs : [e])) cur.pts.push(...at(ev));
     const c = canvas.getContext('2d'), p = cur.pts, n = p.length;
     if (n >= 6) { c.lineCap = 'round'; c.strokeStyle = ink(); c.lineWidth = Math.max(0.6, cur.w * scale * (0.45 + p[n - 1] / 100)); c.beginPath(); c.moveTo(p[n - 6] * scale, p[n - 5] * scale); c.lineTo(p[n - 3] * scale, p[n - 2] * scale); c.stroke(); }
   });
-  const end = () => { if (!cur) return; cur = null; paint(); save(); };
+  const end = e => {
+    if (e.pointerId !== curId) return; curId = null;
+    if (erasing) { if (erasing.length) { history.push({ erased: erasing }); save(); } erasing = null; return; }
+    if (!cur) return; history.push({ added: cur }); cur = null; paint(); save();
+  };
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+  const undo = () => {
+    const last = history.pop();
+    if (last?.erased) for (const { i, st } of last.erased.slice().reverse()) j.ink.splice(Math.min(i, j.ink.length), 0, st);
+    else if (last?.added) { const k = j.ink.indexOf(last.added); if (k >= 0) j.ink.splice(k, 1); }
+    else if (!j.ink.pop()) return;                                                 // reopened entry: undo the most recent stroke
+    paint(); save();
+  };
+  const eraserBtn = btn('Eraser', () => { eraserOn = !eraserOn; eraserBtn.classList.toggle('on', eraserOn); eraserBtn.setAttribute('aria-pressed', String(eraserOn)); canvas.style.cursor = eraserOn ? 'cell' : ''; }, { icon: 'eraser', class: 'sm ghost' });
+  eraserBtn.setAttribute('aria-pressed', 'false');
+  // Clear is recorded as if the strokes were removed last-first, so Undo puts them back in order
   const tools = h('div', { class: 'row gap jr-ink-tools' },
-    btn('Undo', () => { if (j.ink.pop()) { paint(); save(); } }, { icon: 'undo', class: 'sm ghost' }),
-    btn('Clear', async () => { if (j.ink.length && await confirmDlg('Clear the handwriting in this entry?', { ok: 'Clear', danger: true })) { j.ink = []; paint(); save(); } }, { icon: 'eraser', class: 'sm ghost' }),
+    btn('Undo', undo, { icon: 'undo', class: 'sm ghost' }),
+    eraserBtn,
+    btn('Clear', async () => { if (j.ink.length && await confirmDlg('Clear the handwriting in this entry?', { ok: 'Clear', danger: true })) { history.push({ erased: j.ink.map((st, i) => ({ i, st })).reverse() }); j.ink = []; paint(); save(); } }, { icon: 'trash', class: 'sm ghost' }),
     h('span', { class: 'grow' }),
     btn('More space', () => { j.inkH = Math.min(MAX_H, j.inkH + MORE_H); paint(); save(); }, { icon: 'plus', class: 'sm ghost' }));
   requestAnimationFrame(paint);
