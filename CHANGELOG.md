@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- Face-gesture page turns (opt-in, Settings › Page Turning › Face gestures): a wink (right forward, left back) or a head turn, read by the front camera with an on-device face model. Off by default; camera frames are not shown, stored or sent; the camera is on only while a score is open, with a label in the reader. The model (about 3 MB) downloads on first use and is kept for offline use across updates. No change to the Content Security Policy.
 - Lasso select: with Select, a loop drawn around markings selects them (a straight diagonal drag still makes a box). A corner handle resizes the selection in proportion, including line widths, stamps and text, and undo reverses it.
 - A stylus's eraser end (Surface Pen, Wacom and similar) erases score markings for that stroke, with any tool selected; the journal already did this.
 

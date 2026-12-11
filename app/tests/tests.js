@@ -1702,6 +1702,75 @@ test('Where a browser can\'t store files in IndexedDB (Safari private browsing),
   } finally { D.db.__forceFilesAsBytes(false); }
 });
 
+// ---------------- Face-gesture page turns ----------------
+// Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
+// Closing an eye moves its upper-lid points onto the lower lid.
+async function faceFrames() {
+  const { kp } = await (await fetch('tests/fixtures/face-landmarks.json')).json();
+  const close = (k, eye) => { const c = k.map(p => [...p]); const pairs = eye === 'right' ? [[160, 144], [158, 153]] : [[385, 380], [387, 373]]; for (const [u, l] of pairs) c[u] = [c[l][0], c[l][1] - 1]; return c; };
+  const turn = (k, dx) => k.map((p, i) => i === 1 ? [p[0] + dx, p[1]] : p); // moves the nose tip
+  return { open: kp, rightClosed: close(kp, 'right'), leftClosed: close(kp, 'left'), bothClosed: close(close(kp, 'right'), 'left'), turn };
+}
+test('Face gestures: eye openness and head turn read correctly from real landmarks', async () => {
+  const G = await import('../js/facegesture.js'); const F = await faceFrames();
+  const o = G.features(F.open), r = G.features(F.rightClosed), l = G.features(F.leftClosed);
+  assert(o.right > 0.18 && o.left > 0.18, 'both eyes read open: ' + o.right.toFixed(2) + ' ' + o.left.toFixed(2));
+  assert(r.right < o.right * 0.4 && Math.abs(r.left - o.left) < 1e-9, 'closing the right eye changes only the right reading');
+  assert(l.left < o.left * 0.4 && Math.abs(l.right - o.right) < 1e-9, 'closing the left eye changes only the left reading');
+  const iod = Math.hypot(F.open[263][0] - F.open[33][0], F.open[263][1] - F.open[33][1]);
+  assert(F.open[33][0] < F.open[263][0], 'point 33 (the right eye) is on the image left, as a front camera sees it');
+  assert(G.features(F.turn(F.open, -0.3 * iod)).yaw < o.yaw - 0.25, 'a head turned to the right lowers yaw');
+  eq(G.features(null), null, 'no face, no features');
+});
+test('Face gestures: a held wink or head turn turns once; blinks, brief twitches and holding do not turn again', async () => {
+  const G = await import('../js/facegesture.js'); const F = await faceFrames();
+  const run = (mode, seq) => { const d = G.createGestureDetector(mode); const out = []; let t = 0; for (const [frame, n] of seq) for (let i = 0; i < n; i++) { const g = d.feed(frame ? G.features(frame) : null, t); if (g) out.push([g, t]); t += 80; } return { out, d }; };
+  // calibrate on 15 open frames, then: blink (both eyes), a brief right twitch (1 frame), a held right wink, keep holding, reopen, a held left wink
+  const w = run('wink', [[F.open, 15], [F.bothClosed, 4], [F.open, 3], [F.rightClosed, 1], [F.open, 3], [F.rightClosed, 6], [F.open, 12], [F.leftClosed, 4], [F.open, 3]]);
+  eq(w.out.map(x => x[0]).join(','), 'next,prev', 'one forward for the right wink, one back for the left; blink and twitch ignored');
+  // without reopening in between, a second wink doesn't count
+  const w2 = run('wink', [[F.open, 15], [F.rightClosed, 4], [F.leftClosed, 6]]);
+  eq(w2.out.length, 1, 'the next gesture waits until both eyes are open again');
+  // head mode: turn right and hold, back to center, turn left
+  const iod = Math.hypot(F.open[263][0] - F.open[33][0], F.open[263][1] - F.open[33][1]);
+  const right = F.turn(F.open, -0.35 * iod), left = F.turn(F.open, 0.35 * iod), slight = F.turn(F.open, -0.12 * iod);
+  const hm = run('head', [[F.open, 15], [slight, 6], [right, 10], [F.open, 12], [left, 4], [F.open, 2]]);
+  eq(hm.out.map(x => x[0]).join(','), 'next,prev', 'head right forward, head left back; a slight turn does nothing');
+  const lost = run('head', [[F.open, 15], [null, 20]]);
+  eq(lost.d.status, 'noface', 'reports when no face is in view');
+});
+test('Face gestures turn pages in the reader, show a camera label while on, and stop with the score; off means nothing loads', async () => {
+  const FT = await import('../js/faceturn.js'); const F = await faceFrames();
+  // off (the default): opening a score loads nothing and shows no label
+  eq(D.state.settings.faceTurns, 'off', 'off by default');
+  const s = await addScore(4, 'Face.pdf'); await Vw.openScore(s.id, { page: 0 }); await sleep(400);
+  assert(!document.querySelector('.face-chip') && !FT.faceTurnsRunning(), 'nothing runs when off');
+  assert(![...document.scripts].some(x => /vendor\/tfjs/.test(x.src)), 'the face model is not loaded when off');
+  Vw.closeViewer(); await sleep(200);
+  // on: a scripted camera (recorded landmarks) instead of the real camera and model
+  let frame = F.open, stopped = 0;
+  FT.__setFaceHooks({ engine: async () => ({ estimate: async () => frame }), camera: async () => ({ video: null, stop: () => stopped++ }), frameMs: 20, detectorOpts: { calibrationFrames: 5, holdMs: 60, cooldownMs: 100 } });
+  await D.setSetting('faceTurns', 'wink'); await D.setSetting('twoUp', 'never');
+  try {
+    await Vw.openScore(s.id, { page: 0 }); await sleep(400);
+    const chip = document.querySelector('#viewer .face-chip'); assert(chip, 'a label shows the camera is on');
+    eq(chip.dataset.status, 'watching', 'calibrated and watching'); assert(/Camera/.test(chip.textContent), 'the label says Camera');
+    frame = F.rightClosed; await sleep(250); frame = F.open; await sleep(200);
+    eq(Vw.V.page, 1, 'a right wink turned forward');
+    frame = F.leftClosed; await sleep(250); frame = F.open; await sleep(200);
+    eq(Vw.V.page, 0, 'a left wink turned back');
+    Vw.closeViewer(); await sleep(200);
+    assert(!FT.faceTurnsRunning() && !document.querySelector('.face-chip'), 'closing the score stops watching');
+    eq(stopped, 1, 'and stops the camera');
+    // camera refused: a plain message, the score still works
+    FT.__setFaceHooks({ engine: async () => ({ estimate: async () => null }), camera: async () => { throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); } });
+    await Vw.openScore(s.id, { page: 0 }); await sleep(400);
+    assert(!FT.faceTurnsRunning() && !document.querySelector('.face-chip'), 'nothing runs without camera access');
+    assert([...document.querySelectorAll('.toast')].some(t => /camera access was not allowed/.test(t.textContent)), 'says camera access was not allowed');
+    Vw.closeViewer();
+  } finally { FT.__setFaceHooks(null); await D.setSetting('faceTurns', 'off'); await D.setSetting('twoUp', 'auto'); }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;

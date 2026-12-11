@@ -139,6 +139,7 @@ export const DEFAULT_SETTINGS = {
   pencilOnly: true,           // Apple Pencil draws, finger turns/pans
   pencilAnnotates: true,      // a Pencil touching the page in the reader starts annotating
   pedalKeys: { next: ['ArrowRight', 'ArrowDown', 'PageDown', ' '], prev: ['ArrowLeft', 'ArrowUp', 'PageUp'] },
+  faceTurns: 'off',           // face gestures turn pages: off | wink | head (front camera, on-device)
   midiTurns: false,           // MIDI pedals turn pages (opt-in: asks for the browser's MIDI permission)
   midiMap: { next: ['cc:64'], prev: ['cc:67'] }, // sustain pedal forward, soft pedal back
   keepAwake: true,

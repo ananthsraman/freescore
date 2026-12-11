@@ -1,6 +1,6 @@
 # Architecture
 
-Standlight is a static Progressive Web App: an `index.html`, a service worker, 35 native ES modules and a handful of
+Standlight is a static Progressive Web App: an `index.html`, a service worker, 37 native ES modules and a handful of
 vendored libraries. There is no build step, bundler or server. The `app/` folder is deployed exactly as it is in the
 repository.
 
@@ -27,7 +27,7 @@ flowchart LR
 | Shell & routing | `app.js` (boot, sidebar, router), `boot-guard.js` (startup failure message), `util.js` (DOM builder, sheets, menus, toasts) |
 | Data | `db.js` (IndexedDB wrapper, cache, tombstones), `model.js` (folder tree, search, smart rules) |
 | Library | `library.js` (home, folders, setlists, search, transposition), `dupes.js` (duplicate finder) |
-| Reading | `viewer.js` (layouts, page turns, pedals, Stage Lock), `midi.js` (MIDI pedals, opt-in), `pdf.js` (rendering), `pages.js` (rearrange, crop), `links.js` (jump links, page buttons) |
+| Reading | `viewer.js` (layouts, page turns, pedals, Stage Lock), `midi.js` (MIDI pedals, opt-in), `faceturn.js` + `facegesture.js` (face-gesture page turns, opt-in: camera and on-device model; the gesture logic is camera-free and tested with recorded landmarks), `pdf.js` (rendering), `pages.js` (rearrange, crop), `links.js` (jump links, page buttons) |
 | Markings | `annotate.js` (editing, live ink), `annotate-draw.js` (pure drawing + stamp library) |
 | Practice | `tools.js` (metronome, tuner, drone, recorder), `spots.js` (Practice Spots), `takes.js` (whole-piece and section takes), `dashboard.js` (log, goals), `journal.js` (typed and handwritten journal) |
 | Import / export | `importer.js`, `forscore.js` (forScore migration), `musicxml.js`, `export.js`, `find.js` (Find Music: OpenScore/Mutopia search, host allowlist, license gating), `discover.js` (web shortcuts) |
@@ -99,7 +99,7 @@ PDF with pdf-lib. The original XML is stored next to the PDF, so a transposition
 
 ## Testing
 
-`app/tests.html` runs 106 tests in a real browser against a throwaway database (`standlight-test`), so a real library is
+`app/tests.html` runs 109 tests in a real browser against a throwaway database (`standlight-test`), so a real library is
 never touched. They cover PDF, image, ChordPro, zip and MusicXML import; forScore plist parsing; search and smart rules;
 duplicates; every reader layout; pedal debounce; Stage Lock; per-movement tempos; pen-stroke accuracy; annotation
 anchoring; export; backup and restore; sync merges; the demo tour; Dropbox and OneDrive hubs against simulated APIs; the
