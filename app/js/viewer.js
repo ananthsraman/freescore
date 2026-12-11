@@ -693,6 +693,7 @@ export function updateChrome() {
       { label: 'Piano / Pitch Pipe', icon: 'piano', fn: () => import('./tools.js').then(t => t.openTool('piano')) },
       { label: 'Audio Tracks', icon: 'music', fn: () => import('./tools.js').then(t => t.openTool('audio', { score: sc })) },
       { label: 'Takes (Record Yourself)…', icon: 'mic', fn: () => import('./takes.js').then(m => m.openTakes(sc)) },
+      { label: 'Journal Entry…', icon: 'book', fn: () => import('./journal.js').then(m => m.openJournalPanel(sc)) },
       { label: 'Reference Video', icon: 'play', fn: () => import('./discover.js').then(d => d.openVideo(sc)) },
       { label: 'Practice Timer', icon: 'clock', fn: () => import('./tools.js').then(t => t.openTool('timer', { score: sc })) },
     ]), { icon: 'tuner', iconOnly: true, class: 'ghost' }),

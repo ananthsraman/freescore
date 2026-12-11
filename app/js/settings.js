@@ -203,6 +203,6 @@ async function eraseAll() {
   if (!await confirmDlg('Erase the whole library, setlists, annotations and settings from this device? This cannot be undone.', { danger: true, ok: 'Erase Everything', title: 'Erase everything?' })) return;
   const last = state.settings.lastBackup;
   if (!await confirmDlg(`Last backup made on this device: ${last ? fmtAgo(last) : 'none'}. Erasing can’t be undone.`, { danger: true, ok: 'Yes, erase', title: 'Erase everything?' })) return;
-  for (const st of ['files', 'scores', 'bookmarks', 'setlists', 'folders', 'annotations', 'hubs', 'sessions', 'goals', 'settings', 'snapshots']) await db.clear(st);
+  for (const st of ['files', 'scores', 'bookmarks', 'setlists', 'folders', 'annotations', 'hubs', 'sessions', 'goals', 'journal', 'settings', 'snapshots']) await db.clear(st);
   location.reload();
 }

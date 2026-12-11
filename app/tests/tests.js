@@ -1397,6 +1397,70 @@ test('Settings and Backup describe "this device", not an iPad, and give no order
   assert(/Match system/.test(all), 'theme says Match system');
 });
 
+test('Journal: type and handwrite an entry, link a piece; it saves itself and shows up in search', async () => {
+  const A = await import('../js/app.js'), J = await import('../js/journal.js');
+  const before = state.journal.size;
+  A.go({ name: 'journal' }); await sleep(250);
+  assert(/No entries yet|New Entry/.test(document.body.innerText), 'journal page shows');
+  A.go({ name: 'journal', id: 'new' }); await sleep(300);
+  eq(state.journal.size, before, 'an untouched new entry is not kept');
+  const ta = document.querySelector('.jr-text'); ta.value = 'Lesson: breathe before bar 9; lighter articulation in the B section'; ta.dispatchEvent(new Event('input')); await sleep(600);
+  eq(state.journal.size, before + 1, 'typing saves the entry');
+  const j = [...state.journal.values()].find(x => /breathe before bar 9/.test(x.text)); assert(j, 'text stored');
+  // handwrite a stroke
+  const cv = document.querySelector('.jr-ink'); const r = cv.getBoundingClientRect();
+  const pe = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'pen', pressure: 0.6, clientX: r.left + x, clientY: r.top + y, button: 0 }));
+  pe('pointerdown', 20, 20); for (let k = 1; k <= 10; k++) pe('pointermove', 20 + k * 12, 20 + k * 4); pe('pointerup', 140, 60); await sleep(600);
+  eq((await D.db.get('journal', j.id)).ink.length, 1, 'stroke saved');
+  assert((await D.db.get('journal', j.id)).ink[0].pts.length >= 30, 'with its points');
+  [...document.querySelectorAll('.jr-ink-tools button')].find(b => /Undo/.test(b.innerText)).click(); await sleep(600);
+  eq((await D.db.get('journal', j.id)).ink.length, 0, 'undo removes it');
+  // link a piece through the picker
+  [...document.querySelectorAll('.jr-pieces button')].find(b => /Link a piece/.test(b.innerText)).click(); await sleep(200);
+  const sc = state.scores.get(S1.id);
+  [...document.querySelectorAll('.sheet .lrow')].find(e => e.innerText.includes(sc.title)).click(); await sleep(600);
+  eq((await D.db.get('journal', j.id)).scores, [S1.id], 'linked to the piece');
+  eq(J.entriesFor(S1.id).map(x => x.id), [j.id], 'listed for that piece');
+  eq(J.searchJournal('lighter articulation').map(x => x.id), [j.id], 'found by search');
+  A.go({ name: 'search', q: 'lighter articulation' }); await sleep(150);
+  const si = document.querySelector('#topbar input, .content input[type=search], input[type=search]'); si.value = 'lighter articulation'; si.dispatchEvent(new Event('input')); si.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); await sleep(700);
+  assert([...document.querySelectorAll('.section-h')].some(e => e.innerText === 'Journal'), 'Search everything has a Journal section');
+  A.go({ name: 'home' }, { replace: true });
+  window.__journalId = j.id;
+});
+test('Journal: in the reader, a panel adds an entry for the open piece and lists its earlier entries', async () => {
+  const Vw = await import('../js/viewer.js'), J = await import('../js/journal.js'), T = await import('../js/tools.js');
+  await Vw.openScore(S1.id); await sleep(300);
+  try {
+    await J.openJournalPanel(state.scores.get(S1.id)); await sleep(200);
+    assert(document.querySelector('.fpanel .jr-editor'), 'editor in a panel over the music');
+    assert(/Earlier entries for this piece \(1\)/.test(document.querySelector('.fpanel').innerText), 'earlier entry listed');
+    const ta = document.querySelector('.fpanel .jr-text'); ta.value = 'Rehearsal: watch the conductor at letter C'; ta.dispatchEvent(new Event('input'));
+    T.closePanel('journal'); await sleep(100);
+    const e = J.entriesFor(S1.id).find(x => /letter C/.test(x.text)); assert(e, 'closing the panel saves at once');
+    eq(e.scores, [S1.id], 'linked to the open piece');
+    window.__journalId2 = e.id;
+  } finally { T.closePanel('journal'); await Vw.closeViewer(); }
+});
+test('Journal entries go into backups, sync newest-edit-wins, and deletions carry over', async () => {
+  const B = await import('../js/backup.js'), Sy = await import('../js/sync.js'), J = await import('../js/journal.js');
+  const id = window.__journalId, id2 = window.__journalId2; assert(id && id2, 'entries from the earlier tests');
+  const z = window.fflate.unzipSync(new Uint8Array(await (await B.buildBackupZip()).arrayBuffer()));
+  const man = JSON.parse(new TextDecoder().decode(z['standlight.json']));
+  assert(man.journal.some(x => x.id === id), 'in the backup manifest');
+  const remote = JSON.parse(JSON.stringify(await Sy.localManifest())); const later = Date.now() + 60000;
+  const rj = remote.journal.find(x => x.id === id); rj.text = 'Edited on the phone'; rj.updatedAt = later;
+  remote.journal.push({ id: 'j_remote', createdAt: later, updatedAt: later, text: 'Written on the phone', ink: [], inkH: 420, scores: [] });
+  remote.tombstones['journal:' + id2] = later;
+  await Sy.mergeManifest(remote, async () => null);
+  eq(state.journal.get(id).text, 'Edited on the phone', 'newer remote edit wins');
+  assert(state.journal.has('j_remote'), 'new remote entry added');
+  assert(!state.journal.has(id2), 'remote deletion carried over');
+  // deleting here leaves a tombstone, so the next sync carries it to the other device
+  await D.deleteJournal('j_remote'); assert((await D.getTombstones())['journal:j_remote'], 'deletion recorded for sync');
+  await D.deleteJournal(id);
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;

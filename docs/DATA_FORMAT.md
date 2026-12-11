@@ -55,6 +55,7 @@ Backups made before the app was renamed have the older extension, manifest name 
 | `folders` | array | [Folder records](#folders), only for folders with a color or note, or empty folders. |
 | `hubs` | array | [Shared Hub subscriptions](#hubs). |
 | `goals` | array | [Practice goals](#goals-and-sessions). |
+| `journal` | array | [Journal entries](#journal). Backups made before 1.5 have none. |
 | `sessions` | array | [Practice log](#goals-and-sessions). |
 | `annotations` | array | [Markings, one record per page](#annotations). |
 | `settings` | array | `{key, value}` pairs. Private keys for cloud services are never included. |
@@ -128,6 +129,14 @@ One record per piece of music. The PDF is `files/<fileId>`.
 
 - Goals: `{id, kind, period, target}`, e.g. 30 minutes a day.
 - Sessions: `{id, scoreId, setlistId?, bookmarkId?, start, seconds, day}`, one per practice stretch.
+
+## Journal
+
+`{id, createdAt, updatedAt, text, ink[], inkH, scores[]}`
+
+- `text`: what was typed (up to 20,000 characters).
+- `ink[]`: handwriting strokes, `{w, pts}`. `pts` is a flat list `[x, y, p, x, y, p, …]` in a space 1000 units wide (so it scales to any screen) and `inkH` units tall; `p` is pen pressure, 0–100. `w` is the base line width.
+- `scores[]`: ids of linked scores. A linked score that was deleted is simply skipped.
 
 ## Annotations
 
