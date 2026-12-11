@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.13.2] - 2026-12-11
+
 ### Fixed
 - On touch screens, buttons in the reader's toolbars, the pen tools, menus and the sidebar are at least 44 × 44 pt, Apple's minimum for a reliable tap. They were 38 to 42. Mouse and trackpad layouts are unchanged.
 - The pen toolbar only ever used half the screen width, so it wrapped into three or more rows and pushed the music down. It now uses the full width: two rows on an upright iPad instead of three, which gives the music 42 px more room while annotating.
