@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-10
+
 ### Added
 - **Tour and demo video:** a *Lesson notes* step. The demo now includes a lesson entry (typed notes and a handwritten crescendo hairpin) linked to the Arban studies, opened beside No. 28.
 - **Journal sharing and export:** share one entry (its text, plus handwriting as a picture), or export the whole journal, or one piece's entries, as a single web page that opens anywhere and prints to PDF.
