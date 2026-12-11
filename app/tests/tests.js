@@ -1994,6 +1994,18 @@ test('A closed sidebar is out of the Tab order and hidden from VoiceOver; openin
     A.toggleSidebar(); assert(!sb.inert, 'toggling opens it again');
   } finally { A.toggleSidebar(!wasClosed); }
 });
+test('Settings rows in a narrow window: labels stay readable and choice buttons stay on screen', async () => {
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:288px;z-index:9999';
+  host.append(U.h('div', { class: 'group' },
+    U.h('div', { class: 'gi' }, U.h('div', { class: 'grow' }, 'Two pages side by side'), U.h('div', { class: 'seg' }, U.h('button', {}, 'In landscape'), U.h('button', {}, 'Always'), U.h('button', {}, 'Never'))),
+    U.h('div', { class: 'gi' }, U.h('div', { class: 'grow' }, 'Colours'), U.h('div', { class: 'seg' }, ...['Normal', 'Sepia', 'Night', 'High contrast', 'Dim'].map(t => U.h('button', {}, t))))));
+  document.body.append(host);
+  try {
+    const box = host.getBoundingClientRect();
+    for (const lab of host.querySelectorAll('.grow')) assert(lab.getBoundingClientRect().width >= 120, `label "${lab.textContent}" keeps room (${Math.round(lab.getBoundingClientRect().width)} px)`);
+    for (const b of host.querySelectorAll('.seg button')) assert(b.getBoundingClientRect().right <= box.right + 1, `"${b.textContent}" stays inside the row`);
+  } finally { host.remove(); }
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.
