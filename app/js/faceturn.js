@@ -3,7 +3,7 @@
 // when this is turned on). Frames are never drawn, stored or sent anywhere. The camera runs only while a score is
 // open, or Settings › Try face gestures is showing, and the app is in front; a chip shows when it is on.
 import { state } from './db.js';
-import { h, toast, sheet } from './util.js';
+import { h, toast, sheet, reduceMotion } from './util.js';
 import { features, createGestureDetector } from './facegesture.js';
 
 const SCRIPTS = ['tf-core.min.js', 'tf-backend-webgl.min.js', 'tf-converter.min.js', 'face-detection.min.js', 'face-landmarks-detection.min.js'].map(f => 'vendor/tfjs/' + f);
@@ -114,7 +114,7 @@ export function tryFaceGestures() {
   document.addEventListener('visibilitychange', onHide);
   startFaceTurns(g => {
     n[g]++; draw(); big.textContent = g === 'next' ? 'Forward →' : '← Back';
-    big.animate([{ transform: 'scale(1.2)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+    if (!reduceMotion()) big.animate([{ transform: 'scale(1.2)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
   }, box);
 }
 export const faceTurnsRunning = () => !!run;

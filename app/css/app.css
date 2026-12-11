@@ -493,3 +493,10 @@ kbd { font: 12px ui-monospace, monospace; background: var(--bg3); border-radius:
 .jr-panel { display: flex; flex-direction: column; gap: 10px; }
 .jr-earlier summary { cursor: pointer; font-size: 14px; color: var(--muted); padding: 4px 0; }
 
+/* Reduce Motion (iPad: Settings › Accessibility › Motion): nothing slides, scales or swings. Plain fades stay,
+   since they don't move anything and some messages rely on them to show briefly. Page turns: see viewer.js. */
+@media (prefers-reduced-motion: reduce) {
+  .sheet { animation: fade .15s; }
+  #sidebar, input.switch::after { transition: none; }
+  .toast, .vbar { transition: opacity .2s; }
+}
