@@ -1750,6 +1750,22 @@ test('In the Home Screen app, pages stay clear of the status bar and the home in
     assert(freeTop >= 0 && freeBottom >= 0, 'sanity');
   } finally { root.removeProperty('--safe-t'); root.removeProperty('--safe-b'); await D.setSetting('twoUp', 'auto'); await D.setSetting('nextPreview', D.DEFAULT_SETTINGS.nextPreview); }
 });
+test('Importing from inside the reader: in the Tools and Library menus, and the new score opens', async () => {
+  const a = await addScore(3, 'Reading.pdf');
+  await Vw.openScore(a.id, { page: 1 }); await sleep(300);
+  document.querySelector('#viewer button[aria-label="Tools"]').click(); await sleep(100);
+  const item = [...document.querySelectorAll('.popmenu .popitem')].find(e => e.textContent.trim() === 'Import Music…');
+  assert(item, 'Tools menu has Import Music…'); item.click(); await sleep(200);
+  assert([...document.querySelectorAll('.sheet-wrap')].some(w => /Import Music/.test(w.textContent)), 'the import sheet opens over the reader');
+  assert(document.querySelector('#viewer'), 'the reader is still open underneath');
+  closeSheets();
+  // what the sheet does once files are picked: the first new score opens
+  const b = await addScore(2, 'Just added.pdf'), c = await addScore(2, 'Also added.pdf');
+  await Vw.openImported([b, c]); await sleep(300);
+  eq(Vw.V.score.id, b.id, 'the imported score is open');
+  assert([...document.querySelectorAll('.toast')].some(t => /other 1 are in the Library/.test(t.textContent)), 'a note says where the rest went');
+  await Vw.closeViewer(); closeSheets();
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.

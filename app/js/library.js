@@ -696,7 +696,7 @@ export function editSmart(sl) {
     h('div', { class: 'row end gap' }, btn('Save', async () => {
       const t = title.value.trim() || 'Smart Setlist';
       const target = sl || await M.newSetlist(t);
-      target.title = t; target.smart = smart; await saveSetlist(target); s.close(); go({ name: 'setlist', id: target.id });
+      target.title = t; target.smart = smart; await saveSetlist(target); s.close(); opts.beforeLeave?.(); go({ name: 'setlist', id: target.id });
     }, { class: 'primary' }))), { size: '' });
 }
 
@@ -1015,12 +1015,15 @@ function batchEdit(ids) {
 }
 
 // ---------- Import ----------
-export function importSheet(dest = '') {
+// opts.onImported(scores): called with what was added (the reader uses it to open the new score).
+// opts.beforeLeave(): called before an option that moves to another screen (the reader closes itself).
+export function importSheet(dest = '', opts = {}) {
   dest = cleanPath(dest);
+  const done = sc => { if (opts.onImported && sc && sc.length) opts.onImported(sc); };
   const destBtn = btn(dest || 'Files', () => pickFolder('Import into', f => { dest = f; destBtn.lastChild.textContent = f || 'Files'; }), { class: 'sm' });
   const combine = h('input', { type: 'checkbox' });
   const enhance = h('input', { type: 'checkbox' });
-  const go_ = async (files) => { if (!files.length) return; s.close(); await importItems(itemsFromFileList(files), dest, { combineImages: combine.checked, enhance: enhance.checked }); };
+  const go_ = async (files) => { if (!files.length) return; s.close(); done((await importItems(itemsFromFileList(files), dest, { combineImages: combine.checked, enhance: enhance.checked }))?.scores); };
   const opt = (ic, title, sub, fn) => h('div', { class: 'gi click', onclick: fn }, icon(ic, 24), h('div', { class: 'grow' }, h('b', {}, title), h('div', { class: 'small muted' }, sub)), icon('fwd', 16));
   const s = sheet('Import Music', h('div', {},
     h('div', { class: 'row gap', style: { marginBottom: '12px' } }, h('span', { class: 'muted' }, 'Import into'), destBtn),
@@ -1029,10 +1032,10 @@ export function importSheet(dest = '') {
       opt('folder', 'A Whole Folder', 'Keeps every subfolder as a folder path in your library', async () => go_(await pickFiles({ directory: true }))),
       opt('zip', 'Compressed Folder (.zip)', 'iPad tip: in Files, long-press a folder › Compress, then pick the .zip here. Folder structure is preserved.', async () => go_(await pickFiles({ accept: '.zip,application/zip' }))),
       opt('camera', 'Scan With Camera', 'Photograph pages; they become one PDF', () => { s.close(); import('./pages.js').then(m => m.scanFlow(dest)); }),
-      opt('drive', 'Google Drive', 'Browse your Drive and import files or entire folder trees', () => { s.close(); go({ name: 'drive' }); }),
-      opt('globe', 'Find Music', 'Search OpenScore, Mutopia, IMSLP and CPDL', () => { s.close(); go({ name: 'imslp' }); }),
-      opt('link', 'From a Link', 'Paste a direct PDF link', async () => { const u = await promptDlg('PDF link', { placeholder: 'https://…/score.pdf' }); if (u) { s.close(); try { const r = await (await import('./importer.js')).importFromUrl(u, dest); toast('Imported ' + r.score.title); } catch (e) { toast(e.message, 6000); } } }),
-      opt('zap', 'Switch from forScore', 'Bring your library, metadata and setlists over', () => { s.close(); go({ name: 'import', tab: 'forscore' }); }),
+      opt('drive', 'Google Drive', 'Browse your Drive and import files or entire folder trees', () => { s.close(); opts.beforeLeave?.(); go({ name: 'drive' }); }),
+      opt('globe', 'Find Music', 'Search OpenScore, Mutopia, IMSLP and CPDL', () => { s.close(); opts.beforeLeave?.(); go({ name: 'imslp' }); }),
+      opt('link', 'From a Link', 'Paste a direct PDF link', async () => { const u = await promptDlg('PDF link', { placeholder: 'https://…/score.pdf' }); if (u) { s.close(); try { const r = await (await import('./importer.js')).importFromUrl(u, dest); toast('Imported ' + r.score.title); done([r.score]); } catch (e) { toast(e.message, 6000); } } }),
+      opt('zap', 'Switch from forScore', 'Bring your library, metadata and setlists over', () => { s.close(); opts.beforeLeave?.(); go({ name: 'import', tab: 'forscore' }); }),
       opt('pages', 'Blank Manuscript', 'Staff paper, piano staves, guitar tab, lined, grid', () => { s.close(); import('./pages.js').then(m => m.templateFlow(dest)); })),
     h('div', { class: 'group-title' }, 'Options'),
     h('div', { class: 'group' },
