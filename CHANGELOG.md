@@ -8,6 +8,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - A second historical scan in *Sample Music*: Arban's *First Studies* Nos. 1–14 from Carl Fischer's 1893 printing (plate 3654, scan from archive.org via IMSLP), in *Demo › Brass*, with a bookmark for each group of studies. The tour still uses the modern engraving of the same studies, so the two can be compared.
 
 ### Fixed
+- In a narrow window (Split View, Slide Over), settings rows with several choices squeezed their labels to a few letters, and the *Dim* page colour went off the edge. The choices now move under the label when a row is too narrow, and a long set wraps.
 - A closed sidebar (the default on an upright iPad) was only moved off-screen: Tab and VoiceOver still went through its 20-odd items before reaching the library. It is now skipped while closed, and closing it moves focus to the Sidebar button.
 - VoiceOver could not use the reader's page strip: the thumbnails were not buttons, and a bookmarked page read only as its bookmark name. Each thumbnail is now a button named by page number, bookmark and flag (for example "Page 3, Allemande, flagged"), and the open page is marked as current.
 
