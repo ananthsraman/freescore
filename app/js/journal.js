@@ -2,7 +2,7 @@
 // Lesson notes, rehearsal notes, anything. It never asks you to write. Entries live on this device and travel with
 // backups and syncs like everything else (store "journal"; see docs/DATA_FORMAT.md).
 import { state, uid, saveJournal, deleteJournal } from './db.js';
-import { h, icon, btn, sheet, confirmDlg } from './util.js';
+import { h, icon, btn, sheet, confirmDlg, toast, saveFile } from './util.js';
 import { liveScores } from './model.js';
 
 export const MAX_TEXT = 20000;
@@ -35,6 +35,50 @@ export function searchJournal(q) {
   const s = String(q || '').trim().toLowerCase(); if (!s) return [];
   return entries().filter(j => (j.text || '').toLowerCase().includes(s));
 }
+// ---------- Getting entries out: share one, or export the whole journal ----------
+const pieceNames = j => (j.scores || []).map(id => state.scores.get(id)?.title).filter(Boolean);
+export function entryText(j) {
+  const names = pieceNames(j);
+  return [fmtDay(j.createdAt), names.length ? 'Pieces: ' + names.join(', ') : null, '', (j.text || '').trim(),
+    j.ink?.length ? (j.text.trim() ? '\n' : '') + '(Handwriting attached as an image)' : null].filter(x => x != null).join('\n').trim();
+}
+/** Handwriting as a PNG: dark ink on white, cropped to what was written. */
+export async function inkPng(j) {
+  if (!j.ink?.length) return null;
+  let maxY = 0; for (const s of j.ink) for (let i = 1; i < s.pts.length; i += 3) maxY = Math.max(maxY, s.pts[i]);
+  const hgt = Math.min(j.inkH, Math.ceil(maxY + 40)), c = document.createElement('canvas'); c.width = W; c.height = Math.max(80, hgt);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); drawInk(g, j.ink, 1, '#1b1d22');
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+const stampName = t => new Date(t).toISOString().slice(0, 10);
+export async function shareEntry(j) {
+  const text = entryText(j), png = await inkPng(j);
+  const files = png ? [new File([png], `journal-${stampName(j.createdAt)}.png`, { type: 'image/png' })] : [];
+  const data = { title: 'Journal entry', text, ...(files.length ? { files } : {}) };
+  if (navigator.share && (!files.length || navigator.canShare?.(data))) {
+    try { await navigator.share(data); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'cancelled'; }
+  }
+  try { await navigator.clipboard.writeText(text); toast('Entry text copied'); } catch { }
+  if (png) await saveFile(png, files[0].name, 'Journal handwriting');
+  return 'copied';
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const dataUrl = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+/** The whole journal (or one piece's entries) as a single HTML file: opens in any browser, prints to PDF. */
+export async function exportHtml(list = entries(), title = 'Journal') {
+  const parts = [];
+  for (const j of list) {
+    const png = await inkPng(j), names = pieceNames(j);
+    parts.push(`<article><h2>${esc(fmtDay(j.createdAt))}</h2>${names.length ? `<p class="p">${esc(names.join(' · '))}</p>` : ''}` +
+      (j.text.trim() ? `<div class="t">${esc(j.text.trim())}</div>` : '') + (png ? `<img alt="Handwriting" src="${await dataUrl(png)}">` : '') + '</article>');
+  }
+  const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<style>body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:760px;margin:2em auto;padding:0 1em;color:#1b1d22}
+h1{font-size:1.6em}h2{font-size:1.05em;margin:0 0 .2em}article{border-top:1px solid #ddd;padding:1em 0;break-inside:avoid}.p{color:#666;margin:0 0 .5em}.t{white-space:pre-wrap}img{max-width:100%;border:1px solid #eee;margin-top:.5em}</style>
+<h1>${esc(title)}</h1><p class="p">${list.length} entr${list.length === 1 ? 'y' : 'ies'} · exported ${esc(fmtDay(Date.now()))} from Standlight</p>${parts.join('\n')}`;
+  return new Blob([html], { type: 'text/html' });
+}
+
 export function preview(j) {
   const line = (j.text || '').trim().split('\n').find(Boolean);
   return line ? line.slice(0, 140) : (j.ink?.length ? 'Handwritten' : 'Empty entry');
@@ -128,6 +172,7 @@ export function editor(j, { onDelete, compact = false } = {}) {
   drawPieces();
   box.append(
     h('div', { class: 'row gap' }, h('b', { class: 'grow' }, fmtDay(j.createdAt)), stamp,
+      btn('Share entry', () => shareEntry(j), { icon: 'share', iconOnly: true, class: 'ghost sm' }),
       onDelete ? btn('Delete entry', async () => { if (await confirmDlg('Delete this journal entry?', { ok: 'Delete', danger: true })) { save.cancel(); if (persisted) await deleteJournal(j.id); onDelete(); } }, { icon: 'trash', iconOnly: true, class: 'ghost sm' }) : null),
     pieces, text, inkPad(j, save));
   requestAnimationFrame(grow);
@@ -156,7 +201,7 @@ export async function renderJournal(content, top, r) {
     return;
   }
   const list = forScore ? entriesFor(forScore.id) : entries();
-  L.topbar(top, { title: forScore ? `Journal · ${forScore.title}` : 'Journal', actions: [btn('New Entry', () => A.go({ name: 'journal', id: 'new', scoreId: forScore?.id }), { icon: 'plus', class: 'sm primary' })] });
+  L.topbar(top, { title: forScore ? `Journal · ${forScore.title}` : 'Journal', actions: [list.length ? btn('Export', async () => saveFile(await exportHtml(list, forScore ? `Journal · ${forScore.title}` : 'Journal'), `standlight-journal-${stampName(Date.now())}.html`, 'Journal'), { icon: 'export', class: 'sm' }) : null, btn('New Entry', () => A.go({ name: 'journal', id: 'new', scoreId: forScore?.id }), { icon: 'plus', class: 'sm primary' })] });
   const open = j => A.go({ name: 'journal', id: j.id });
   content.replaceChildren(
     forScore ? h('p', { class: 'small muted' }, `Entries linked to ${forScore.title}. `, h('a', { href: '#', onclick: e => { e.preventDefault(); A.go({ name: 'journal' }); } }, 'All entries')) : null,

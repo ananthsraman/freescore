@@ -1470,6 +1470,27 @@ test('Journal: a blank handwriting area has room to write on a narrow screen', a
   } finally { holder.replaceWith(); }
 });
 
+test('Journal: share one entry (text + handwriting image) or export the journal as one HTML file', async () => {
+  const J = await import('../js/journal.js');
+  const j = J.newEntry([S1.id]); j.text = 'Lesson <notes> & "quotes": slower at bar 12';
+  j.ink = [{ w: 3, pts: [10, 10, 50, 200, 60, 60, 400, 90, 70] }]; await D.saveJournal(j);
+  try {
+    const txt = J.entryText(j);
+    assert(txt.includes('slower at bar 12') && txt.includes(state.scores.get(S1.id).title) && /Handwriting attached/.test(txt), 'text has the note, the piece and mentions the image');
+    const png = await J.inkPng(j); eq(png.type, 'image/png', 'handwriting as PNG');
+    const bmp = await createImageBitmap(png); eq(bmp.width, 1000, 'full width'); assert(bmp.height >= 80 && bmp.height <= 140, 'cropped to what was written: ' + bmp.height);
+    const html = await (await J.exportHtml([j], 'Journal')).text();
+    assert(html.includes('Lesson &lt;notes&gt; &amp; &quot;quotes&quot;'), 'text is escaped in the export');
+    assert(html.includes('<img alt="Handwriting" src="data:image/png;base64,'), 'handwriting embedded as an image');
+    assert(!/<script/i.test(html), 'no scripts in the exported file');
+    // share: uses the share sheet with the text and the image
+    const realShare = navigator.share, realCan = navigator.canShare; let shared = null;
+    navigator.share = async d => { shared = d; }; navigator.canShare = () => true;
+    try { eq(await J.shareEntry(j), 'shared'); } finally { navigator.share = realShare; navigator.canShare = realCan; }
+    assert(shared.text.includes('slower at bar 12') && shared.files?.[0]?.type === 'image/png', 'text and image shared');
+  } finally { await D.deleteJournal(j.id); }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
