@@ -98,7 +98,7 @@ export function drawInk(ctx, ink, scale, color) {
   }
 }
 function inkPad(j, save) {
-  const canvas = h('canvas', { class: 'jr-ink', 'aria-label': 'Handwriting area: write with a pen or your finger' });
+  const canvas = h('canvas', { role: 'img', class: 'jr-ink', 'aria-label': 'Handwriting area' });
   const wrap = h('div', { class: 'jr-ink-wrap' }, canvas);
   const ink = () => getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#222';
   let scale = 1;
@@ -183,7 +183,7 @@ export function editor(j, { onDelete, compact = false } = {}) {
 // ---------- The Journal page ----------
 function entryRow(j, open) {
   const names = (j.scores || []).map(id => state.scores.get(id)?.title).filter(Boolean);
-  return h('div', { class: 'lrow click jr-row', role: 'button', tabindex: 0, 'data-id': j.id, onclick: () => open(j) },
+  return h('div', { class: 'lrow click jr-row', role: 'button', tabindex: 0, 'data-id': j.id, 'aria-label': [fmtDay(j.createdAt), preview(j), ...names].join(' · '), onclick: () => open(j) },
     icon(j.ink?.length && !j.text.trim() ? 'pen' : 'book', 20),
     h('div', { class: 'grow', style: { minWidth: 0 } },
       h('div', { class: 'ellipsis' }, preview(j)),
@@ -225,6 +225,10 @@ export async function openJournalPanel(sc, start = null) {
       earlier.length ? h('details', { class: 'jr-earlier' }, h('summary', {}, `Earlier entries for this piece (${earlier.length})`),
         h('div', { class: 'list' }, earlier.map(x => entryRow(x, show)))) : null);
   };
-  T.floatingPanel('journal', 'Journal', body, { width: 440, onClose: () => ed?.flush() });
+  const p = T.floatingPanel('journal', 'Journal', body, { width: 440, onClose: () => ed?.flush() });
   show(start || newEntry([sc.id]));
+  // Keyboard and mouse: straight into the text. Touch: focus the panel only, so no on-screen keyboard covers the music.
+  const panel = p?.el || body.closest('.fpanel');
+  if (matchMedia('(pointer: fine)').matches) body.querySelector('.jr-text')?.focus({ preventScroll: true });
+  else if (panel) { panel.tabIndex = -1; panel.focus({ preventScroll: true }); }
 }

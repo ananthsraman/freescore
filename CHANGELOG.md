@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- Accessibility: closing any sheet hands focus back to what opened it. The reader's journal panel takes focus when it opens (the text box with a keyboard or mouse, the panel itself on touch). Journal rows and the handwriting area have screen-reader names.
+
 ## [1.6.0] - 2026-12-10
 
 ### Added
