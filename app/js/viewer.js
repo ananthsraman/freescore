@@ -3,7 +3,7 @@
 // flags, setlist & folder flow, zoom, display themes, practice tracking.
 import { state, saveScore, saveBookmark, getAnnotations, uid, db, notify, setSetting, rememberPlace } from './db.js';
 import { ensurePages, pageSize, renderEntry, cropFor, clearRenderCache } from './pdf.js';
-import { h, icon, btn, menu, toast, sheet, promptDlg, confirmDlg, $, $$, clamp, fmtDur, debounce, LABEL_COLORS, norm, closeMenus } from './util.js';
+import { h, icon, btn, menu, toast, sheet, promptDlg, confirmDlg, $, $$, clamp, fmtDur, debounce, LABEL_COLORS, norm, closeMenus, closeTopSheet } from './util.js';
 import { expandSetlist, pushRecent } from './model.js';
 import { drawItems } from './annotate-draw.js';
 import { drawSpots } from './spots.js';
@@ -663,8 +663,14 @@ export function pedalTurn(dir) {
 }
 function onKey(e) {
   if (!V.open) return;
+  // A sheet over the reader: Escape closes the nearest menu, else the top sheet (even from its search box);
+  // Enter or Space on a focusable row works like a button. Page-turn keys don't reach the score underneath.
+  if ($('.sheet-wrap:not(.closing)')) {
+    if (e.key === 'Escape') { e.preventDefault(); $('.popmenu') ? closeMenus() : closeTopSheet(); }
+    else if ((e.key === 'Enter' || e.key === ' ') && e.target?.getAttribute?.('role') === 'button' && e.target.tagName !== 'BUTTON' && !e.repeat) { e.preventDefault(); e.target.click(); }
+    return;
+  }
   if (e.target.matches && e.target.matches('input, textarea, select, [contenteditable]')) return;
-  if ($('.sheet-wrap')) { if (e.key === 'Escape') { $('.sheet-wrap')?.remove(); } return; }
   // Escape closes the nearest thing first (a menu, then a floating tool panel); the score itself closes last
   if (e.key === 'Escape' && $('.popmenu')) { e.preventDefault(); closeMenus(); return; }
   if (e.key === 'Escape' && $('.fpanel:not(.min)')) { e.preventDefault(); import('./tools.js').then(t => t.closeTopPanel()); return; }
