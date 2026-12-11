@@ -516,5 +516,6 @@ kbd { font: 12px ui-monospace, monospace; background: var(--bg3); border-radius:
   .atools .tool { width: 44px; height: 44px; }
   .preset { width: 40px; height: 44px; }
   .vbar input[type=range] { min-height: 44px; }
+  .atools .btn.sm { min-height: 44px; } /* Done: tapped mid-performance like the tools beside it */
 }
 
