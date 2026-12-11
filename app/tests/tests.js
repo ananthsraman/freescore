@@ -1968,6 +1968,20 @@ test('Touch screens: the stylesheet makes reader and pen-tool controls at least 
   assert(px('.preset', 'height') >= 44, 'pen presets');
   assert(px('.popitem', 'min-height') >= 44 && px('.sb-item', 'min-height') >= 44, 'menu items and sidebar rows');
 });
+test('Page strip: each thumbnail is a button VoiceOver names by page number, bookmark and flag, and the current one is marked', async () => {
+  const s = await addScore(4, 'Strip.pdf');
+  state.bookmarks.set('bm-strip', { id: 'bm-strip', scoreId: s.id, title: 'Allemande', start: 3, end: 4 });
+  try {
+    await Vw.openScore(s.id, { page: 0 }); await sleep(400);
+    const cells = [...document.querySelectorAll('#viewer .seek .sp')]; eq(cells.length, 4, 'one cell per page');
+    assert(cells.every(c => c.getAttribute('role') === 'button'), 'cells are buttons');
+    eq(cells[0].getAttribute('aria-label'), 'Page 1'); eq(cells[2].getAttribute('aria-label'), 'Page 3, Allemande', 'a bookmarked page keeps its number');
+    eq(cells[0].getAttribute('aria-current'), 'page', 'the open page is current');
+    await Vw.goPage(2); await sleep(300);
+    eq(document.querySelector('#viewer .seek .sp[aria-current]').dataset.i, '2', 'current follows the page');
+    await Vw.closeViewer();
+  } finally { state.bookmarks.delete('bm-strip'); }
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.

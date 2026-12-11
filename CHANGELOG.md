@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- VoiceOver could not use the reader's page strip: the thumbnails were not buttons, and a bookmarked page read only as its bookmark name. Each thumbnail is now a button named by page number, bookmark and flag (for example "Page 3, Allemande, flagged"), and the open page is marked as current.
+
 ## [1.13.2] - 2026-12-11
 
 ### Fixed

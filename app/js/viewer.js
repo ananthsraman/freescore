@@ -751,7 +751,9 @@ function updateBottom(light = false) {
       const e = sc.pages[i];
       const bm = bms.find(b => b.start - 1 === i);
       const fl = (sc.flags || []).some(f => (f.uid || f) === e.uid);
-      const cell = h('div', { class: 'sp', 'data-i': i, onclick: () => goPage(i, i > V.page ? 1 : -1) },
+      // VoiceOver: a button named by page number, plus bookmark title and flag (the visible label shows only one of them)
+      const name = [`Page ${i + 1 + off}`, bm ? bm.title : '', fl ? 'flagged' : ''].filter(Boolean).join(', ');
+      const cell = h('div', { class: 'sp', 'data-i': i, role: 'button', tabindex: '-1', 'aria-label': name, onclick: () => goPage(i, i > V.page ? 1 : -1) },
         h('div', { class: 'im' }, h('canvas'), bm ? h('div', { class: 'bmk', title: bm.title }) : null, fl ? h('div', { class: 'flg' }, '⚑') : null),
         h('div', { class: 'ellipsis' }, bm ? bm.title : String(i + 1 + off)));
       strip.append(cell);
@@ -781,7 +783,7 @@ function updateBottom(light = false) {
   V.range_.value = V.page;
   const shown = V.mode === 'two' && V.page + 1 <= V.range[1] ? `${V.page + 1 + off}–${V.page + 2 + off}` : `${V.page + 1 + off}`;
   V.label_.textContent = `${shown} / ${sc.pages.length + off}`;
-  $$('.sp', V.strip).forEach(c => c.classList.toggle('cur', +c.dataset.i === V.page || (V.mode === 'two' && +c.dataset.i === V.page + 1)));
+  $$('.sp', V.strip).forEach(c => { const on = +c.dataset.i === V.page || (V.mode === 'two' && +c.dataset.i === V.page + 1); c.classList.toggle('cur', on); if (on) c.setAttribute('aria-current', 'page'); else c.removeAttribute('aria-current'); });
   const cur = $(`.sp[data-i="${V.page}"]`, V.strip);
   if (cur && V.chrome) { const s = V.strip; const target = cur.offsetLeft - s.clientWidth / 2 + 23; if (Math.abs(s.scrollLeft - target) > 40) s.scrollLeft = target; }
 }
