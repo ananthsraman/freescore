@@ -145,6 +145,14 @@ async function sizeOf(i) {
 }
 
 // ---------- Rendering ----------
+// In the Home Screen app the reader fills the whole screen, including the status bar (clock, battery) and the
+// home-indicator strip. Pages are laid out inside those insets so no music sits under them. In a browser tab
+// both are 0. The values come from the CSS variables --safe-t / --safe-b (env(safe-area-inset-*)).
+function safeInsets() {
+  const p = h('div', { style: { position: 'fixed', visibility: 'hidden', pointerEvents: 'none', paddingTop: 'var(--safe-t)', paddingBottom: 'var(--safe-b)' } });
+  document.body.append(p); const cs = getComputedStyle(p);
+  const r = { t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 }; p.remove(); return r;
+}
 export async function show(first = false, dir = 0) {
   if (!V.open) return;
   const token = ++V.token;
@@ -157,7 +165,9 @@ export async function show(first = false, dir = 0) {
   V.stage.onscroll = null;
   // Space kept clear for the annotation toolbar, so it never covers the music
   const rt = V.annotating ? (V.reserveTop || 0) : 0, rb = V.annotating ? (V.reserveBottom || 0) : 0;
-  const W = innerWidth, H = innerHeight - rt - rb;
+  const si = safeInsets(), top = Math.max(rt, si.t), bottom = Math.max(rb, si.b);
+  const W = innerWidth, H = innerHeight - top - bottom;
+  V.topInset = top;
   const pad = 0;
   let peekH = 0;
   const specs = [];
@@ -186,11 +196,11 @@ export async function show(first = false, dir = 0) {
       specs.push({ idx: V.page + 1, x: spec.x, y: spec.y, w: spec.w, h: spec.h, scale: Math.min(spec.w / s2.w, spec.h / s2.h), clipTop: true });
     } else specs.push(spec);
   }
-  if (rt) for (const sp of specs) sp.y += rt;
+  if (top) for (const sp of specs) sp.y += top;
   if (token !== V.token) return;
   // Build new slots, render, then swap (no flicker)
   const slots = await Promise.all(specs.map(sp => buildSlot(sp)));
-  const peek = peekH ? await buildPeek(V.page + 1, specs[0], H - peekH + rt, peekH).catch(() => null) : null;
+  const peek = peekH ? await buildPeek(V.page + 1, specs[0], H - peekH + top, peekH).catch(() => null) : null;
   if (token !== V.token) return;
   // Turning: the outgoing page stays underneath (renamed, so taps, markings and tests only ever see the new one)
   // while the new page fades in over it, or both slide a full page width. Instant with Reduce Motion.
@@ -544,7 +554,7 @@ function setupGestures() {
     const sp = V.specs?.[0];
     if (sp && sp.tall && V.mode !== 'scroll' && Math.abs(dy) > Math.abs(dx)) {
       V.scrollY = clamp(start.sy - dy, 0, sp.h - innerHeight);
-      $$('.pageslot', V.layer).forEach(s => s.style.top = (-V.scrollY) + 'px');
+      $$('.pageslot', V.layer).forEach(s => s.style.top = ((V.topInset || 0) - V.scrollY) + 'px');
     }
   });
   const end = e => {
@@ -578,7 +588,7 @@ function setupGestures() {
     e.preventDefault();
     if (e.ctrlKey) { V.zoom = clamp(V.zoom * (1 - e.deltaY / 200), 1, 5); applyZoom(); return; }
     const sp = V.specs?.[0];
-    if (sp && sp.tall) { V.scrollY = clamp(V.scrollY + e.deltaY, 0, sp.h - innerHeight); $$('.pageslot', V.layer).forEach(s => s.style.top = (-V.scrollY) + 'px'); if (V.scrollY > 0 && V.scrollY < sp.h - innerHeight) return; }
+    if (sp && sp.tall) { V.scrollY = clamp(V.scrollY + e.deltaY, 0, sp.h - innerHeight); $$('.pageslot', V.layer).forEach(s => s.style.top = ((V.topInset || 0) - V.scrollY) + 'px'); if (V.scrollY > 0 && V.scrollY < sp.h - innerHeight) return; }
     clearTimeout(V._wheelT);
     if (!V._wheelLock && Math.abs(e.deltaY) > 25) { V._wheelLock = true; e.deltaY > 0 ? next() : prev(); }
     V._wheelT = setTimeout(() => V._wheelLock = false, 260);
