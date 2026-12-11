@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-11
+
 ### Fixed
 - With *Try face gestures* open, leaving the app (Home, app switcher, lock) left the camera on in the background. The sheet now closes and the camera turns off, as when a score is closed.
 - A page with no stored file showed a raw database error (“Failed to execute 'get' on 'IDBObjectStore'…”). It now shows the usual “File missing from storage”.
