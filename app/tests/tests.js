@@ -1372,6 +1372,21 @@ test('While a score is open, Tab and screen readers stay out of the library behi
   assert(!app.inert, 'library usable again once the score closes');
 });
 
+test('Find Music says plainly when you are offline, instead of showing fetch errors', async () => {
+  const A = await import('../js/app.js');
+  const real = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine');
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+  let fetched = 0; const realFetch = window.fetch; window.fetch = async (...a) => { fetched++; return realFetch(...a); };
+  try {
+    A.go({ name: 'imslp' }); await sleep(300);
+    const input = document.querySelector('.content input[type=search], input[type=search]'); input.value = 'Bach minuet';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); await sleep(300);
+    const msg = document.querySelector('.find-offline'); assert(msg, 'offline line shown');
+    assert(/offline/i.test(msg.innerText) && !/Failed to fetch/.test(document.body.innerText), 'plain wording, no raw errors');
+    eq(fetched, 0, 'no network requests attempted');
+  } finally { delete navigator.onLine; if (real) Object.defineProperty(Navigator.prototype, 'onLine', real); window.fetch = realFetch; A.go({ name: 'home' }, { replace: true }); }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
