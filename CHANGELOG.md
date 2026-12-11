@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-10
+
 ### Added
 - **Journal handwriting:** an *Eraser* that removes whole strokes (a stylus's eraser button works too), *Undo* that also brings erased strokes back, and palm rejection: once a pen has been used, a resting hand doesn't draw and a finger scrolls. The handwriting toolbar wraps on narrow screens.
 - **Score Info › Journal** opens the journal entries linked to that piece, and shows how many there are.
