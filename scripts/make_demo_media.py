@@ -29,12 +29,13 @@ SCENES = [
     (3, 7.0, "A tempo for every section", "Bookmarks keep their own tempo: 108 for Arban No. 28, 60 for the long-note studies."),
     (4, 8.5, "Practice Spots", "A boxed passage starts slow; three clean reps in a row bring up the next tempo step."),
     (5, 9.0, "Takes", "Record the whole piece or a section. Playback turns the pages with you; star your best take."),
-    (6, 6.0, "Drone & tuner", "A drone in the piece's key for long tones, and a tuner that can show B♭ note names."),
-    (7, 5.5, "Practice log", "Time on each piece, progress toward your goals, and when you last played each piece."),
-    (8, 6.0, "Find Music", "Search IMSLP, Mutopia, OpenScore and CPDL, and import straight into your folders."),
-    (9, 7.0, "Nothing gets lost", "Backups include every PDF, with an optional password. Any sync can be undone."),
-    (10, 7.5, "MusicXML transposition", "A MusicXML part goes from concert pitch to B♭ trumpet in one tap."),
-    (11, 6.5, "Shared Hubs", "A teacher can share a folder from Google Drive, Dropbox or OneDrive; new music just appears."),
+    (6, 8.0, "Lesson notes", "Typed or handwritten notes, linked to a piece, open beside the music."),
+    (7, 6.0, "Drone & tuner", "A drone in the piece's key for long tones, and a tuner that can show B♭ note names."),
+    (8, 5.5, "Practice log", "Time on each piece, progress toward your goals, and when you last played each piece."),
+    (9, 6.0, "Find Music", "Search IMSLP, Mutopia, OpenScore and CPDL, and import straight into your folders."),
+    (10, 7.0, "Nothing gets lost", "Backups include every PDF, with an optional password. Any sync can be undone."),
+    (11, 7.5, "MusicXML transposition", "A MusicXML part goes from concert pitch to B♭ trumpet in one tap."),
+    (12, 6.5, "Shared Hubs", "A teacher can share a folder from Google Drive, Dropbox or OneDrive; new music just appears."),
 ]
 # Soundtrack: Bach, Prelude No. 1 in C major, BWV 846, performed by Kimiko Ishizaka (Open Well-Tempered Clavier), CC0.
 # A real recording, not generated: https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier,_Book_1_-_01_Prelude_No._1_in_C_major,_BWV_846.ogg
@@ -92,7 +93,16 @@ async def record_take(page):
     await page.evaluate("document.querySelector('.takes-panel .btn.star')?.click()")
 
 
-ACTIONS = {1: turn_pages, 2: mark_up, 4: clean_reps, 5: record_take}
+async def write_note(page):
+    """Lesson notes scene: add today's line to the lesson entry (the Practice Spots scene moved the spot to 81)."""
+    await page.wait_for_timeout(2200)
+    ta = page.locator(".fpanel .jr-text")
+    await ta.click()
+    await page.evaluate("() => { const t = document.querySelector('.fpanel .jr-text'); t.selectionStart = t.selectionEnd = t.value.length; }")
+    await page.keyboard.type("\nToday: No. 28 spot at 81.", delay=55)
+
+
+ACTIONS = {1: turn_pages, 2: mark_up, 4: clean_reps, 5: record_take, 6: write_note}
 
 OVERLAY_JS = r"""
 (() => {

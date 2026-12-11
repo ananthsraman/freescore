@@ -5,7 +5,12 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Tour and demo video:** a *Lesson notes* step. The demo now includes a lesson entry (typed notes and a handwritten crescendo hairpin) linked to the Arban studies, opened beside No. 28.
 - **Journal sharing and export:** share one entry (its text, plus handwriting as a picture), or export the whole journal, or one piece's entries, as a single web page that opens anywhere and prints to PDF.
+
+### Fixed
+- Reopening a saved journal entry showed an empty text box, and typing in it replaced the earlier text. Entries now open with their text.
+- The journal panel's "Edited" stamp is shorter, so the date stays on one line.
 
 ## [1.5.0] - 2026-12-10
 

@@ -1,7 +1,7 @@
 // Guided tour: a few minutes on the main features, shown on real public-domain demo music. Each step sets
 // itself up; you read the card and tap Next.
 // Start it from Home › Demo Tour, Settings › About, or by opening the app with #tour at the end of the URL.
-import { db, state, uid, saveScore, saveBookmark, saveSetlist, setSetting, putAnnotations } from './db.js';
+import { db, state, uid, saveScore, saveBookmark, saveSetlist, setSetting, putAnnotations, saveJournal, deleteJournal } from './db.js';
 import { h, icon, btn, toast, closeMenus } from './util.js';
 
 const FOLDER = 'Demo Tour';
@@ -12,7 +12,7 @@ const ETUDES = FOLDER + '/Etudes', MINUET = FOLDER + '/Repertoire/Minuet in G';
 export const VIDEO_CIRCLE = { page: 0, cx: 0.378, cy: 0.297, rx: 0.118, ry: 0.046 };
 
 // ---------- Demo content (built once, from real public-domain music; see THIRD_PARTY_NOTICES.md) ----------
-const CONTENT_V = 5; // bump when the demo pieces or markings change: older tour copies are removed and rebuilt
+const CONTENT_V = 6; // bump when the demo pieces or markings change: older tour copies are removed and rebuilt
 export async function ensureLessonDemo() {
   const ids = state.settings.lessonDemo || {};
   const alive = id => id && state.scores.get(id) && !state.scores.get(id).deletedAt;
@@ -50,7 +50,13 @@ export async function ensureLessonDemo() {
   const sl = { id: uid('l_'), title: 'This Week', folder: FOLDER, createdAt: now, sort: 'manual', smart: null,
     items: [{ type: 'bookmark', id: bA.id }, { type: 'bookmark', id: bB.id }, { type: 'score', id: bflat.id }, { type: 'placeholder', title: 'Sight-reading' }] };
   await saveSetlist(sl);
-  const out = { v: CONTENT_V, concert: concert.id, bflat: bflat.id, etude: etude.id, setlist: sl.id, bB: bB.id };
+  // 4. Lesson notes in the journal, linked to the etude: typed, plus a handwritten crescendo hairpin
+  const wob = (x0, y0, x1, y1, n = 24) => { const p = []; for (let i = 0; i <= n; i++) { const t = i / n; p.push(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t + Math.sin(t * 9) * 1.5), Math.round(45 + 30 * Math.sin(t * Math.PI))); } return p; };
+  const jr = { id: uid('j_'), createdAt: now - 2 * 864e5, updatedAt: now - 2 * 864e5, inkH: 420, scores: [etude.id],
+    text: 'Lesson notes\nNo. 28: lighter tongue; the air carries the staccato. Spot at 76, up from 66.\nLong notes: a crescendo through each one, like this:',
+    ink: [{ w: 4, pts: wob(90, 110, 560, 55) }, { w: 4, pts: wob(90, 110, 560, 165) }] };
+  await saveJournal(jr); jr.updatedAt = jr.createdAt; await db.put('journal', jr); // written at that lesson, not now
+  const out = { v: CONTENT_V, concert: concert.id, bflat: bflat.id, etude: etude.id, setlist: sl.id, bB: bB.id, journal: jr.id };
   await setSetting('lessonDemo', out);
   return out;
 }
@@ -59,6 +65,7 @@ export async function ensureLessonDemo() {
 export async function removeTourCopies() {
   const { purgeScore } = await import('./library.js');
   for (const s of [...state.scores.values()]) if ((s.tags || []).includes('lesson-demo') && !s.hub) await purgeScore(s);
+  const jid = state.settings.lessonDemo?.journal; if (jid && state.journal.has(jid)) await deleteJournal(jid);
   for (const l of [...state.setlists.values()]) if (l.folder === FOLDER && l.title === 'This Week') { state.setlists.delete(l.id); await db.del('setlists', l.id); }
 }
 function ellipse(cx, cy, rx, ry) { const p = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2; p.push(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, .5); } return p; }
@@ -75,7 +82,7 @@ const tools = () => import('./tools.js');
 let closing = null;
 function closeAll() {
   return closing ||= (async () => {
-    const T = await tools(); ['metronome', 'drone', 'tuner', 'piano', 'spot', 'takes'].forEach(p => T.closePanel(p));
+    const T = await tools(); ['metronome', 'drone', 'tuner', 'piano', 'spot', 'takes', 'journal'].forEach(p => T.closePanel(p));
     document.querySelectorAll('.sheet-wrap').forEach(e => e.remove()); closeMenus(); // menus come with an invisible tap-catching shade
     const V = await viewer();
     if (V.V.open && V.V.annotating) await V.toggleAnnotate();
@@ -107,11 +114,14 @@ const STEPS = [
   { title: 'Takes',
     text: 'Record yourself playing the whole piece or any section. Each take remembers your page turns, so playback turns the pages with you. Star your best take, add a note, and compare it with your latest.',
     run: async () => { await closeAll(); await openScore(S('etude').id, { bookmark: state.settings.lessonDemo.bB, force: true }); (await import('./takes.js')).openTakes(S('etude')); } },
+  { title: 'Lesson notes',
+    text: 'The Journal holds your own notes, typed or handwritten with an Apple Pencil or a finger, and linked to pieces. In the reader it opens beside the music with that piece’s earlier entries. An entry can be shared or exported, and it travels with backups and syncs.',
+    run: async () => { await closeAll(); await openScore(S('etude').id, { bookmark: state.settings.lessonDemo.bB, force: true }); const jid = state.settings.lessonDemo.journal; (await import('./journal.js')).openJournalPanel(S('etude'), state.journal.get(jid) || null); } },
   { title: 'Drone & tuner',
     text: 'For long tones, a drone starts in the piece’s key, with an optional fifth and third. The tuner can show B♭ trumpet note names, so they match the page.',
     run: async () => { await closeAll(); (await tools()).openTool('drone', { score: S('etude') }); } },
   { title: 'Practice log',
-    text: 'The practice log adds up the time you spend on each piece and shows your progress toward any goals you set, plus the pieces you haven’t played in a while. The Journal next to it holds your own notes, typed or handwritten.',
+    text: 'The practice log adds up the time you spend on each piece and shows your progress toward any goals you set, plus the pieces you haven’t played in a while.',
     run: async () => { await closeAll(); await closeViewer(); (await import('./app.js')).go({ name: 'dashboard' }); } },
   { title: 'Find Music',
     text: 'Search free public-domain libraries (IMSLP, Mutopia, OpenScore and CPDL) and import straight into your folders. Sample Music on the Home screen adds a few real public-domain editions to try.',
