@@ -1725,6 +1725,29 @@ test('Turning a page: the default fade keeps the page still (no shake); slide mo
   assert(maxShift > innerWidth * 0.3, 'slide moves the page a long way, not a 40px nudge: ' + Math.round(maxShift));
   eq(Math.round(slide[slide.length - 1].x), Math.round(slide[0].x), 'and ends where it started');
   await D.setSetting('turnAnimation', 'fade'); await D.setSetting('twoUp', 'auto');
+test('In the Home Screen app, pages stay clear of the status bar and the home indicator', async () => {
+  const root = document.documentElement.style;
+  await D.setSetting('twoUp', 'never'); await D.setSetting('nextPreview', false);
+  const s = await addScore(3, 'Insets.pdf');
+  try {
+    // a browser tab: no insets, the page is centered on the whole screen as before
+    await Vw.openScore(s.id, { page: 0 }); await sleep(400);
+    let r = document.querySelector('#viewer .pageslot').getBoundingClientRect();
+    const freeTop = r.top, freeBottom = innerHeight - r.bottom;
+    await Vw.closeViewer();
+    // Home Screen app on an iPad: 24px status bar, 20px home indicator
+    root.setProperty('--safe-t', '24px'); root.setProperty('--safe-b', '20px');
+    await Vw.openScore(s.id, { page: 0 }); await sleep(400);
+    r = document.querySelector('#viewer .pageslot').getBoundingClientRect();
+    assert(r.top >= 24 - 0.5, 'the page starts below the status bar: ' + r.top);
+    assert(r.bottom <= innerHeight - 20 + 0.5, 'and ends above the home indicator: ' + (innerHeight - r.bottom));
+    assert(Math.abs((r.top - 24) - (innerHeight - 20 - r.bottom)) < 1.5, 'centered in the space between them');
+    // turning keeps the same placement
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await sleep(400);
+    eq(Math.round(document.querySelector('#viewer .pageslot').getBoundingClientRect().top), Math.round(r.top), 'the next page sits at the same place');
+    await Vw.closeViewer();
+    assert(freeTop >= 0 && freeBottom >= 0, 'sanity');
+  } finally { root.removeProperty('--safe-t'); root.removeProperty('--safe-b'); await D.setSetting('twoUp', 'auto'); await D.setSetting('nextPreview', D.DEFAULT_SETTINGS.nextPreview); }
 });
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
