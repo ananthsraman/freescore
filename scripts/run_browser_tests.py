@@ -38,16 +38,14 @@ def main():
         with sync_playwright() as p:
             if os.environ.get("BROWSER", "chromium") == "webkit":
                 # WebKit is Safari's engine: the closest Playwright gets to an iPad.
-                # A persistent profile, as an installed app has: Playwright's default contexts are private sessions,
-                # and Safari's private browsing can't keep files (Blobs) in IndexedDB.
-                import tempfile
-                browser = p.webkit.launch_persistent_context(tempfile.mkdtemp(prefix="sl-webkit-"), viewport={"width": 1180, "height": 820})
+                # Playwright's WebKit runs as a private session, like Safari's Private Browsing.
+                browser = p.webkit.launch()
             else:
                 exe = os.environ.get("CHROME_PATH")
                 # Audio (metronome, drone) normally waits for a tap; let it start in an unattended run.
                 args = ["--autoplay-policy=no-user-gesture-required"]
                 browser = p.chromium.launch(executable_path=exe, args=args) if exe else p.chromium.launch(args=args)
-            page = browser.pages[0] if getattr(browser, "pages", None) else browser.new_page(viewport={"width": 1180, "height": 820})
+            page = browser.new_page(viewport={"width": 1180, "height": 820})
             console_errors = []
             page.on("pageerror", lambda e: console_errors.append(str(e)))
             page.goto(f"http://localhost:{port}/tests.html", wait_until="commit")  # the suite reports when it is done
