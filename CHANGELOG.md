@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- The Home Screen app on iPad could go days without noticing a new version. It mostly resumes from the background, and the browser only looks for updates when the app loads. Now it also looks when it comes back to the front or back online, at most every 30 minutes, and shows the usual *Standlight updated · Reload* message when one is ready.
+
 ## [1.12.0] - 2026-12-11
 
 ### Added

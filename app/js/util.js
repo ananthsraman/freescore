@@ -263,6 +263,16 @@ export function menu(anchor, items, opts = {}) {
 let lastInputKeyboard = false;
 addEventListener('keydown', e => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.isTrusted === false) lastInputKeyboard = true; }, true);
 addEventListener('pointerdown', () => { lastInputKeyboard = false; }, true);
+// A Home Screen app on iPad mostly resumes from the background instead of loading, and the browser only looks for
+// a new version on load. This returns a function that asks for one (reg.update()) when called, at most every minGap.
+export function updateChecker(reg, minGap = 30 * 60 * 1000, now = () => Date.now()) {
+  let last = now();
+  return () => {
+    if (document.visibilityState !== 'visible' || navigator.onLine === false || now() - last < minGap) return false;
+    last = now(); Promise.resolve().then(() => reg.update()).catch(() => { });
+    return true;
+  };
+}
 export function closeMenus() { $$('.popmenu').forEach(m => m._opener && m._opener.setAttribute('aria-expanded', 'false')); $$('.popmenu, .menu-shade').forEach(e => e.remove()); }
 
 // ---------- Formatting ----------
