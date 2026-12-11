@@ -505,6 +505,26 @@ test('An Apple Pencil on the page starts annotating and draws that stroke; Stage
   assert(wo.querySelector('path').getAttribute('d') !== er.querySelector('path').getAttribute('d'), 'Whiteout looks different');
   await Vw.toggleAnnotate(); Vw.closeViewer(); await D.setSetting('twoUp', 'auto');
 });
+test('A stylus eraser end erases score markings (even the middle of a long ruler line) with the pen tool selected; undo brings them back', async () => {
+  // a ruler-style line: two points far apart, so erasing its middle needs the segment hit test
+  const uidP = S1.pages[0].uid; const rec0 = await D.getAnnotations(S1.id, uidP);
+  await D.putAnnotations({ key: `${S1.id}:${uidP}`, scoreId: S1.id, uid: uidP, items: [...(rec0?.items || []), { t: 'ink', c: '#000', w: .004, a: 1, p: [.2, .7, .5, .8, .7, .5], l: 'L1' }] });
+  await D.setSetting('twoUp', 'never'); await Vw.openScore(S1.id, { page: 0 }); await sleep(500);
+  await Vw.toggleAnnotate(); await sleep(700);
+  document.querySelector('.atools button[title="Pen"]').click(); await sleep(150);
+  const n0 = (await D.getAnnotations(S1.id, uidP)).items.length;
+  const slot = document.querySelector('#viewer .pageslot'), r = slot.getBoundingClientRect(), ov = document.querySelector('.anno-input');
+  const y = r.top + r.height * 0.7;
+  const pe = (type, x, extra) => ov.dispatchEvent(new PointerEvent(type, { pointerId: 21, pointerType: 'pen', clientX: x, clientY: y, pressure: .5, bubbles: true, isPrimary: true, ...extra }));
+  pe('pointerdown', r.left + r.width * 0.3, { button: 5, buttons: 32 });
+  for (let i = 1; i <= 6; i++) { pe('pointermove', r.left + r.width * (0.3 + i * 0.05), { buttons: 32 }); await sleep(10); }
+  pe('pointerup', r.left + r.width * 0.6, { button: 5, buttons: 0 }); await sleep(600);
+  eq((await D.getAnnotations(S1.id, uidP)).items.length, n0 - 1, 'the eraser end removed the line it crossed');
+  const pen = document.querySelector('.atools button[title="Pen"]'); assert(pen && pen.classList.contains('on'), 'the Pen stays the selected tool');
+  const AN = await import('../js/annotate.js'); await AN.undo(); await sleep(400);
+  eq((await D.getAnnotations(S1.id, uidP)).items.length, n0, 'undo restores it');
+  await Vw.toggleAnnotate(); Vw.closeViewer(); await D.setSetting('twoUp', 'auto');
+});
 test('Markings stay on their page when pages are rearranged', async () => {
   const s = await addScore(3, 'Reorder.pdf'); s.pages = s.pages || [{ uid: 'p0', src: 0 }, { uid: 'p1', src: 1 }, { uid: 'p2', src: 2 }];
   await D.putAnnotations({ key: `${s.id}:p1`, scoreId: s.id, uid: 'p1', items: [{ t: 'ink', c: '#000', w: .003, a: 1, p: [.1, .1, .5, .2, .2, .5] }] });

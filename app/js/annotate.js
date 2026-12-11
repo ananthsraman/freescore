@@ -268,8 +268,10 @@ function onDown(e, start = null) {
   const p = toPage(slot, e.clientX, e.clientY, start?.rect);
   const e_ = slot._entry;
   const ann = slot.querySelector('canvas.ann');
-  cur = { id: e.pointerId, slot, entry: e_, ann, start: p, last: p, ppu: pxPerUnit(slot), aspect: aspectOf(slot), rect0: start?.rect };
-  const t = A.tool;
+  // A stylus's eraser end erases markings for that stroke, whatever tool is selected.
+  const eraserTip = e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32));
+  cur = { id: e.pointerId, slot, entry: e_, ann, start: p, last: p, ppu: pxPerUnit(slot), aspect: aspectOf(slot), rect0: start?.rect, tool: eraserTip ? 'erase' : A.tool };
+  const t = cur.tool;
   if (t === 'ink' || t === 'hl' || t === 'white') {
     cur.item = { t, c: A.color, w: t === 'white' ? Math.max(A.w * 3, 0.01) : A.w, a: t === 'hl' ? A.alpha * 0.4 + (A.alpha === 1 ? -0.02 : 0) : A.alpha, p: [p.x, p.y, e.pressure || 0.5], l: A.layer };
     if (t === 'hl') cur.item.a = Math.min(A.alpha, .45);
@@ -304,7 +306,7 @@ function onMove(e) {
   refreshSlot(cur);
   let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
   if (!evs || !evs.length) evs = [e]; // some browsers return an empty list
-  const t = A.tool;
+  const t = cur.tool;
   for (const ev of evs) {
     const p = toPage(cur.slot, ev.clientX, ev.clientY, cur.rect0);
     if (cur.item && cur.item.p) {
@@ -349,9 +351,9 @@ async function onUp(e) {
     if ('x1' in it && Math.hypot((it.x2 - it.x1) * c.ppu, (it.y2 - it.y1) * c.ppu * c.aspect) < 4) { redrawSlot(c.slot); return; }
     rec.items.push(it); pushUndo({ uid: c.entry.uid, add: [it] }); persist(rec);
     redrawSlot(c.slot);
-  } else if (A.tool === 'erase' && c.removed.length) {
+  } else if (c.tool === 'erase' && c.removed.length) {
     pushUndo({ uid: c.entry.uid, remove: c.removed }); persist(rec);
-  } else if (A.tool === 'select') {
+  } else if (c.tool === 'select') {
     if (c.moving) { if (c.dx || c.dy) { pushUndo({ uid: c.entry.uid, move: { items: [...A.sel], dx: c.dx, dy: c.dy } }); persist(rec); } }
     else if (c.rect) {
       c.rect.remove();
