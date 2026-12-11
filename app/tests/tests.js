@@ -1807,6 +1807,32 @@ test('Keyboard in sheets over the reader: Escape from a search box closes the to
   eq(Vw.V.page, 0, 'no page turned underneath'); assert(Vw.V.open);
   closeSheets(); await Vw.closeViewer();
 });
+test('Menus work from the keyboard: focus starts inside, arrows move, Escape returns to the button; no page turns underneath', async () => {
+  const a = await addScore(3, 'MenuKeys.pdf');
+  await Vw.openScore(a.id, { page: 0 }); await sleep(300);
+  const tools = document.querySelector('#viewer button[aria-label="Tools"]');
+  // opened by a tap: the menu itself has focus, so no focus ring shows on an item
+  tools.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); tools.click(); await sleep(100);
+  eq(document.activeElement, document.querySelector('.popmenu'), 'after a tap the menu itself takes focus');
+  U.closeMenus();
+  // opened from the keyboard (Enter on the focused button)
+  tools.focus(); tools.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); tools.click(); await sleep(100);
+  const m = document.querySelector('.popmenu'); eq(m.getAttribute('role'), 'menu');
+  eq(tools.getAttribute('aria-expanded'), 'true', 'the button says its menu is open');
+  const items = [...m.querySelectorAll('.popitem:not([disabled])')];
+  eq(document.activeElement, items[0], 'focus starts on the first item');
+  const key = k => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  key('ArrowDown'); eq(document.activeElement, items[1], 'ArrowDown moves down');
+  key('ArrowUp'); key('ArrowUp'); eq(document.activeElement, items[items.length - 1], 'ArrowUp from the first wraps to the last');
+  key('Home'); eq(document.activeElement, items[0]);
+  key('ArrowRight'); key('ArrowLeft'); await sleep(200);
+  eq(Vw.V.page, 0, 'arrow keys in a menu do not turn the page');
+  key('Escape'); await sleep(50);
+  eq(document.querySelectorAll('.popmenu').length, 0, 'Escape closes the menu');
+  eq(document.activeElement, tools, 'focus goes back to the Tools button'); eq(tools.getAttribute('aria-expanded'), 'false');
+  assert(Vw.V.open, 'the score stays open');
+  await Vw.closeViewer();
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.
