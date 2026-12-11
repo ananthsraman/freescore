@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- Lasso select: with Select, a loop drawn around markings selects them (a straight diagonal drag still makes a box). A corner handle resizes the selection in proportion, including line widths, stamps and text, and undo reverses it.
 - A stylus's eraser end (Surface Pen, Wacom and similar) erases score markings for that stroke, with any tool selected; the journal already did this.
 
 ### Fixed

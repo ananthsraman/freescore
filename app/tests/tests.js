@@ -525,6 +525,51 @@ test('A stylus eraser end erases score markings (even the middle of a long ruler
   eq((await D.getAnnotations(S1.id, uidP)).items.length, n0, 'undo restores it');
   await Vw.toggleAnnotate(); Vw.closeViewer(); await D.setSetting('twoUp', 'auto');
 });
+test('Select: a lasso loop picks the markings inside it, the corner handle resizes them, undo puts them back; a diagonal drag still makes a box', async () => {
+  const s = await addScore(1, 'Lasso.pdf'); s.pages = s.pages || [{ uid: 'p0', src: 0 }];
+  const u = s.pages[0].uid;
+  const inkA = { t: 'ink', c: '#000', w: .004, a: 1, p: [.24, .30, .5, .28, .31, .5, .32, .30, .5], l: 'L1' };
+  const inkB = { t: 'ink', c: '#000', w: .004, a: 1, p: [.66, .30, .5, .70, .31, .5, .74, .30, .5], l: 'L1' };
+  const stamp = { t: 'stamp', s: 'f1', c: '#000', z: .04, x: .28, y: .36, a: 1, l: 'L1' };
+  await D.putAnnotations({ key: `${s.id}:${u}`, scoreId: s.id, uid: u, items: [inkA, inkB, stamp] });
+  await D.setSetting('twoUp', 'never'); await Vw.openScore(s.id, { page: 0 }); await sleep(500);
+  await Vw.toggleAnnotate(); await sleep(700);
+  document.querySelector('.atools button[title^="Select"]').click(); await sleep(150);
+  const AN = await import('../js/annotate.js');
+  const slot = document.querySelector('#viewer .pageslot'), r = slot.getBoundingClientRect(), ov = document.querySelector('.anno-input');
+  const scr = (x, y) => [r.left + x * r.width, r.top + y * r.height];
+  let id = 40;
+  const drag = async (pts, target = ov) => {
+    id++;
+    const ev = (type, [x, y]) => target.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'pen', clientX: x, clientY: y, pressure: .5, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, isPrimary: true }));
+    ev('pointerdown', pts[0]); for (const p of pts.slice(1)) { ev('pointermove', p); await sleep(8); } ev('pointerup', pts[pts.length - 1]); await sleep(400);
+  };
+  // a loop around inkA and the stamp, not inkB
+  const loop = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2; loop.push(scr(.28 + .09 * Math.cos(a), .33 + .07 * Math.sin(a))); }
+  await drag(loop);
+  const sel = AN.__selection();
+  eq(sel.length, 2, 'lasso selected two markings');
+  assert(sel.some(it => it.t === 'stamp') && sel.some(it => it.p && it.p[0] < .5), 'the stroke and the stamp inside the loop');
+  assert(!document.querySelector('.sel-lasso'), 'the lasso outline is gone after lifting');
+  const hd = document.querySelector('.sel-handle'); assert(hd, 'a resize handle is shown');
+  // drag the handle so the selection doubles in size around its top-left corner
+  const before = JSON.parse(JSON.stringify(sel.find(it => it.p).p));
+  const box = document.querySelector('.sel-rect.persist').getBoundingClientRect(), hb = hd.getBoundingClientRect();
+  const o = [box.left + 4, box.top + 4], hc = [hb.left + hb.width / 2, hb.top + hb.height / 2];
+  await drag([hc, [o[0] + (hc[0] - o[0]) * 1.5, o[1] + (hc[1] - o[1]) * 1.5], [o[0] + (hc[0] - o[0]) * 2, o[1] + (hc[1] - o[1]) * 2]], hd);
+  await sleep(300);
+  const rec = await D.getAnnotations(s.id, u); const a2 = rec.items.find(it => it.p && it.p[0] < .5);
+  const span = p => p[6] - p[0];
+  assert(Math.abs(span(a2.p) / span(before) - 2) < 0.15, 'the stroke is about twice as wide: ' + (span(a2.p) / span(before)).toFixed(2));
+  assert(Math.abs(rec.items.find(it => it.t === 'stamp').z / .04 - 2) < 0.15, 'the stamp grew too');
+  await AN.undo(); await sleep(400);
+  const back = (await D.getAnnotations(s.id, u)).items.find(it => it.p && it.p[0] < .5);
+  assert(Math.abs(span(back.p) - span(before)) < 1e-6 && Math.abs(back.p[0] - before[0]) < 1e-6, 'undo restores the size and place');
+  // a straight diagonal drag still selects with a box: around inkB only
+  await drag([scr(.62, .25), scr(.68, .29), scr(.74, .33), scr(.78, .36)]);
+  const sel2 = AN.__selection(); eq(sel2.length, 1, 'box selected one marking'); assert(sel2[0].p && sel2[0].p[0] > .5, 'it is the stroke on the right');
+  await Vw.toggleAnnotate(); Vw.closeViewer(); await D.setSetting('twoUp', 'auto');
+});
 test('Markings stay on their page when pages are rearranged', async () => {
   const s = await addScore(3, 'Reorder.pdf'); s.pages = s.pages || [{ uid: 'p0', src: 0 }, { uid: 'p1', src: 1 }, { uid: 'p2', src: 2 }];
   await D.putAnnotations({ key: `${s.id}:p1`, scoreId: s.id, uid: 'p1', items: [{ t: 'ink', c: '#000', w: .003, a: 1, p: [.1, .1, .5, .2, .2, .5] }] });
