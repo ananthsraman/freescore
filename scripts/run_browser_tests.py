@@ -48,6 +48,8 @@ def main():
             page = browser.new_page(viewport={"width": 1180, "height": 820})
             console_errors = []
             page.on("pageerror", lambda e: console_errors.append(str(e)))
+            if os.environ.get("BROWSER") == "webkit":
+                page.add_init_script("window.SL_SKIP_RECORDING = true")
             page.goto(f"http://localhost:{port}/tests.html", wait_until="commit")  # the suite reports when it is done
             recent = []  # the last few console lines of any kind, to show what was happening if the page crashes
             page.on("console", lambda m: (m.type == "error" and console_errors.append(m.text), recent.append(m.text), len(recent) > 15 and recent.pop(0)))
@@ -81,7 +83,7 @@ def main():
     failed = [r for r in results if not r["ok"]]
     width = max(len(r["name"]) for r in results)
     for r in results:
-        mark = "PASS" if r["ok"] else "FAIL"
+        mark = "SKIP" if r.get("skipped") else "PASS" if r["ok"] else "FAIL"
         print(f"  {mark}  {r['name']:<{width}}  {r.get('ms', 0):>6.0f} ms" + ("" if r["ok"] else f"\n        {r.get('err')}"))
     print(f"\n{len(results) - len(failed)}/{len(results)} passed")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
