@@ -292,6 +292,9 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 .ann-text-input { position: absolute; z-index: 10; min-width: 120px; background: rgba(255, 255, 255, .95); color: #111; border: 2px solid var(--accent); border-radius: 6px; padding: 4px; font-size: 18px; }
 .ruler { position: absolute; z-index: 7; height: 64px; background: rgba(200, 210, 230, .55); border: 1px solid rgba(60, 80, 120, .6); border-radius: 6px; transform-origin: 0 50%; touch-action: none; backdrop-filter: blur(2px); background-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, .5) 0 1px, transparent 1px 20px); background-size: 100% 12px; background-repeat: no-repeat; }
 .sel-rect { position: absolute; border: 1.5px dashed var(--accent); background: rgba(164, 55, 45, .08); z-index: 7; pointer-events: none; }
+.sel-lasso { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 7; pointer-events: none; overflow: visible; }
+.sel-lasso polygon { fill: rgba(164, 55, 45, .08); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; stroke-linejoin: round; }
+.sel-handle { position: absolute; z-index: 9; width: 22px; height: 22px; border-radius: 50%; background: var(--bg2); border: 2px solid var(--accent); box-shadow: var(--shadow); cursor: nwse-resize; touch-action: none; }
 .sel-actions { position: absolute; z-index: 9; display: flex; gap: 4px; background: var(--bg2); border-radius: 10px; padding: 4px; box-shadow: var(--shadow); }
 
 /* Floating tool panels (metronome, tuner, etc.) */

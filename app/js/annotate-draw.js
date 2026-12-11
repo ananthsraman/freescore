@@ -248,6 +248,16 @@ export function hitItem(it, x, y, r = 0.012, aspect = 1.3) {
   const b = itemBounds(it, aspect);
   return x >= b.x1 - r && x <= b.x2 + r && y >= b.y1 - r && y <= b.y2 + r;
 }
+// Scale a marking by k around (ox, oy). x and y are fractions of the page's width and height,
+// so scaling both by k keeps shapes in proportion on screen. Line widths and sizes scale too.
+export function scaleItem(it, ox, oy, k) {
+  const sx = x => ox + (x - ox) * k, sy = y => oy + (y - oy) * k;
+  if (it.p) { for (let i = 0; i < it.p.length; i += 3) { it.p[i] = sx(it.p[i]); it.p[i + 1] = sy(it.p[i + 1]); } it.w = (it.w || .004) * k; return; }
+  if ('x1' in it) { it.x1 = sx(it.x1); it.x2 = sx(it.x2); it.y1 = sy(it.y1); it.y2 = sy(it.y2); if (it.w) it.w *= k; return; }
+  it.x = sx(it.x); it.y = sy(it.y);
+  if (it.t === 'stamp') it.z = (it.z || .04) * k;
+  else if (it.t === 'text') it.s = (it.s || .025) * k;
+}
 export function moveItem(it, dx, dy) {
   if (it.p) { for (let i = 0; i < it.p.length; i += 3) { it.p[i] += dx; it.p[i + 1] += dy; } }
   else if ('x1' in it) { it.x1 += dx; it.x2 += dx; it.y1 += dy; it.y2 += dy; }

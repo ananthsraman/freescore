@@ -3,7 +3,7 @@
 import { state, putAnnotations, saveScore, setSetting, uid } from './db.js';
 import { cropFor } from './pdf.js';
 import { V, show, annRec, redrawAnnotations, updateChrome } from './viewer.js';
-import { drawItems, drawItem, STAMPS, STAMP_CATS, STAMP_MAP, drawStamp, hitItem, itemBounds, moveItem, registerCustomStamps, stampName } from './annotate-draw.js';
+import { drawItems, drawItem, STAMPS, STAMP_CATS, STAMP_MAP, drawStamp, hitItem, itemBounds, moveItem, scaleItem, registerCustomStamps, stampName } from './annotate-draw.js';
 import { h, icon, btn, menu, toast, sheet, promptDlg, confirmDlg, $, $$, clamp, debounce } from './util.js';
 
 const COLORS = ['#111111', '#1a5fb4', '#c01c28', '#2f9e44', '#e66100', '#9141ac', '#f5c211', '#ffffff'];
@@ -102,7 +102,7 @@ function buildToolbar() {
   tb.append(
     presets, h('div', { class: 'vsep' }),
     tool('ink', 'pen', 'Pen'), tool('hl', 'hl', 'Highlighter'), tool('white', 'whiteout', 'Whiteout (paints white over the printed music)'),
-    tool('erase', 'eraser', 'Eraser (removes your markings; the printed music stays)'), tool('select', 'select', 'Select / move / copy'),
+    tool('erase', 'eraser', 'Eraser (removes your markings; the printed music stays)'), tool('select', 'select', 'Select: draw a loop around markings, or drag a box'),
     tool('text', 'text', 'Text'), tool('stamp', 'stamp', 'Stamps (tap again for library)', () => stampPicker()), tool('shape', 'shapes', 'Shapes (tap again to choose)', el => shapeMenu(el)),
     h('div', { class: 'vsep' }),
     h('button', { class: 'tool', title: 'Color & size', onclick: e => colorPanel(e.currentTarget) }, h('span', { class: 'swatch', style: { background: A.color } })),
@@ -235,6 +235,7 @@ async function applyOp(op, inverse) {
   if (add) rec.items.push(...add);
   if (op.move) for (const it of op.move.items) moveItem(it, inverse ? -op.move.dx : op.move.dx, inverse ? -op.move.dy : op.move.dy);
   if (op.recolor) for (const [it, before, after] of op.recolor) it.c = inverse ? before : after;
+  if (op.resize) for (const it of op.resize.items) scaleItem(it, op.resize.ox, op.resize.oy, inverse ? 1 / op.resize.k : op.resize.k);
   persist(rec);
   if (V.score.pages[V.page].uid !== op.uid && V.score.pages[V.page + 1]?.uid !== op.uid) { const i = V.score.pages.indexOf(e); V.page = i; await show(); } else redrawAnnotations();
 }
@@ -287,7 +288,12 @@ function onDown(e, start = null) {
     cur.removed = []; eraseAt(p);
   } else if (t === 'select') {
     if (A.sel.length && A.selSlot === slot && inSelBounds(p)) { cur.moving = true; cur.dx = 0; cur.dy = 0; }
-    else { clearSel(); cur.rect = h('div', { class: 'sel-rect' }); V.stage.append(cur.rect); }
+    else {
+      clearSel(); cur.rect = h('div', { class: 'sel-rect' }); V.stage.append(cur.rect);
+      cur.lasso = [[e.clientX, e.clientY]];
+      cur.lassoSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); cur.lassoSvg.setAttribute('class', 'sel-lasso');
+      cur.lassoSvg.append(document.createElementNS('http://www.w3.org/2000/svg', 'polygon')); V.stage.append(cur.lassoSvg);
+    }
   } else if (t === 'text') {
     textAt(slot, p);
     cur = null;
@@ -328,6 +334,13 @@ function onMove(e) {
         const x1 = Math.min(e.clientX, cur.sx ?? (cur.sx = e.clientX)), y1 = Math.min(e.clientY, cur.sy ?? (cur.sy = e.clientY));
         const a = toScreen(cur.slot, cur.start);
         Object.assign(cur.rect.style, { left: Math.min(a.x, e.clientX) - sr.left + 'px', top: Math.min(a.y, e.clientY) - sr.top + 'px', width: Math.abs(e.clientX - a.x) + 'px', height: Math.abs(e.clientY - a.y) + 'px' });
+        if (cur.lasso) {
+          cur.lasso.push([ev.clientX, ev.clientY]);
+          const loop = isLoop(cur.lasso);
+          cur.rect.style.display = loop ? 'none' : '';
+          cur.lassoSvg.style.display = loop ? '' : 'none';
+          cur.lassoSvg.firstChild.setAttribute('points', cur.lasso.map(([x, y]) => `${x - sr.left},${y - sr.top}`).join(' '));
+        }
       }
     }
     cur.last = p;
@@ -355,8 +368,15 @@ async function onUp(e) {
     pushUndo({ uid: c.entry.uid, remove: c.removed }); persist(rec);
   } else if (c.tool === 'select') {
     if (c.moving) { if (c.dx || c.dy) { pushUndo({ uid: c.entry.uid, move: { items: [...A.sel], dx: c.dx, dy: c.dy } }); persist(rec); } }
+    else if (c.rect && c.lasso && isLoop(c.lasso)) {
+      c.rect.remove(); c.lassoSvg.remove();
+      const poly = c.lasso.map(([x, y]) => toPage(c.slot, x, y));
+      A.sel = rec.items.filter(it => inLasso(it, poly, c.aspect));
+      A.selSlot = c.slot;
+      drawSelBox();
+    }
     else if (c.rect) {
-      c.rect.remove();
+      c.rect.remove(); c.lassoSvg?.remove();
       const x1 = Math.min(c.start.x, c.last.x), x2 = Math.max(c.start.x, c.last.x), y1 = Math.min(c.start.y, c.last.y), y2 = Math.max(c.start.y, c.last.y);
       const tiny = (x2 - x1) * c.ppu < 6;
       A.sel = rec.items.filter(it => {
@@ -461,8 +481,58 @@ function drawSelBox() {
     btn('Duplicate', () => duplicateSel(), { class: 'sm' }),
     btn('Make Stamp', () => selToStamp(), { icon: 'stamp', class: 'sm' }));
   V.stage.append(box, acts);
+  let hd = $('.sel-handle');
+  if (!hd) { hd = h('div', { class: 'sel-handle', title: 'Drag to resize', 'aria-label': 'Resize selection' }); hd.addEventListener('pointerdown', resizeStart); V.stage.append(hd); }
+  Object.assign(hd.style, { left: z.x - sr.left + 4 - 11 + 'px', top: z.y - sr.top + 4 - 11 + 'px' });
 }
-function clearSel() { A.sel = []; A.selSlot = null; $$('.sel-rect, .sel-actions').forEach(e => e.remove()); }
+// Drag the corner handle: the selection scales around its top-left corner, in proportion.
+function resizeStart(e) {
+  e.preventDefault(); e.stopPropagation();
+  const hd = e.currentTarget; try { hd.setPointerCapture(e.pointerId); } catch { }
+  const slot = A.selSlot, b = selBounds(), o = toScreen(slot, { x: b.x1, y: b.y1 });
+  const d0 = Math.max(12, Math.hypot(e.clientX - o.x, e.clientY - o.y));
+  let k = 1;
+  const move = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    const want = clamp(Math.hypot(ev.clientX - o.x, ev.clientY - o.y) / d0, 0.2, 6);
+    for (const it of A.sel) scaleItem(it, b.x1, b.y1, want / k);
+    k = want; redrawSlot(slot); drawSelBox();
+  };
+  const up = async ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    hd.removeEventListener('pointermove', move); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', up);
+    if (Math.abs(k - 1) < 0.01) return;
+    const rec = await annRec(slot._entry);
+    pushUndo({ uid: slot._entry.uid, resize: { items: [...A.sel], ox: b.x1, oy: b.y1, k } }); persist(rec);
+  };
+  hd.addEventListener('pointermove', move); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
+}
+// A drag that encloses an area is a lasso; a mostly straight diagonal drag is a rectangle.
+function isLoop(pts) {
+  if (pts.length < 8) return false;
+  let area = 0, x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+    area += ax * by - bx * ay; x1 = Math.min(x1, ax); y1 = Math.min(y1, ay); x2 = Math.max(x2, ax); y2 = Math.max(y2, ay);
+  }
+  const box = (x2 - x1) * (y2 - y1);
+  return box > 400 && Math.abs(area / 2) / box > 0.25;
+}
+function inPoly(x, y, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+// Hand-drawn strokes count when most of their points are inside; other markings when their middle is.
+function inLasso(it, poly, aspect) {
+  if (it.p) { let n = 0, k = 0; for (let i = 0; i < it.p.length; i += 3, n++) if (inPoly(it.p[i], it.p[i + 1], poly)) k++; return n > 0 && k / n >= 0.5; }
+  const b = itemBounds(it, aspect); return inPoly((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, poly);
+}
+export const __selection = () => A.sel;
+function clearSel() { A.sel = []; A.selSlot = null; $$('.sel-rect, .sel-actions, .sel-handle, .sel-lasso').forEach(e => e.remove()); }
 async function deleteSel() {
   const rec = await annRec(A.selSlot._entry);
   rec.items = rec.items.filter(it => !A.sel.includes(it));
@@ -482,7 +552,7 @@ async function recolorSel(c) {
 }
 async function selToStamp() {
   const inks = A.sel.filter(it => it.p);
-  if (!inks.length) return toast('Select hand-drawn markings to make a stamp');
+  if (!inks.length) return toast('Make Stamp works with hand-drawn markings, and none are selected');
   const asp = aspectOf(A.selSlot);
   const b = selBounds(); const size = Math.max(b.x2 - b.x1, (b.y2 - b.y1) * asp);
   const cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2;
