@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- Find Music says plainly when you're offline ("You're offline. Searching the online libraries needs a connection…") instead of showing "Failed to fetch" errors, and it doesn't try the network. An empty search now says "Nothing found for “…”" instead of advising what to type.
+
 ## [1.4.1] - 2026-12-10
 
 ### Added

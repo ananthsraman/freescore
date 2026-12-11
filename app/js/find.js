@@ -210,6 +210,7 @@ export async function renderFind(content, top, r) {
   const run = async () => {
     const q = input.value.trim(); r.q = q; const my = ++seq;
     if (!q) { out.replaceChildren(h('p', { class: 'muted small' }, 'Search free sheet-music libraries. IMSLP, Mutopia and CPDL open on their own sites, where you check the license and download the PDF; then import it here. As a bonus, OpenScore’s CC0 MusicXML files import in one tap.')); return; }
+    if (!navigator.onLine) return out.replaceChildren(h('p', { class: 'muted small find-offline' }, 'You’re offline. Searching the online libraries needs a connection; your own library works as usual.'));
     out.replaceChildren(h('div', { class: 'muted' }, 'Searching…'));
     const { results, errors } = await findMusic(q, source);
     if (my !== seq) return;
@@ -219,7 +220,7 @@ export async function renderFind(content, top, r) {
       ...errors.map(e => h('p', { class: 'small muted' }, '⚠︎ ' + e)),
       pdf.length ? [h('div', { class: 'section-h' }, 'Sheet music (PDF)'), h('div', { class: 'list' }, pdf.map(resultRow))] : null,
       xml.length ? [h('div', { class: 'section-h' }, `Bonus: MusicXML from OpenScore (${xml.length})`), h('p', { class: 'small muted' }, 'Free CC0 transcriptions that import in one tap and can be transposed.'), h('div', { class: 'list' }, xml.map(resultRow))] : null,
-      !results.length ? h('p', { class: 'muted small' }, 'Nothing found. Try the composer’s last name.') : null);
+      !results.length ? h('p', { class: 'muted small' }, `Nothing found for “${q}”.`) : null);
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
   drawPicker();
