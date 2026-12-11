@@ -219,12 +219,12 @@ export function promptDlg(title, { value = '', placeholder = '', ok = 'Save', mu
 // Popover menu anchored to an element (or centered). items: [{label, icon, fn, danger, checked, disabled}] or '-' separators
 export function menu(anchor, items, opts = {}) {
   closeMenus();
-  const m = h('div', { class: 'popmenu' + (opts.class ? ' ' + opts.class : '') });
+  const m = h('div', { class: 'popmenu' + (opts.class ? ' ' + opts.class : ''), role: 'menu', 'aria-label': opts.title || 'Menu', tabindex: '-1' });
   if (opts.title) m.append(h('div', { class: 'popmenu-title' }, opts.title));
   for (const it of items) {
     if (!it) continue;
     if (it === '-') { m.append(h('div', { class: 'sep' })); continue; }
-    const b = h('button', { class: 'popitem' + (it.danger ? ' danger' : '') + (it.checked ? ' checked' : ''), disabled: !!it.disabled, type: 'button' },
+    const b = h('button', { class: 'popitem' + (it.danger ? ' danger' : '') + (it.checked ? ' checked' : ''), disabled: !!it.disabled, type: 'button', role: 'menuitem' },
       it.icon ? icon(it.icon, 18) : h('span', { class: 'ic-space' }), h('span', { class: 'grow' }, it.label),
       it.checked ? icon('check', 16) : null, it.hint ? h('span', { class: 'hint' }, it.hint) : null);
     b.addEventListener('click', e => { e.stopPropagation(); closeMenus(); it.fn && it.fn(); });
@@ -238,9 +238,32 @@ export function menu(anchor, items, opts = {}) {
   let y = r.bottom + 6;
   if (y + mh > innerHeight - 8) y = Math.max(8, r.top - mh - 6);
   m.style.left = x + 'px'; m.style.top = y + 'px';
+  // Keyboard: focus starts on the first item; arrows, Home and End move; Escape closes and returns to the button
+  // that opened the menu; Tab closes. These keys stop here, so the reader doesn't turn a page underneath.
+  const menuItems = () => [...m.querySelectorAll('.popitem:not([disabled])')];
+  const opener = anchor && anchor.focus ? anchor : document.activeElement;
+  if (anchor && anchor.setAttribute && anchor.tagName === 'BUTTON') { anchor.setAttribute('aria-expanded', 'true'); m._opener = anchor; }
+  m.addEventListener('keydown', e => {
+    const list = menuItems(), i = list.indexOf(document.activeElement);
+    const to = j => { e.preventDefault(); e.stopPropagation(); list.length && list[(j + list.length) % list.length].focus(); };
+    if (e.key === 'ArrowDown') to(i + 1);
+    else if (e.key === 'ArrowUp') to(i < 0 ? -1 : i - 1);
+    else if (e.key === 'Home') to(0);
+    else if (e.key === 'End') to(-1);
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenus(); opener && opener.isConnected && opener.focus({ preventScroll: true }); }
+    else if (e.key === 'Tab') { e.stopPropagation(); closeMenus(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'PageUp' || e.key === 'PageDown' || e.key === ' ') e.stopPropagation();
+  });
+  // From the keyboard, focus goes to the first item; after a tap or click the menu itself takes focus (no ring
+  // shows on iPad), and ArrowDown starts on the first item
+  if (lastInputKeyboard) menuItems()[0]?.focus({ preventScroll: true }); else m.focus({ preventScroll: true });
   return m;
 }
-export function closeMenus() { $$('.popmenu, .menu-shade').forEach(e => e.remove()); }
+// Whether the last interaction was a key press (vs. a tap or click): decides where focus goes when a menu opens
+let lastInputKeyboard = false;
+addEventListener('keydown', e => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.isTrusted === false) lastInputKeyboard = true; }, true);
+addEventListener('pointerdown', () => { lastInputKeyboard = false; }, true);
+export function closeMenus() { $$('.popmenu').forEach(m => m._opener && m._opener.setAttribute('aria-expanded', 'false')); $$('.popmenu, .menu-shade').forEach(e => e.remove()); }
 
 // ---------- Formatting ----------
 export function fmtDur(sec) {

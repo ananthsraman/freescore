@@ -5,6 +5,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Fixed
+- Pop-up menus (Tools, Library, Bookmarks and the others) couldn't be used from a keyboard: focus stayed on the button behind, and arrow keys turned the page underneath. Now a menu opened from the keyboard puts focus on its first item. Up and Down, Home and End move between items, Escape closes it and returns to the button, and Tab closes it. Screen readers announce it as a menu. A menu opened by tap looks the same as before.
 - Keyboard in sheets opened from the reader: Escape did nothing while typing in a search box (Jump To). When it did close a sheet, it removed the bottom one without the usual close, so focus wasn't returned. Enter and Space on rows (the import options, Jump To results) did nothing. Now Escape closes the nearest menu or the top sheet, and Enter or Space opens the focused row.
 - With a keyboard, Tab moved out of an open sheet (Import, Jump To, Settings panels and others) to the page behind it. Sheets are now dialogs: focus moves into a sheet when it opens and Tab wraps around inside it. Screen readers announce each sheet by its title.
 - The reader's Library menu ended in an empty divider under a "Recent" title when no other score had been opened. Both now appear only when there are recent scores.
