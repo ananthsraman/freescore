@@ -660,12 +660,12 @@ test('Lesson demo tour runs all steps without errors', async () => {
   const next = () => [...document.querySelectorAll('.tour-card button')].find(b => /Next|Finish/.test(b.innerText));
   let steps = 1;
   while (next() && !/Finish/.test(next().innerText)) { next().click(); steps++; for (let i = 0; i < 80 && [...document.querySelectorAll('.tour-card button')].some(b => b.innerText.includes('Working')); i++) await sleep(100); await sleep(250); }
-  eq(steps, 12, 'steps'); next().click(); await sleep(300);
+  eq(steps, 13, 'steps'); next().click(); await sleep(300);
   assert(!document.querySelector('.tour-card'), 'card closed'); eq(state.settings.stageLock, false, 'stage lock restored');
   eq(errors.slice(e0), [], 'no errors');
 });
 test('Tour content is real public-domain music', async () => {
-  const ids = state.settings.lessonDemo; eq(ids.v, 5, 'current tour content');
+  const ids = state.settings.lessonDemo; eq(ids.v, 6, 'current tour content');
   eq(state.scores.get(ids.etude).path, 'Demo Tour/Etudes', 'etude in a nested folder'); eq(state.scores.get(ids.concert).path, 'Demo Tour/Repertoire/Minuet in G', 'minuet two levels down'); eq(state.scores.get(ids.bflat).path, 'Demo Tour/Repertoire/Minuet in G', 'transposed copy beside its original'); eq(state.setlists.get(ids.setlist).items.map(i => i.type), ['bookmark', 'bookmark', 'score', 'placeholder'], 'Arban bookmarks before the MusicXML part');
   eq(state.scores.get(ids.etude).title, 'Arban — First Studies'); eq(state.scores.get(ids.etude).pageCount, 16);
   eq(state.scores.get(ids.concert).title, 'Minuet in G (concert pitch)'); eq(state.scores.get(ids.bflat).title, 'Minuet in G (B♭ trumpet)');
@@ -677,7 +677,7 @@ test('Rebuilding the tour removes its older copies and their markings', async ()
   const mine = { id: D.uid('s_'), title: 'My Arban', path: 'Demo Tour', composers: ['J.-B. Arban'], tags: ['technique'], pages: [], addedAt: Date.now() }; await D.saveScore(mine);
   await D.setSetting('lessonDemo', { ...ids, v: 4 });
   const out = await T.ensureLessonDemo();
-  eq(state.settings.lessonDemo.v, 5); assert(!state.scores.get(stale.id) && !state.scores.get(old.id), 'older tour copies removed');
+  eq(state.settings.lessonDemo.v, 6); assert(ids.journal && !state.journal.has(ids.journal), 'older tour journal entry removed'); eq([...state.journal.values()].filter(j => /^Lesson notes\nNo. 28/.test(j.text)).length, 1, 'one tour journal entry'); assert(!state.scores.get(stale.id) && !state.scores.get(old.id), 'older tour copies removed');
   const tour = [...state.scores.values()].filter(s => (s.tags || []).includes('lesson-demo')); eq(tour.length, 3, 'exactly one set of tour pieces');
   eq([...state.setlists.values()].filter(l => l.folder === 'Demo Tour' && l.title === 'This Week').length, 1, 'one setlist');
   assert(state.scores.get(mine.id), "the user's own score is kept"); const L = await import('../js/library.js'); await L.purgeScore(mine);
@@ -1329,8 +1329,8 @@ test('Tour step dots have screen-reader labels and mark the current step', async
   const T = await import('../js/tour.js'); await T.startTour(2); await sleep(300);
   try {
     const dots = [...document.querySelectorAll('.tour-card .tc-dots i')];
-    eq(dots.length, 12, 'one dot per step');
-    eq(dots[2].getAttribute('aria-label'), 'Step 3 of 12: Markings', 'labelled with the step');
+    eq(dots.length, 13, 'one dot per step');
+    eq(dots[2].getAttribute('aria-label'), 'Step 3 of 13: Markings', 'labelled with the step');
     eq(dots.filter(d => d.getAttribute('aria-current') === 'step').length, 1, 'one current step');
     assert(dots.every(d => d.getAttribute('aria-label')), 'every dot labelled');
   } finally { T.endTour(); await sleep(300); }
@@ -1401,7 +1401,7 @@ test('Journal: type and handwrite an entry, link a piece; it saves itself and sh
   const A = await import('../js/app.js'), J = await import('../js/journal.js');
   const before = state.journal.size;
   A.go({ name: 'journal' }); await sleep(250);
-  assert(/No entries yet|New Entry/.test(document.body.innerText), 'journal page shows');
+  assert(/Journal/.test(document.querySelector('#topbar').innerText) && (document.querySelector('#content .list .lrow') || /No entries yet/.test(document.body.innerText)), 'journal page shows');
   A.go({ name: 'journal', id: 'new' }); await sleep(300);
   eq(state.journal.size, before, 'an untouched new entry is not kept');
   const ta = document.querySelector('.jr-text'); ta.value = 'Lesson: breathe before bar 9; lighter articulation in the B section'; ta.dispatchEvent(new Event('input')); await sleep(600);
@@ -1489,6 +1489,28 @@ test('Journal: share one entry (text + handwriting image) or export the journal 
     try { eq(await J.shareEntry(j), 'shared'); } finally { navigator.share = realShare; navigator.canShare = realCan; }
     assert(shared.text.includes('slower at bar 12') && shared.files?.[0]?.type === 'image/png', 'text and image shared');
   } finally { await D.deleteJournal(j.id); }
+});
+
+test('Tour: the Lesson notes step opens the demo journal entry beside No. 28', async () => {
+  const T = await import('../js/tour.js'); const i = T.__steps().findIndex(s => s.title === 'Lesson notes'); assert(i > 0, 'step exists');
+  await T.startTour(i); for (let k = 0; k < 60 && [...document.querySelectorAll('.tour-card button')].some(b => b.innerText.includes('Working')); k++) await sleep(100); await sleep(400);
+  try {
+    const p = document.querySelector('.fpanel .jr-editor'); assert(p, 'journal panel open');
+    assert(/lighter tongue/.test(p.querySelector('.jr-text').value), 'the lesson entry is shown');
+    eq(state.journal.get(state.settings.lessonDemo.journal).ink.length, 2, 'with its handwriting');
+    assert(p.closest('.fpanel').innerText.includes('Arban'), 'linked to the etude');
+  } finally { T.endTour(); await sleep(300); }
+});
+
+test('Journal: reopening a saved entry shows its text, and editing keeps it', async () => {
+  const J = await import('../js/journal.js'), A = await import('../js/app.js');
+  const j = J.newEntry(); j.text = 'Earlier text that must survive'; await D.saveJournal(j);
+  try {
+    A.go({ name: 'journal', id: j.id }); await sleep(300);
+    const ta = document.querySelector('.jr-text'); eq(ta.value, 'Earlier text that must survive', 'text shown when reopened');
+    ta.value += ' + more'; ta.dispatchEvent(new Event('input')); await sleep(600);
+    eq((await D.db.get('journal', j.id)).text, 'Earlier text that must survive + more', 'old text kept after editing');
+  } finally { await D.deleteJournal(j.id); A.go({ name: 'home' }, { replace: true }); }
 });
 
 // ---------------- run ----------------

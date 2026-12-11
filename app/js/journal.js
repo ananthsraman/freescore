@@ -160,7 +160,7 @@ export function editor(j, { onDelete, compact = false } = {}) {
     persisted = true; await saveJournal(j);
     stamp.textContent = 'Saved ' + fmtTime(j.updatedAt);
   }, 400);
-  const stamp = h('span', { class: 'small muted' }, persisted ? 'Edited ' + fmtDay(j.updatedAt) + ', ' + fmtTime(j.updatedAt) : '');
+  const stamp = h('span', { class: 'small muted' }, persisted ? 'Edited ' + (new Date(j.updatedAt).toDateString() === new Date().toDateString() ? fmtTime(j.updatedAt) : new Date(j.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) : '');
   const text = h('textarea', { class: 'jr-text', rows: compact ? 4 : 6, maxlength: MAX_TEXT, value: j.text, placeholder: 'Type here…', 'aria-label': 'Journal entry text',
     oninput: e => { j.text = e.target.value; grow(); save(); } });
   const grow = () => { text.style.height = 'auto'; text.style.height = Math.min(compact ? 260 : 900, text.scrollHeight + 2) + 'px'; };
@@ -212,7 +212,8 @@ export async function renderJournal(content, top, r) {
 }
 
 // ---------- Over the music: a panel with a new entry for the open piece, and its earlier entries ----------
-export async function openJournalPanel(sc) {
+/** The reader's Journal panel: a new entry for this piece (or `start`, an existing entry), with its earlier entries below. */
+export async function openJournalPanel(sc, start = null) {
   const T = await import('./tools.js');
   T.closePanel('journal');
   const body = h('div', { class: 'jr-panel' });
@@ -225,5 +226,5 @@ export async function openJournalPanel(sc) {
         h('div', { class: 'list' }, earlier.map(x => entryRow(x, show)))) : null);
   };
   T.floatingPanel('journal', 'Journal', body, { width: 440, onClose: () => ed?.flush() });
-  show(newEntry([sc.id]));
+  show(start || newEntry([sc.id]));
 }
