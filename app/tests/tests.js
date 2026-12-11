@@ -1535,6 +1535,18 @@ test('Journal accessibility: named rows and canvas, focus into the panel, sheets
   } finally { await D.deleteJournal(j.id); A.go({ name: 'home' }, { replace: true }); }
 });
 
+test('Score Info links to the piece\'s journal entries, with a count', async () => {
+  const J = await import('../js/journal.js'), L = await import('../js/library.js');
+  const sc = state.scores.get(S1.id), j = J.newEntry([sc.id]); j.text = 'From Score Info'; await D.saveJournal(j);
+  try {
+    const n = J.entriesFor(sc.id).length; L.editScore(sc); await sleep(250);
+    const b = [...document.querySelectorAll('.sheet button')].find(x => x.innerText.trim() === `Journal (${n})`); assert(b, 'button with count');
+    b.click(); await sleep(400);
+    assert(document.querySelector('#topbar').innerText.includes('Journal · ' + sc.title), 'filtered to the piece');
+    assert([...document.querySelectorAll('#content .jr-row')].some(r => r.dataset.id === j.id), 'entry listed');
+  } finally { await D.deleteJournal(j.id); closeSheets(); (await import('../js/app.js')).go({ name: 'home' }, { replace: true }); }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
