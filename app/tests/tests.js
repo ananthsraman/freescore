@@ -3,6 +3,8 @@
 const log = document.getElementById('log');
 const results = []; window.__results = results;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// wait until cond() is true or ms pass (for state that a slow runner reaches later than a fixed sleep allows)
+const until = async (cond, ms = 2000) => { const end = performance.now() + ms; while (!cond() && performance.now() < end) await sleep(25); return cond(); };
 const errors = []; window.addEventListener('error', e => errors.push(e.message)); window.addEventListener('unhandledrejection', e => errors.push(String(e.reason?.message || e.reason)));
 function assert(c, msg) { if (!c) throw new Error(msg || 'assertion failed'); }
 function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg || 'expected equal'}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`); }
@@ -321,7 +323,7 @@ test('Every documented reader shortcut does what the user guide says', async () 
     key('t'); await sleep(250); assert([...document.querySelectorAll('.fpanel h3')].some(e => e.textContent === 'Tuner'), 'T opens the tuner'); key('Escape'); await sleep(150);
     T.metronomeCommand('stop'); key('m'); await sleep(200); assert(T.isMetronomeRunning(), 'M starts the metronome'); key('m'); await sleep(200); assert(!T.isMetronomeRunning(), 'M again stops it');
     document.querySelectorAll('.fpanel').forEach(e => e.remove());
-    key('a'); await sleep(250); assert(Vw.V.annotating, 'A starts annotating'); key('Escape'); await sleep(250); assert(!Vw.V.annotating, 'Escape stops annotating');
+    key('a'); assert(await until(() => Vw.V.annotating), 'A starts annotating'); key('Escape'); assert(await until(() => !Vw.V.annotating), 'Escape stops annotating');
     key('n'); await sleep(700); eq(Vw.V.score.id, other.id, 'N: next piece'); key('p'); await sleep(700); eq(Vw.V.score.id, S1.id, 'P: previous piece');
     // Stage Lock: page turns, Home, End, N, P and M still work; nothing else opens or changes
     await D.setSetting('stageLock', true); await sleep(100);
