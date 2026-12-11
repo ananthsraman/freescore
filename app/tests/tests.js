@@ -1702,6 +1702,30 @@ test('Where a browser can\'t store files in IndexedDB (Safari private browsing),
   } finally { D.db.__forceFilesAsBytes(false); }
 });
 
+test('Turning a page: the default fade keeps the page still (no shake); slide moves a whole page width; one page slot at a time', async () => {
+  eq(D.DEFAULT_SETTINGS.turnAnimation, 'fade', 'fade is the default');
+  await D.setSetting('twoUp', 'never');
+  const s = await addScore(4, 'Turns.pdf');
+  const sample = async anim => {
+    await D.setSetting('turnAnimation', anim); await Vw.openScore(s.id, { page: 0 }); await sleep(500);
+    const out = []; let on = true; const t0 = performance.now();
+    const f = () => { const ps = document.querySelectorAll('#viewer .pageslot'), r = ps[0]?.getBoundingClientRect(); out.push({ t: performance.now() - t0, n: ps.length, x: r?.left, y: r?.top, old: document.querySelectorAll('#viewer .pageslot-old').length }); if (on) requestAnimationFrame(f); };
+    f(); await sleep(60);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await sleep(500); on = false; await Vw.closeViewer(); return out;
+  };
+  const fade = await sample('fade');
+  const xs = new Set(fade.map(o => Math.round(o.x))), ys = new Set(fade.map(o => Math.round(o.y)));
+  eq(xs.size, 1, 'fade: the page never moves sideways'); eq(ys.size, 1, 'fade: or up and down');
+  assert(fade.every(o => o.n === 1), 'only one page slot is ever visible to taps and markings');
+  assert(fade.some(o => o.old === 1), 'the outgoing page stays underneath during the fade (no white flash)');
+  eq(fade[fade.length - 1].old, 0, 'and is gone afterwards');
+  const slide = await sample('slide');
+  const maxShift = Math.max(...slide.map(o => Math.abs(o.x - slide[0].x)));
+  assert(maxShift > innerWidth * 0.3, 'slide moves the page a long way, not a 40px nudge: ' + Math.round(maxShift));
+  eq(Math.round(slide[slide.length - 1].x), Math.round(slide[0].x), 'and ends where it started');
+  await D.setSetting('turnAnimation', 'fade'); await D.setSetting('twoUp', 'auto');
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.

@@ -192,15 +192,21 @@ export async function show(first = false, dir = 0) {
   const slots = await Promise.all(specs.map(sp => buildSlot(sp)));
   const peek = peekH ? await buildPeek(V.page + 1, specs[0], H - peekH + rt, peekH).catch(() => null) : null;
   if (token !== V.token) return;
-  const old = Array.from(V.layer.children);
-  V.layer.replaceChildren(...slots);
+  // Turning: the outgoing page stays underneath (renamed, so taps, markings and tests only ever see the new one)
+  // while the new page fades in over it, or both slide a full page width. Instant with Reduce Motion.
+  const anim = state.settings.turnAnimation;
+  const animate = dir && anim !== 'none' && !first && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const old = animate ? Array.from(V.layer.children).filter(e => e.classList.contains('pageslot')) : [];
+  old.forEach(o => { o.className = 'pageslot-old'; });
+  V.layer.replaceChildren(...old, ...slots);
   if (peek) V.layer.append(peek);
   if (mode === 'half' && V.half === 1) V.layer.append(h('div', { class: 'half-divider', style: { top: (specs[0].y + specs[0].h / 2) + 'px', left: specs[0].x + 'px', width: specs[0].w + 'px' } }));
-  const anim = state.settings.turnAnimation;
-  if (dir && anim !== 'none' && !first) {
-    for (const s of slots) {
-      s.animate(anim === 'fade' ? [{ opacity: 0.2 }, { opacity: 1 }] : [{ transform: `translateX(${dir * 40}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 140, easing: 'ease-out' });
-    }
+  if (animate) {
+    const W = V.stage.clientWidth || innerWidth, slide = anim === 'slide', ms = slide ? 220 : 160;
+    const ease = slide ? 'cubic-bezier(.2, .7, .2, 1)' : 'ease-out';
+    for (const s of slots) s.animate(slide ? [{ transform: `translateX(${dir * W}px)` }, { transform: 'none' }] : [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: ease });
+    if (slide) for (const o of old) o.animate([{ transform: 'none' }, { transform: `translateX(${-dir * W}px)` }], { duration: ms, easing: ease, fill: 'forwards' });
+    setTimeout(() => old.forEach(o => o.remove()), ms + 30);
   }
   applyZoom();
   V.specs = specs;
@@ -1023,7 +1029,7 @@ export function displayOptions() {
     h('div', { class: 'group-title' }, 'Turning'),
     h('div', { class: 'group' },
       h('div', { class: 'gi' }, h('div', { class: 'grow' }, 'Tap zones'), seg('tapZones', [['sides', 'Left / right'], ['thirds', 'Left / right+bottom']])),
-      h('div', { class: 'gi' }, h('div', { class: 'grow' }, 'Animation'), seg('turnAnimation', [['none', 'None'], ['slide', 'Slide'], ['fade', 'Fade']])),
+      h('div', { class: 'gi' }, h('div', { class: 'grow' }, 'Animation'), seg('turnAnimation', [['none', 'None'], ['fade', 'Fade'], ['slide', 'Slide']])),
       tog('keepAwake', 'Keep screen awake'),
       V.playlist ? h('label', { class: 'gi' }, h('div', { class: 'grow' }, 'Performance mode', h('div', { class: 'small muted' }, 'For this setlist: Stage Lock, screen kept awake, no messages or practice overlays, and the next piece shown on the last page.')),
         h('input', { type: 'checkbox', class: 'switch', checked: !!V.perform, onchange: async e => { V.perform = e.target.checked; V.ctx.perform = V.perform; V.stageUnlocked = false; await setSetting('performanceMode', V.perform); if (V.perform) { wakeLock(true); import('./util.js').then(u => u.closeTopSheet()); setChrome(false); } show(); } })) : null,

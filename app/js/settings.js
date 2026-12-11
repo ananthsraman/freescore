@@ -27,7 +27,7 @@ export async function renderSettings(content, top) {
     ]),
     group('Page Turning', [
       choice('tapZones', 'Tap zones', [['sides', 'Left half back, right half forward'], ['thirds', 'Left third back, the rest forward'], ['off', 'Off (swipe & pedals only)']]),
-      choice('turnAnimation', 'Turn animation', [['slide', 'Slide'], ['fade', 'Fade'], ['none', 'None (fastest)']]),
+      choice('turnAnimation', 'Turn animation', [['fade', 'Fade (the page stays still)'], ['slide', 'Slide'], ['none', 'None (fastest)']], 'With Reduce Motion on in the device’s settings, pages turn without animation.'),
       choice('landscape', 'Turned sideways (landscape)', [['spread', 'Two pages side by side'], ['width', 'One page, fit width (turns in halves)']], 'Upright always shows one whole page; the layout switches by itself when you rotate'),
       choice('twoUp', 'Two pages side by side', [['auto', 'In landscape'], ['always', 'Always'], ['never', 'Never']]),
       toggle('halfPage', 'Half-page turns', 'The top half turns first, so the next system is already showing while you read the bottom half'),
