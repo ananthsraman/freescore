@@ -465,6 +465,46 @@ test('Pen strokes land exactly where drawn and are saved (toolbar never covers t
   assert(Math.abs(y - 0.5) < 0.02, 'y lands at page middle, got ' + y); assert(Math.abs(midX - 0.5) < 0.1, 'x near middle, got ' + midX);
   await Vw.toggleAnnotate(); Vw.closeViewer(); await D.setSetting('twoUp', 'auto');
 });
+test('An Apple Pencil on the page starts annotating and draws that stroke; Stage Lock and the setting stop it', async () => {
+  await D.setSetting('twoUp', 'never'); await Vw.openScore(S1.id, { page: 0 }); await sleep(500);
+  const before = (await D.getAnnotations(S1.id, S1.pages[0].uid))?.items.length || 0;
+  const stage = () => document.querySelector('#viewer .stage') || Vw.V.stage;
+  const slot = document.querySelector('#viewer .pageslot'), r = slot.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * 0.3;
+  const pe = (type, x, y, target) => (target || document.elementFromPoint(x, y) || stage()).dispatchEvent(new PointerEvent(type, { pointerId: 11, pointerType: 'pen', clientX: x, clientY: y, pressure: .5, bubbles: true, isPrimary: true }));
+  // a Pencil touch in the reader (not annotating)
+  assert(!Vw.V.annotating, 'starts in reading mode');
+  pe('pointerdown', cx - 40, cy, Vw.V.stage);
+  for (let i = 1; i <= 8; i++) { pe('pointermove', cx - 40 + i * 10, cy, document.querySelector('.anno-input') || Vw.V.stage); await sleep(10); }
+  await sleep(800);
+  assert(Vw.V.annotating, 'Pencil opened the pen tools');
+  pe('pointerup', cx + 40, cy, document.querySelector('.anno-input')); await sleep(600);
+  const rec = await D.getAnnotations(S1.id, S1.pages[0].uid);
+  eq(rec.items.length, before + 1, 'the first stroke was drawn');
+  const it = rec.items[rec.items.length - 1]; assert(Math.abs(it.p[1] - 0.3) < 0.03, 'stroke starts where the Pencil landed, y=' + it.p[1]);
+  assert(it.p.length / 3 >= 3, 'moves made while the tools opened are kept, points=' + it.p.length / 3);
+  assert(it.p.every(Number.isFinite), 'every point is a number: ' + JSON.stringify(it.p.slice(0, 9)));
+  assert(Math.max(...it.p.filter((_, i) => i % 3 === 0)) - it.p[0] > 0.05, 'the stroke follows the Pencil across the page');
+  const ys = it.p.filter((_, i) => i % 3 === 1); assert(Math.max(...ys) - Math.min(...ys) < 0.01, 'a straight Pencil line stays straight while the toolbar opens: ' + ys.map(v => v.toFixed(3)).join(','));
+  await Vw.toggleAnnotate(); await sleep(300);
+  // Stage Lock: a Pencil touch doesn't open the tools
+  await D.setSetting('stageLock', true);
+  pe('pointerdown', cx, cy, Vw.V.stage); pe('pointerup', cx, cy, Vw.V.stage); await sleep(500);
+  assert(!Vw.V.annotating, 'Stage Lock keeps Pencil touches from annotating');
+  await D.setSetting('stageLock', false);
+  // setting off
+  await D.setSetting('pencilAnnotates', false);
+  pe('pointerdown', cx, cy, Vw.V.stage); pe('pointerup', cx, cy, Vw.V.stage); await sleep(500);
+  assert(!Vw.V.annotating, 'setting off: Pencil touches do not annotate');
+  await D.setSetting('pencilAnnotates', true);
+  // the eraser-looking button is the Eraser, which removes markings only; Whiteout has its own icon
+  await Vw.toggleAnnotate(); await sleep(500);
+  const er = document.querySelector('.atools button[title^="Eraser"]'), wo = document.querySelector('.atools button[title^="Whiteout"]');
+  assert(er && wo, 'both tools present');
+  const U = await import('../js/util.js');
+  eq(er.querySelector('path').getAttribute('d'), U.icon('eraser', 22).querySelector('path').getAttribute('d'), 'Eraser shows the eraser icon');
+  assert(wo.querySelector('path').getAttribute('d') !== er.querySelector('path').getAttribute('d'), 'Whiteout looks different');
+  await Vw.toggleAnnotate(); Vw.closeViewer(); await D.setSetting('twoUp', 'auto');
+});
 test('Markings stay on their page when pages are rearranged', async () => {
   const s = await addScore(3, 'Reorder.pdf'); s.pages = s.pages || [{ uid: 'p0', src: 0 }, { uid: 'p1', src: 1 }, { uid: 'p2', src: 2 }];
   await D.putAnnotations({ key: `${s.id}:p1`, scoreId: s.id, uid: 'p1', items: [{ t: 'ink', c: '#000', w: .003, a: 1, p: [.1, .1, .5, .2, .2, .5] }] });

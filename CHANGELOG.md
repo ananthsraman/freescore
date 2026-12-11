@@ -4,6 +4,12 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- The eraser-shaped button was Whiteout, which paints white over the printed music. The eraser icon now belongs to the Eraser, which removes markings only; Whiteout has its own icon and says what it does.
+
+### Added
+- Writing on a page with an Apple Pencil opens the pen tools and draws that stroke, without the pen button first. Not while Stage Lock is on; *Settings › Annotation* turns it off.
+
 ### Changed
 - Tone: app text reports results calmly, without cheering or exclamation marks. Ten more messages that gave orders now say what is so; for example "Set up Google Drive in Settings first" became "Needs Google Drive set up in Settings", and "Open a score first" became "No score is open". The wording check now also flags exclamation marks, cheering words, orders ending in "first", and questions answered with an order.
 - Wording: a few remaining messages gave instructions or suggestions (a Practice Spot's "try 120!", the storage protection note, a tour hint, two empty states, a hub sign-in message). They now state what is so. A new CI check flags advice phrases in app text.

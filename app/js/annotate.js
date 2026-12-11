@@ -39,6 +39,41 @@ export async function startAnnotating() {
   ov.addEventListener('pointercancel', onUp);
   ov.addEventListener('pointermove', onHover);
 }
+// A Pencil touching the page in the reader starts annotating, and that same stroke is drawn.
+// Until the Pencil lifts, its moves are followed wherever the browser sends them (the page underneath
+// received the touch-down), including moves made while the toolbar was opening.
+let penStarting = false;
+export async function penStart(e) {
+  if (V.annotating || penStarting) return;
+  // Opening the toolbar moves the page out of its way, so this first stroke is measured against
+  // where the page was when the Pencil touched it: the ink lands on the notes the user wrote on.
+  const s0 = slotAt(e.clientX, e.clientY);
+  if (!s0) return;
+  const start = { uid: s0._entry?.uid, rect: s0.getBoundingClientRect() };
+  penStarting = true;
+  const pid = e.pointerId, early = []; let up = null, live = false;
+  // Before the stroke begins every move is kept; after, the overlay's own listener handles moves sent to it.
+  // A stored event's coalesced points aren't usable once the browser has delivered it, so copy them now.
+  const copy = ev => {
+    const pt = x => ({ pointerId: x.pointerId, pointerType: x.pointerType, clientX: x.clientX, clientY: x.clientY, pressure: x.pressure });
+    const co = ev.getCoalescedEvents ? ev.getCoalescedEvents().map(pt) : [];
+    return { ...pt(ev), getCoalescedEvents: () => co };
+  };
+  const onMv = ev => { if (ev.pointerId !== pid) return; if (!live) early.push(copy(ev)); else if (ev.target !== A.ov) onMove(ev); };
+  const onEnd = ev => {
+    if (ev.pointerId !== pid) return;
+    if (live) { done(); if (ev.target !== A.ov) onUp(ev); } else up = copy(ev);
+  };
+  const done = () => { removeEventListener('pointermove', onMv, true); removeEventListener('pointerup', onEnd, true); removeEventListener('pointercancel', onEnd, true); };
+  addEventListener('pointermove', onMv, true); addEventListener('pointerup', onEnd, true); addEventListener('pointercancel', onEnd, true);
+  try {
+    if (!['ink', 'hl', 'white', 'erase', 'shape'].includes(A.tool)) A.tool = 'ink';
+    await startAnnotating(); updateChrome();
+  } catch (err) { done(); throw err; } finally { penStarting = false; }
+  onDown(e, start);
+  for (const m of early) onMove(m);
+  if (up) { done(); await onUp(up); } else live = true;
+}
 export async function stopAnnotating() {
   V.annotating = false;
   await flushNow();
@@ -66,8 +101,8 @@ function buildToolbar() {
   }), h('button', { class: 'preset', title: 'Save current as preset', onclick: async () => { await setSetting('presets', [...(state.settings.presets || []), { t: A.tool === 'hl' ? 'hl' : 'ink', c: A.color, w: A.w, a: A.alpha }]); refreshTb(); } }, icon('plus', 16)));
   tb.append(
     presets, h('div', { class: 'vsep' }),
-    tool('ink', 'pen', 'Pen'), tool('hl', 'hl', 'Highlighter'), tool('white', 'eraser', 'Whiteout (cover printed marks)'),
-    tool('erase', 'close', 'Eraser (tap or drag over markings)'), tool('select', 'select', 'Select / move / copy'),
+    tool('ink', 'pen', 'Pen'), tool('hl', 'hl', 'Highlighter'), tool('white', 'whiteout', 'Whiteout (paints white over the printed music)'),
+    tool('erase', 'eraser', 'Eraser (removes your markings; the printed music stays)'), tool('select', 'select', 'Select / move / copy'),
     tool('text', 'text', 'Text'), tool('stamp', 'stamp', 'Stamps (tap again for library)', () => stampPicker()), tool('shape', 'shapes', 'Shapes (tap again to choose)', el => shapeMenu(el)),
     h('div', { class: 'vsep' }),
     h('button', { class: 'tool', title: 'Color & size', onclick: e => colorPanel(e.currentTarget) }, h('span', { class: 'swatch', style: { background: A.color } })),
@@ -211,8 +246,9 @@ function slotAt(x, y) {
   for (const s of $$('.pageslot', V.layer)) { if (s.style.clipPath) continue; const r = s.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return s; }
   return null;
 }
-function toPage(slot, cx, cy) {
-  const r = slot.getBoundingClientRect(); const c = cropFor(V.score, slot._entry);
+// rect: measure against where the page was on screen at that moment instead of where it is now
+function toPage(slot, cx, cy, rect) {
+  const r = rect || slot.getBoundingClientRect(); const c = cropFor(V.score, slot._entry);
   return { x: c.x + (cx - r.left) / r.width * c.w, y: c.y + (cy - r.top) / r.height * c.h };
 }
 function pxPerUnit(slot) { const r = slot.getBoundingClientRect(); const c = cropFor(V.score, slot._entry); return r.width / c.w; }
@@ -220,19 +256,19 @@ function aspectOf(slot) { const r = slot.getBoundingClientRect(); const c = crop
 
 let cur = null; // current gesture
 const touches = new Map();
-function onDown(e) {
+function onDown(e, start = null) {
   if (e.pointerType === 'pen') A.sawPen = true;
   const fingerNav = e.pointerType === 'touch' && state.settings.pencilOnly && A.sawPen;
   if (fingerNav) { touches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: Date.now() }); return; }
-  const slot = slotAt(e.clientX, e.clientY);
+  const slot = start ? $$('.pageslot', V.layer).find(s => !s.style.clipPath && s._entry?.uid === start.uid) : slotAt(e.clientX, e.clientY);
   if (!slot) return;
   e.preventDefault();
   try { A.ov.setPointerCapture(e.pointerId); } catch { } // never let a capture failure drop a stroke
   $('.ann-text-input') && commitText();
-  const p = toPage(slot, e.clientX, e.clientY);
+  const p = toPage(slot, e.clientX, e.clientY, start?.rect);
   const e_ = slot._entry;
   const ann = slot.querySelector('canvas.ann');
-  cur = { id: e.pointerId, slot, entry: e_, ann, start: p, last: p, ppu: pxPerUnit(slot), aspect: aspectOf(slot) };
+  cur = { id: e.pointerId, slot, entry: e_, ann, start: p, last: p, ppu: pxPerUnit(slot), aspect: aspectOf(slot), rect0: start?.rect };
   const t = A.tool;
   if (t === 'ink' || t === 'hl' || t === 'white') {
     cur.item = { t, c: A.color, w: t === 'white' ? Math.max(A.w * 3, 0.01) : A.w, a: t === 'hl' ? A.alpha * 0.4 + (A.alpha === 1 ? -0.02 : 0) : A.alpha, p: [p.x, p.y, e.pressure || 0.5], l: A.layer };
@@ -255,14 +291,22 @@ function onDown(e) {
     cur = null;
   }
 }
+// If the reader redraws its pages mid-stroke (it does right after a Pencil opens the tools), follow the stroke to the new copy of its page.
+function refreshSlot(c) {
+  if (c.slot.isConnected) return;
+  const same = [...V.stage.querySelectorAll('.pageslot')].find(s => s._entry && c.slot._entry && s._entry.uid === c.slot._entry.uid);
+  if (!same) return;
+  c.slot = same; c.ann = same.querySelector('canvas.ann'); c.ppu = pxPerUnit(same); c.aspect = aspectOf(same);
+}
 function onMove(e) {
   if (touches.has(e.pointerId)) return;
   if (!cur || e.pointerId !== cur.id) return;
+  refreshSlot(cur);
   let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
   if (!evs || !evs.length) evs = [e]; // some browsers return an empty list
   const t = A.tool;
   for (const ev of evs) {
-    const p = toPage(cur.slot, ev.clientX, ev.clientY);
+    const p = toPage(cur.slot, ev.clientX, ev.clientY, cur.rect0);
     if (cur.item && cur.item.p) {
       const pts = cur.item.p; const lx = pts[pts.length - 3], ly = pts[pts.length - 2];
       if (Math.hypot((p.x - lx) * cur.ppu, (p.y - ly) * cur.ppu * cur.aspect) < 1.2) continue;
@@ -296,6 +340,7 @@ async function onUp(e) {
     return;
   }
   if (!cur || e.pointerId !== cur.id) return;
+  refreshSlot(cur);
   const c = cur; cur = null;
   const rec = await annRec(c.entry);
   if (c.item) dropLive(c);

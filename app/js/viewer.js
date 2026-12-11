@@ -500,6 +500,7 @@ function setupGestures() {
   let start = null, pinch = null, lastTap = 0, moved = false;
   st.addEventListener('pointerdown', e => {
     if (V.annotating) return;
+    if (e.pointerType === 'pen' && state.settings.pencilAnnotates !== false && !stageLocked()) { import('./annotate.js').then(a => a.penStart(e)); return; }
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: Date.now(), sy: V.scrollY, px: V.panX, py: V.panY }; moved = false; clearTimeout(V._lpT); if (stageLocked()) V._lpT = setTimeout(() => { if (!moved && start) { start = null; unlockStage(); } }, 700); }
     if (pts.size === 2 && !stageLocked()) {

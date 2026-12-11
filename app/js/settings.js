@@ -41,7 +41,8 @@ export async function renderSettings(content, top) {
       h('div', { class: 'gi click', onclick: pedalSetup }, icon('keyboard', 22), h('div', { class: 'grow' }, h('div', {}, 'Bluetooth pedals & keyboard'), h('div', { class: 'small muted' }, `Next: ${fmtKeys(s.pedalKeys.next)} · Back: ${fmtKeys(s.pedalKeys.prev)}`)), icon('fwd', 16)),
     ]),
     group('Annotation', [
-      toggle('pencilOnly', 'Apple Pencil draws, fingers turn pages', 'Once a Pencil is detected, fingers never leave stray marks'),
+      toggle('pencilAnnotates', 'Apple Pencil starts annotating', 'Writing on the page with a Pencil opens the pen tools and draws the stroke. Off: only the pen button opens them. Not while Stage Lock is on.'),
+      toggle('pencilOnly', 'Apple Pencil draws, fingers turn pages', 'Fingers draw until a Pencil is used; after that, fingers turn pages and pan. Off: fingers always draw while annotating.'),
       h('div', { class: 'gi click', onclick: async () => { await setSetting('presets', null); toast('Pen presets reset'); } }, icon('pen', 22), h('div', { class: 'grow' }, 'Reset pen presets to defaults')),
       h('div', { class: 'gi click', onclick: async () => { if (await confirmDlg('Delete all custom stamps?', { danger: true, ok: 'Delete' })) { await setSetting('customStamps', []); toast('Custom stamps removed'); } } }, icon('stamp', 22), h('div', { class: 'grow' }, `Custom stamps (${s.customStamps.length})`, h('div', { class: 'small muted' }, 'Make one by selecting any drawing and tapping “Make Stamp”')), h('span', { class: 'small muted' }, 'Clear')),
     ]),

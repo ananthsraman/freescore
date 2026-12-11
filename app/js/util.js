@@ -54,6 +54,7 @@ const P = {
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   pen: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',
   eraser: 'M8 20h12M5 15l8-8 6 6-6 6H9z',
+  whiteout: 'M3 7h13v10H3zM16 9l5-2v10l-5-2M6 12h7',
   text: 'M5 6h14M12 6v13M9 19h6',
   hl: 'M9 15l-4 5h6l1-2M9 15l7-11 4 3-7 11z',
   shapes: 'M4 20l6-10 6 10zM14 4h6v6h-6z',
