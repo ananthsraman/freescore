@@ -125,7 +125,7 @@ docs/                 user guide, architecture notes, screenshots, README GIF
 
 ## Roadmap
 
-- [ ] Confirm the Dropbox/OneDrive sign-in redirect on an installed iPad home-screen app
+- [ ] Confirm the Dropbox/OneDrive sign-in redirect on an installed iPad home-screen app (steps: [docs/IPAD_SIGNIN_TEST.md](docs/IPAD_SIGNIN_TEST.md))
 - [x] Optional password-encrypted backups (AES-256-GCM, on the device)
 - [x] MIDI pedal page turning where the browser supports it (Chrome and Edge; not Safari on iPad)
 - [ ] Localization
