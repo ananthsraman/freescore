@@ -297,6 +297,9 @@ export async function checkForUpdate(getReg = () => navigator.serviceWorker?.get
   if (r.installing || r.waiting) { toast('A new version is downloading. A message with a Reload button follows when it is ready.', 5000); return 'found'; }
   toast(`Standlight ${APP_VERSION} is the latest version.`, 3000); return 'latest';
 }
+// Reduce Motion (iPad: Settings › Accessibility › Motion). Movement is dropped; plain fades stay.
+export const reduceMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+export const scrollBehavior = () => reduceMotion() ? 'auto' : 'smooth';
 export function closeMenus() { $$('.popmenu').forEach(m => m._opener && m._opener.setAttribute('aria-expanded', 'false')); $$('.popmenu, .menu-shade').forEach(e => e.remove()); }
 
 // ---------- Formatting ----------

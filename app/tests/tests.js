@@ -1934,6 +1934,27 @@ test('A page whose file id is missing is reported as missing, not as a database 
   let msg = ''; try { await P.loadDoc(undefined); } catch (e) { msg = e.message; }
   eq(msg, 'File missing from storage', 'the app’s own message');
 });
+test('Reduce Motion: continuous scroll jumps instead of gliding, and the stylesheet drops sliding and scaling', async () => {
+  const real = window.matchMedia;
+  const fake = on => q => (/prefers-reduced-motion/.test(q) ? { matches: on, media: q, addEventListener() { }, removeEventListener() { } } : real.call(window, q));
+  window.matchMedia = fake(true);
+  try {
+    eq(U.reduceMotion(), true); eq(U.scrollBehavior(), 'auto');
+    const s = await addScore(3, 'Motion.pdf'); const keep = state.settings.scrollMode;
+    await D.setSetting('scrollMode', true);
+    await Vw.openScore(s.id, { page: 0 }); await sleep(400);
+    const calls = []; const orig = Vw.V.stage.scrollBy.bind(Vw.V.stage);
+    Vw.V.stage.scrollBy = o => { calls.push(o.behavior); return orig(o); };
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await sleep(100);
+    eq(calls[0], 'auto', 'the next screenful is a jump, not a glide');
+    await Vw.closeViewer(); await D.setSetting('scrollMode', keep);
+    window.matchMedia = fake(false); eq(U.scrollBehavior(), 'smooth', 'without Reduce Motion it glides');
+  } finally { window.matchMedia = real; }
+  const rules = [...document.styleSheets].flatMap(ss => { try { return [...ss.cssRules]; } catch { return []; } })
+    .filter(r => r.media && /prefers-reduced-motion/.test(r.media.mediaText)).map(r => r.cssText).join(' ');
+  assert(/\.sheet\s*\{[^}]*animation[^}]*fade/.test(rules), 'sheets fade in instead of scaling');
+  assert(/\.vbar/.test(rules) && /#sidebar/.test(rules), 'toolbars and the sidebar do not slide');
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.

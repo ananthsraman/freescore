@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- With Reduce Motion on, only page turns stopped moving. Now these stop moving too: sheets fade in instead of scaling, the sidebar, reader toolbars, messages and switches no longer slide, continuous scroll jumps instead of gliding, and the Try face gestures result doesn't pulse. Plain fades stay.
+
 ## [1.13.1] - 2026-12-11
 
 ### Fixed

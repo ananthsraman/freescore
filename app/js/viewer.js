@@ -3,7 +3,7 @@
 // flags, setlist & folder flow, zoom, display themes, practice tracking.
 import { state, saveScore, saveBookmark, getAnnotations, uid, db, notify, setSetting, rememberPlace } from './db.js';
 import { ensurePages, pageSize, renderEntry, cropFor, clearRenderCache } from './pdf.js';
-import { h, icon, btn, menu, toast, sheet, promptDlg, confirmDlg, $, $$, clamp, fmtDur, debounce, LABEL_COLORS, norm, closeMenus, closeTopSheet } from './util.js';
+import { h, icon, btn, menu, toast, sheet, promptDlg, confirmDlg, $, $$, clamp, fmtDur, debounce, LABEL_COLORS, norm, closeMenus, closeTopSheet, reduceMotion, scrollBehavior } from './util.js';
 import { expandSetlist, pushRecent } from './model.js';
 import { drawItems } from './annotate-draw.js';
 import { drawSpots } from './spots.js';
@@ -207,7 +207,7 @@ export async function show(first = false, dir = 0) {
   // Turning: the outgoing page stays underneath (renamed, so taps, markings and tests only ever see the new one)
   // while the new page fades in over it, or both slide a full page width. Instant with Reduce Motion.
   const anim = state.settings.turnAnimation;
-  const animate = dir && anim !== 'none' && !first && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animate = dir && anim !== 'none' && !first && !reduceMotion();
   const old = animate ? Array.from(V.layer.children).filter(e => e.classList.contains('pageslot')) : [];
   old.forEach(o => { o.className = 'pageslot-old'; });
   V.layer.replaceChildren(...old, ...slots);
@@ -435,7 +435,7 @@ export async function goPage(i, dir = 0) {
   i = clamp(i, V.range[0], V.range[1]);
   if (state.settings.scrollMode && V.mode === 'scroll') {
     V.page = i;
-    const slot = slotFor(i); if (slot) V.stage.scrollTo({ top: slot.offsetTop - scrollTopPad(V.chrome), behavior: Math.abs(dir) > 0 ? 'smooth' : 'auto' });
+    const slot = slotFor(i); if (slot) V.stage.scrollTo({ top: slot.offsetTop - scrollTopPad(V.chrome), behavior: Math.abs(dir) > 0 ? scrollBehavior() : 'auto' });
     updateBottom(); return;
   }
   V.page = i; V.half = 0; V.scrollY = dir < 0 ? 1e9 : 0;
@@ -446,7 +446,7 @@ export async function next() {
   if (V.annotating) return;
   const mode = V.mode;
   V.beatCount = 0;
-  if (mode === 'scroll') { V.stage.scrollBy({ top: innerHeight * 0.82, behavior: 'smooth' }); maybeAdvanceAtEnd(); return; }
+  if (mode === 'scroll') { V.stage.scrollBy({ top: innerHeight * 0.82, behavior: scrollBehavior() }); maybeAdvanceAtEnd(); return; }
   const sp = V.specs?.[0];
   if (sp && sp.tall && V.scrollY < sp.h - innerHeight - 2) { V.scrollY = Math.min(sp.h - innerHeight, V.scrollY + tallStep(sp)); return show(false, 0); }
   if (mode === 'half') {
@@ -472,7 +472,7 @@ export async function prev() {
   if (V.annotating) return;
   const mode = V.mode;
   V.beatCount = 0;
-  if (mode === 'scroll') { V.stage.scrollBy({ top: -innerHeight * 0.82, behavior: 'smooth' }); return; }
+  if (mode === 'scroll') { V.stage.scrollBy({ top: -innerHeight * 0.82, behavior: scrollBehavior() }); return; }
   const sp = V.specs?.[0];
   if (sp && sp.tall && V.scrollY > 2) { V.scrollY = Math.max(0, V.scrollY - tallStep(sp)); return show(false, 0); }
   if (mode === 'half') {
