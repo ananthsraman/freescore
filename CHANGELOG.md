@@ -8,6 +8,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - **Journal:** dated entries you type, write by hand (Apple Pencil, stylus or finger), or both. Link an entry to pieces. In the reader, *… › Journal Entry* opens a panel beside the music with that piece's earlier entries. Entries save as you go, appear in *Search everything*, and are included in backups, syncs and restore points. Nothing prompts you to write. (Storage upgrade: the database adds a `journal` store; existing data is untouched.)
 
 ### Fixed
+- On a phone, a blank journal entry starts with at least 240 px of handwriting space instead of a short strip.
 - Settings and Backup say "this device" instead of "this iPad", since Standlight also runs on phones and computers. "Match iPad" is now "Match system", and "iPad turned sideways" is now "Turned sideways (landscape)". The startup message lists the supported browsers. The storage note states Safari's actual 7-day rule.
 - Erase Everything no longer says "Back up first!" or "Make sure you have a backup". The second confirmation shows when the last backup was made on this device. The restore option "Sync (recommended for your other device)" is now "Sync (for a backup from your other device)".
 - Find Music says plainly when you're offline ("You're offline. Searching the online libraries needs a connection…") instead of showing "Failed to fetch" errors, and it doesn't try the network. An empty search now says "Nothing found for “…”" instead of advising what to type.

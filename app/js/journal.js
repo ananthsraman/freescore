@@ -7,7 +7,7 @@ import { liveScores } from './model.js';
 
 export const MAX_TEXT = 20000;
 const W = 1000;                 // handwriting is stored in a 1000-unit-wide space, so it scales to any screen
-const START_H = 420, MORE_H = 300, MAX_H = 6000;
+const START_H = 420, MORE_H = 300, MAX_H = 6000, MIN_CSS_H = 240;
 
 // Saves shortly after you stop typing or lift the pen; anything pending is written at once when the app goes to the background
 const pending = new Set();
@@ -60,6 +60,7 @@ function inkPad(j, save) {
   let scale = 1;
   const paint = () => {
     const cssW = wrap.clientWidth || 600; scale = cssW / W;
+    if (!j.ink.length && j.inkH * scale < MIN_CSS_H) j.inkH = Math.min(MAX_H, Math.ceil(MIN_CSS_H / scale)); // a blank page on a phone still has room to write
     const dpr = window.devicePixelRatio || 1;
     canvas.style.height = Math.round(j.inkH * scale) + 'px';
     canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(j.inkH * scale * dpr);
