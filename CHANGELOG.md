@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-11
+
 ### Fixed
 - The *Standlight updated* message could pop up over the music while reading and disappear after 6 seconds. In performance mode it wasn't shown at all, so the update went unannounced. It now waits until no score is open, stays up for 15 seconds, and still has its Reload button.
 - The Home Screen app on iPad could go days without noticing a new version. It mostly resumes from the background, and the browser only looks for updates when the app loads. Now it also looks when it comes back to the front or back online, at most every 30 minutes, and shows the usual *Standlight updated · Reload* message when one is ready.
