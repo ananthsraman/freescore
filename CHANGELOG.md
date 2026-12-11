@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-10
+
 ### Added
 - **Journal:** dated entries you type, write by hand (Apple Pencil, stylus or finger), or both. Link an entry to pieces. In the reader, *… › Journal Entry* opens a panel beside the music with that piece's earlier entries. Entries save as you go, appear in *Search everything*, and are included in backups, syncs and restore points. Nothing prompts you to write. (Storage upgrade: the database adds a `journal` store; existing data is untouched.)
 
