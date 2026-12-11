@@ -97,6 +97,7 @@ Members subscribe with the URL of `hub.json`. To push a corrected part, replace 
 With an iPad keyboard, a Bluetooth page turner or Full Keyboard Access:
 
 * **In the library**, Tab moves between buttons, folders, scores and sidebar items, and Enter or Space opens the one with the blue outline. ⌘K jumps to Search. Escape closes the nearest menu, tool panel or sheet.
+* **Menus and sheets**: a menu opened from the keyboard starts on its first item; ↑ ↓ Home End move, Enter picks, Escape closes it and goes back to its button. In a sheet, Tab stays inside it and Escape closes it, also from a search box.
 * **In the reader**, pedal keys turn pages (→ ↓ Page Down Space forward; ← ↑ Page Up back; *Learn* others in Settings › Page Turning). These single keys do the rest:
 
 <!-- reader-keys: kept in sync with viewer.js by scripts/check_keyboard_docs.py -->
@@ -114,6 +115,8 @@ With an iPad keyboard, a Bluetooth page turner or Full Keyboard Access:
 | N / P | Next / previous piece in a setlist |
 | S | Continuous scrolling on or off |
 | H | Half-page turns on or off |
+| J | Jump to another score (recent scores first) |
+| I | Import music |
 | Escape | Close the nearest menu or tool panel, then stop annotating, then close the score |
 | ? | Show these shortcuts (also *… › Keyboard Shortcuts*) |
 <!-- /reader-keys -->

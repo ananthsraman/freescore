@@ -688,6 +688,7 @@ function onKey(e) {
     b: () => quickBookmark(), f: () => toggleFlag(), a: () => toggleAnnotate(), m: () => import('./tools.js').then(t => t.metronomeCommand('toggle')),
     t: () => import('./tools.js').then(t => t.openTool('tuner')), g: () => goToPageDlg(), o: () => pageOverview(), d: () => displayOptions(), n: () => nextItem(), p: () => prevItem(),
     s: () => setSetting('scrollMode', !state.settings.scrollMode).then(() => show()), h: () => setSetting('halfPage', !state.settings.halfPage).then(() => show()),
+    j: () => quickSwitcher(), i: () => importFromReader(),
     '?': () => shortcutsSheet(),
   };
   if (stageLocked() && !['Home', 'End', 'n', 'p', 'm'].includes(k)) { if (k.length === 1) stageHint(); return; }
@@ -937,6 +938,7 @@ const SHORTCUTS = [
   ['B', 'Bookmark this page'], ['F', 'Flag this page'], ['A', 'Annotate'], ['⌘Z / ⇧⌘Z', 'Undo / redo ink'],
   ['M', 'Start or stop the metronome'], ['T', 'Tuner'], ['G', 'Go to page…'], ['O', 'Page overview'], ['D', 'Display options'],
   ['N / P', 'Next / previous piece in a setlist'], ['S', 'Continuous scrolling on or off'], ['H', 'Half-page turns on or off'],
+  ['J', 'Jump to another score…'], ['I', 'Import music…'],
   ['Escape', 'Close the nearest menu or panel, then the score'], ['?', 'This list'],
 ];
 export function shortcutsSheet() {

@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- Reader shortcuts: **J** opens Jump To and **I** opens Import Music. They're listed under **?** and in the user guide, which now also describes how menus and sheets work from the keyboard.
+
 ## [1.11.0] - 2026-12-11
 
 ### Added
