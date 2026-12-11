@@ -8,6 +8,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - **The demo video has music:** a real recording of Bach's Prelude in C major (BWV 846), played by Kimiko Ishizaka and released CC0. It's credited in THIRD_PARTY_NOTICES, and CI checks the credit.
 
 ### Fixed
+- While a score is open, Tab and screen readers no longer wander into the library hidden behind it. Focus moves between the reader's own controls and any open tool panels.
 - Takes works from the keyboard. Opening the panel puts focus in it, and focus stays on Record/Stop while recording. Before, the once-a-second timer moved focus away, so a keyboard user could start a take but not stop it.
 - Screen readers announce the tour's step dots by name ("Step 3 of 12: Markings") and mark the current step. They used to say only "button".
 - Practice Spots, the tuner and MusicXML conversion state facts instead of giving advice. For example, "Three misses — try one step slower" is now "Three misses in a row at 60 BPM", and "Three clean — ready for 65?" is now "Three clean in a row · next step: 65 BPM". The user guide no longer claims one way of practicing is better.

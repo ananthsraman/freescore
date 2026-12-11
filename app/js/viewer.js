@@ -63,7 +63,7 @@ export async function closeViewer(switching = false) {
   window.removeEventListener('resize', onResize);
   document.removeEventListener('visibilitychange', onVis);
   $('#viewer')?.remove();
-  if (!switching) { wakeLock(false); clearRenderCache(); window.fsCurrentScore = null; rememberPlace({ reader: null }); window.dispatchEvent(new CustomEvent('fs:scoreclose')); }
+  if (!switching) { document.getElementById('app')?.removeAttribute('inert'); wakeLock(false); clearRenderCache(); window.fsCurrentScore = null; rememberPlace({ reader: null }); window.dispatchEvent(new CustomEvent('fs:scoreclose')); }
 }
 
 function logSession() {
@@ -96,6 +96,8 @@ function buildDOM() {
   V.metroBorder = h('div', { class: 'metro-border' });
   v.append(V.stage, V.metroBorder, V.topBar, V.bottomBar);
   document.body.append(v);
+  // The library is hidden behind the reader: keep Tab and screen readers out of it until the score closes
+  document.getElementById('app')?.setAttribute('inert', '');
   setupGestures();
   window.addEventListener('keydown', onKey, true);
   window.addEventListener('resize', onResize);
