@@ -34,11 +34,9 @@ def main():
             except OSError:
                 time.sleep(0.1)
         with sync_playwright() as p:
-            host = "localhost"
             if os.environ.get("BROWSER", "chromium") == "webkit":
                 # WebKit is Safari's engine: the closest Playwright gets to an iPad.
                 browser = p.webkit.launch()
-                host = "127.0.0.1"  # the test server listens on IPv4; WebKit on macOS tries localhost as ::1 first
             else:
                 exe = os.environ.get("CHROME_PATH")
                 # Audio (metronome, drone) normally waits for a tap; let it start in an unattended run.
@@ -47,12 +45,13 @@ def main():
             page = browser.new_page(viewport={"width": 1180, "height": 820})
             console_errors = []
             page.on("pageerror", lambda e: console_errors.append(str(e)))
-            page.goto(f"http://{host}:{port}/tests.html")
+            page.goto(f"http://localhost:{port}/tests.html", wait_until="commit")  # the suite reports when it is done
             page.on("console", lambda m: m.type == "error" and console_errors.append(m.text))
             try:
                 page.wait_for_function("window.__done === true", timeout=TIMEOUT_S * 1000, polling=500)
             except Exception:
-                done = page.evaluate("window.__results.map(r => r.name)")
+                done = page.evaluate("(window.__results || []).map(r => r.name)")
+                print("Test page log: " + page.evaluate("(document.querySelector('#log')?.innerText || '-').slice(-600)"))
                 print(f"Timed out after {TIMEOUT_S}s. Finished {len(done)} tests; the last one was: {done[-1] if done else '-'}")
                 print("Visible dialog/card: " + page.evaluate("(document.querySelector('.tour-card, .sheet-wrap')?.innerText || '-').slice(0, 300)"))
                 print("Page errors:\n  " + "\n  ".join(console_errors[-10:]))
