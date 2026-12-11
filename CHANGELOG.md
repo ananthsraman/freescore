@@ -5,6 +5,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Fixed
+- On touch screens, buttons in the reader's toolbars, the pen tools, menus and the sidebar are at least 44 × 44 pt, Apple's minimum for a reliable tap. They were 38 to 42. Mouse and trackpad layouts are unchanged.
+- The pen toolbar only ever used half the screen width, so it wrapped into three or more rows and pushed the music down. It now uses the full width: two rows on an upright iPad instead of three, which gives the music 42 px more room while annotating.
 - With Reduce Motion on, only page turns stopped moving. Now these stop moving too: sheets fade in instead of scaling, the sidebar, reader toolbars, messages and switches no longer slide, continuous scroll jumps instead of gliding, and the Try face gestures result doesn't pulse. Plain fades stay.
 
 ## [1.13.1] - 2026-12-11

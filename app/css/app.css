@@ -278,7 +278,7 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 .next-hint { position: absolute; right: 12px; bottom: calc(14px + var(--safe-b)); z-index: 4; background: rgba(0, 0, 0, .6); color: #fff; border-radius: 10px; padding: 6px 10px; font-size: 12px; pointer-events: none; }
 
 /* Annotation toolbar */
-.atools { position: absolute; left: 50%; transform: translateX(-50%); top: calc(10px + var(--safe-t)); z-index: 9; background: var(--bg2); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); display: flex; gap: 4px; padding: 6px; align-items: center; flex-wrap: wrap; max-width: calc(100vw - 20px); justify-content: center; }
+.atools { position: absolute; left: 50%; transform: translateX(-50%); top: calc(10px + var(--safe-t)); z-index: 9; background: var(--bg2); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); display: flex; gap: 4px; padding: 6px; align-items: center; flex-wrap: wrap; width: max-content; max-width: calc(100vw - 20px); justify-content: center; } /* width: with left 50%, shrink-to-fit would stop at half the screen */
 .atools.dock-bottom { top: auto; bottom: calc(10px + var(--safe-b)); }
 .atools .tool { width: 42px; height: 42px; border-radius: 10px; border: 0; background: transparent; display: grid; place-items: center; position: relative; }
 .atools .tool.on { background: var(--accent-2); color: var(--accent); }
@@ -500,3 +500,16 @@ kbd { font: 12px ui-monospace, monospace; background: var(--bg3); border-radius:
   #sidebar, input.switch::after { transition: none; }
   .toast, .vbar { transition: opacity .2s; }
 }
+
+/* Touch screens (iPad): every control is at least 44 × 44 pt, Apple's minimum for a reliable tap. Mouse and
+   trackpad layouts keep their tighter sizes. */
+@media (pointer: coarse) {
+  .btn, .vbar .btn { min-height: 44px; }
+  .btn.icon-only, .vbar .btn.icon-only { width: 44px; }
+  .btn.sm { min-height: 40px; }
+  .sb-item, .popitem { min-height: 44px; }
+  .atools .tool { width: 44px; height: 44px; }
+  .preset { width: 40px; height: 44px; }
+  .vbar input[type=range] { min-height: 44px; }
+}
+
