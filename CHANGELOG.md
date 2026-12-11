@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-11
+
 ### Added
 - Import from inside the reader: *Import Music…* in the reader's Library menu, Tools menu and Jump To sheet. It opens the usual import options over the music, and the imported score opens when it's in. Options that move to another screen (Google Drive, Find Music, Switch from forScore) close the reader first.
 
