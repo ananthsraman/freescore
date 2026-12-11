@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-11
+
 ### Fixed
 - While annotating in the Home Screen app, the pen toolbar covered the top 16 px or so of the music. The space kept clear for it left out the status bar's height. The page is now laid out below wherever the toolbar actually ends, or above it when docked at the bottom.
 - Continuous scroll in the Home Screen app: the first page, and any page jumped to, started under the iPad's status bar. The 1.10.0 fix only covered page-by-page reading. Scroll mode now leaves the status bar's height above the page, and the home indicator's below the last one.
