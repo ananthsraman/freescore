@@ -174,7 +174,7 @@ export async function openSpot(sc, sp) {
         btn('✗ Missed', () => rep(false), { class: 'grow danger-soft' }),
         btn('✓ Clean', () => rep(true), { class: 'grow primary' })),
       takesRow(),
-      h('div', { class: 'small muted', style: { textAlign: 'center', marginTop: '6px' } }, n >= STREAK_TO_BUMP && sp.bpm < sp.goal ? `${n} clean in a row — try ${Math.min(sp.goal, sp.bpm + sp.step)}!` : `Today: ${today.filter(r => r.ok).length} clean of ${today.length}`),
+      h('div', { class: 'small muted', style: { textAlign: 'center', marginTop: '6px' } }, n >= STREAK_TO_BUMP && sp.bpm < sp.goal ? `${n} clean in a row · next step: ${Math.min(sp.goal, sp.bpm + sp.step)} BPM` : `Today: ${today.filter(r => r.ok).length} clean of ${today.length}`),
       h('div', { class: 'row gap wrap', style: { marginTop: '10px' } },
         btn('Metronome', () => { T.metronomeCommand('start', sp.bpm); }, { icon: 'metronome', class: 'sm' }),
         btn('Go to spot', () => goToSpot(sc, sp, false), { icon: 'eye', class: 'sm' }),

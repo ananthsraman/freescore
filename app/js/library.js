@@ -728,7 +728,7 @@ function renderBookmarks(content, top) {
   const all = M.liveBookmarks().sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
   const byScore = h('div');
   content.replaceChildren(h('p', { class: 'muted small' }, 'Bookmarks mark a page or a range of pages (a movement, an étude, an excerpt). They behave like their own scores: add them to setlists, show them in folders, pin them. Make one in any score with the bookmark button or by pressing B.'),
-    all.length ? bookmarkList(all) : empty('bookmark', 'No bookmarks yet', 'Open a score and tap the bookmark button.'), byScore);
+    all.length ? bookmarkList(all) : empty('bookmark', 'No bookmarks yet', 'The bookmark button in the reader adds one.'), byScore);
 }
 
 // ---------- Flags ----------
