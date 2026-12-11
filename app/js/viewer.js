@@ -148,6 +148,8 @@ async function sizeOf(i) {
 // In the Home Screen app the reader fills the whole screen, including the status bar (clock, battery) and the
 // home-indicator strip. Pages are laid out inside those insets so no music sits under them. In a browser tab
 // both are 0. The values come from the CSS variables --safe-t / --safe-b (env(safe-area-inset-*)).
+// Continuous scroll: space above the first page, below the toolbar when it shows and always below the status bar
+const scrollTopPad = chromeOn => (chromeOn ? 70 : 10) + safeInsets().t;
 function safeInsets() {
   const p = h('div', { style: { position: 'fixed', visibility: 'hidden', pointerEvents: 'none', paddingTop: 'var(--safe-t)', paddingBottom: 'var(--safe-b)' } });
   document.body.append(p); const cs = getComputedStyle(p);
@@ -310,7 +312,7 @@ function prefetch() {
 async function showScroll(first) {
   const W = innerWidth;
   const colW = Math.min(W - 16, state.settings.scrollWidth || W - 16);
-  const col = h('div', { class: 'scroll-col', style: { width: colW + 'px', paddingTop: (V.chrome ? 70 : 10) + 'px', paddingBottom: '160px' } });
+  const col = h('div', { class: 'scroll-col', style: { width: colW + 'px', paddingTop: scrollTopPad(V.chrome) + 'px', paddingBottom: (160 + safeInsets().b) + 'px' } });
   const slots = [];
   for (let i = V.range[0]; i <= V.range[1]; i++) {
     const s = await sizeOf(i);
@@ -338,7 +340,7 @@ async function showScroll(first) {
   slots.forEach(s => io.observe(s));
   V.io && V.io.disconnect(); V.io = io;
   const target = slots[V.page - V.range[0]];
-  if (target) V.stage.scrollTop = target.offsetTop - (V.chrome ? 70 : 10);
+  if (target) V.stage.scrollTop = target.offsetTop - scrollTopPad(V.chrome);
   V.stage.onscroll = () => {
     const y = V.stage.scrollTop + innerHeight * 0.35;
     let cur = V.range[0];
@@ -433,7 +435,7 @@ export async function goPage(i, dir = 0) {
   i = clamp(i, V.range[0], V.range[1]);
   if (state.settings.scrollMode && V.mode === 'scroll') {
     V.page = i;
-    const slot = slotFor(i); if (slot) V.stage.scrollTo({ top: slot.offsetTop - (V.chrome ? 70 : 10), behavior: Math.abs(dir) > 0 ? 'smooth' : 'auto' });
+    const slot = slotFor(i); if (slot) V.stage.scrollTo({ top: slot.offsetTop - scrollTopPad(V.chrome), behavior: Math.abs(dir) > 0 ? 'smooth' : 'auto' });
     updateBottom(); return;
   }
   V.page = i; V.half = 0; V.scrollY = dir < 0 ? 1e9 : 0;
@@ -701,7 +703,7 @@ function toggleChrome() { setChrome(!V.chrome); }
 function setChrome(on) {
   V.chrome = on;
   V.el.classList.toggle('chrome-hidden', !on);
-  if (V.mode === 'scroll') { const col = $('.scroll-col', V.layer); if (col) col.style.paddingTop = (on ? 70 : 10) + 'px'; }
+  if (V.mode === 'scroll') { const col = $('.scroll-col', V.layer); if (col) col.style.paddingTop = scrollTopPad(on) + 'px'; }
   if (on) { updateChrome(); updateBottom(); }
 }
 export function updateChrome() {

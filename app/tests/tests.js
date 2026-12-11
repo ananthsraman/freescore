@@ -1854,6 +1854,23 @@ test('Jump To lists recent scores before anything is typed, and Enter opens the 
     eq(document.querySelectorAll('.sheet-wrap:not(.closing)').length, 0, 'and closed Jump To');
   } finally { closeSheets(); await Vw.closeViewer(); await D.setSetting('recent', keep || []); }
 });
+test('Continuous scroll also starts below the status bar in the Home Screen app', async () => {
+  const root = document.documentElement.style; const keep = state.settings.scrollMode;
+  const s = await addScore(3, 'ScrollInsets.pdf');
+  await D.setSetting('scrollMode', true);
+  try {
+    root.setProperty('--safe-t', '24px'); root.setProperty('--safe-b', '20px');
+    await Vw.openScore(s.id, { page: 0 }); await sleep(500);
+    const top = document.querySelector('#viewer .scroll-col .pageslot').getBoundingClientRect().top;
+    const want = (Vw.V.chrome ? 70 : 10) + 24;
+    assert(Math.abs(top - want) < 2, `first page starts ${want}px down (toolbar space + status bar): ${top}`);
+    assert(top >= 24 + 10, 'clear of the status bar');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })); await sleep(900);
+    const last = [...document.querySelectorAll('#viewer .scroll-col .pageslot')].pop().getBoundingClientRect().top;
+    assert(last >= 24 + 10 - 2 || Vw.V.stage.scrollTop + Vw.V.stage.clientHeight >= Vw.V.stage.scrollHeight - 2, 'jumping to a page also lands it below the status bar (or the end is reached): ' + last);
+    await Vw.closeViewer();
+  } finally { root.removeProperty('--safe-t'); root.removeProperty('--safe-b'); await D.setSetting('scrollMode', keep); }
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.
