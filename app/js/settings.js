@@ -30,7 +30,7 @@ export async function renderSettings(content, top) {
       choice('turnAnimation', 'Turn animation', [['slide', 'Slide'], ['fade', 'Fade'], ['none', 'None (fastest)']]),
       choice('landscape', 'Turned sideways (landscape)', [['spread', 'Two pages side by side'], ['width', 'One page, fit width (turns in halves)']], 'Upright always shows one whole page; the layout switches by itself when you rotate'),
       choice('twoUp', 'Two pages side by side', [['auto', 'In landscape'], ['always', 'Always'], ['never', 'Never']]),
-      toggle('halfPage', 'Half-page turns', 'Turn the top half first so you can always read ahead — great for long systems'),
+      toggle('halfPage', 'Half-page turns', 'The top half turns first, so the next system is already showing while you read the bottom half'),
       toggle('scrollMode', 'Continuous vertical scrolling', 'Pages flow like a web page instead of turning'),
       toggle('nextPreview', 'Next-page preview', 'When showing one page at a time, the first line of the next page sits in a strip under the current one, so you can read ahead before turning'),
       choice('pedalDebounce', 'Double-turn guard (pedals & keys)', [[0, 'Off'], [250, 'Short (¼ s)'], [350, 'Normal (⅓ s)'], [600, 'Long (½ s+)']], 'Stops a bouncy or held pedal from skipping two pages', true),

@@ -16,7 +16,7 @@ function loadGis() {
 }
 export async function signIn(prompt = '') {
   if (token && Date.now() < tokenExp - 60000) return token;
-  if (!state.settings.driveClientId) throw new Error('Set up Google Drive in Settings first');
+  if (!state.settings.driveClientId) throw new Error('Google Drive isn’t set up yet (Settings › Google Drive)');
   await loadGis();
   return new Promise((res, rej) => {
     const client = window.google.accounts.oauth2.initTokenClient({
