@@ -4,6 +4,12 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- A stylus's eraser end (Surface Pen, Wacom and similar) erases score markings for that stroke, with any tool selected; the journal already did this.
+
+### Fixed
+- The Eraser missed the middle of long straight lines, such as ruler lines: it only checked the points a line was recorded with. It now checks the whole line.
+
 ## [1.8.0] - 2026-12-11
 
 ### Fixed

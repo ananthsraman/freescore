@@ -231,7 +231,18 @@ export function itemBounds(it, aspect = 1.3) {
 export function hitItem(it, x, y, r = 0.012, aspect = 1.3) {
   if (it.p) {
     const rr = r + (it.w || .004) / 2;
-    for (let i = 0; i < it.p.length; i += 3) { const dx = it.p[i] - x, dy = (it.p[i + 1] - y) * aspect; if (dx * dx + dy * dy < rr * rr) return true; }
+    // distance to each segment, not just each point: a ruler line has only two points, far apart
+    const P = it.p, n = P.length / 3;
+    for (let i = 0; i < n; i++) {
+      const ax = P[i * 3], ay = P[i * 3 + 1] * aspect, px = x, py = y * aspect;
+      let qx = ax, qy = ay;
+      if (i + 1 < n) {
+        const bx = P[i * 3 + 3], by = P[i * 3 + 4] * aspect, vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy;
+        const t = L ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / L)) : 0;
+        qx = ax + t * vx; qy = ay + t * vy;
+      }
+      if ((px - qx) ** 2 + (py - qy) ** 2 < rr * rr) return true;
+    }
     return false;
   }
   const b = itemBounds(it, aspect);
