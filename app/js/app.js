@@ -13,7 +13,7 @@ async function boot() {
   applyTheme();
   document.getElementById('app').replaceChildren(buildShell());
   const narrow = matchMedia('(max-width: 900px)');
-  if (narrow.matches) $('#shell').classList.add('no-sidebar');
+  if (narrow.matches) toggleSidebar(false);
   narrow.addEventListener('change', e => toggleSidebar(!e.matches)); // rotate: landscape shows sidebar, portrait hides it
   renderSidebar();
   const place = recallPlace();
@@ -76,8 +76,13 @@ function buildShell() {
 }
 
 export function toggleSidebar(force) {
-  const sh = $('#shell');
-  sh.classList.toggle('no-sidebar', force === undefined ? !sh.classList.contains('no-sidebar') : !force);
+  const sh = $('#shell'), sb = $('#sidebar');
+  const closed = sh.classList.toggle('no-sidebar', force === undefined ? !sh.classList.contains('no-sidebar') : !force);
+  if (!sb) return;
+  // A closed sidebar is only moved off-screen; inert keeps Tab and VoiceOver out of it
+  const hadFocus = sb.contains(document.activeElement);
+  sb.inert = closed;
+  if (closed && hadFocus) { const to = document.querySelector('.topbar [aria-label="Sidebar"]'); if (to) to.focus(); else document.activeElement.blur(); }
 }
 
 export function currentFolder() { return app.route.name === 'folder' ? app.route.path || '' : ''; }
