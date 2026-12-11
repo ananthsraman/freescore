@@ -149,6 +149,7 @@ export function toast(msg, ms = 2400, action) {
 
 // ---------- Sheets / modals ----------
 const stack = [];
+let sheetSeq = 0;
 export function sheet(title, content, opts = {}) {
   const opener = document.activeElement;
   const close = () => {
@@ -165,10 +166,23 @@ export function sheet(title, content, opts = {}) {
     h('h2', {}, title),
     opts.right || btn('Done', close, { class: 'primary-text' }));
   const body = h('div', { class: 'sheet-body' }, content);
-  const panel = h('div', { class: 'sheet ' + (opts.size || '') + (opts.class ? ' ' + opts.class : '') }, head, body);
+  const tid = 'sheet-t' + (++sheetSeq);
+  head.querySelector('h2').id = tid;
+  const panel = h('div', { class: 'sheet ' + (opts.size || '') + (opts.class ? ' ' + opts.class : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tid, tabindex: '-1' }, head, body);
   const wrap = h('div', { class: 'sheet-wrap' }, panel);
   wrap.addEventListener('pointerdown', e => { if (e.target === wrap && !opts.modal) close(); });
+  // Keyboard focus stays in the sheet: Tab past the last control goes back to the first, and the other way round
+  panel.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || stack[stack.length - 1] !== api) return;
+    const f = [...panel.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null);
+    if (!f.length) { e.preventDefault(); return; }
+    const a = document.activeElement, first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && (a === first || a === panel)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+  });
   document.body.append(wrap);
+  // Move focus into the sheet, unless the caller already put it somewhere inside (e.g. a search box)
+  requestAnimationFrame(() => { if (wrap.isConnected && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true }); });
   const api = { close, body, panel, head };
   stack.push(api);
   return api;
