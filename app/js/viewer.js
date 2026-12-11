@@ -882,7 +882,15 @@ export function quickSwitcher() {
   const list = h('div', { class: 'list', style: { marginTop: '10px' } });
   const draw = async () => {
     const M = await import('./model.js');
-    const r = M.search(input.value || ' ');
+    // Nothing typed yet: the scores opened most recently (not the one already open)
+    if (!input.value.trim()) {
+      const here = V.open ? V.score?.id : null;
+      const recent = (state.settings.recent || []).map(x => state.scores.get(x.id)).filter(s => s && !s.deletedAt && s.id !== here).slice(0, 10);
+      list.replaceChildren(...(recent.length ? [h('div', { class: 'group-title' }, 'Recent')] : []),
+        ...recent.map(s => h('div', { class: 'lrow', onclick: () => { sh.close(); openScore(s.id); } }, icon('music', 18), h('div', { class: 'grow' }, h('div', { class: 'ttl' }, s.title), h('div', { class: 'sub' }, s.path)))));
+      return;
+    }
+    const r = M.search(input.value);
     const rows = [
       ...r.scores.slice(0, 30).map(s => h('div', { class: 'lrow', onclick: () => { sh.close(); openScore(s.id); } }, icon('music', 18), h('div', { class: 'grow' }, h('div', { class: 'ttl' }, s.title), h('div', { class: 'sub' }, s.path)))),
       ...r.bookmarks.slice(0, 15).map(b => h('div', { class: 'lrow', onclick: () => { sh.close(); openScore(b.scoreId, { bookmark: b.id }); } }, icon('bookmark', 18), h('div', { class: 'grow ttl' }, b.title))),
@@ -891,8 +899,11 @@ export function quickSwitcher() {
     list.replaceChildren(...rows);
   };
   input.addEventListener('input', debounce(draw, 100));
+  // Enter in the search box opens the first result
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); list.querySelector('.lrow')?.click(); } });
   const sh = sheet('Jump To', h('div', {}, input, list,
     h('div', { class: 'lrow', style: { marginTop: '6px' }, onclick: () => { sh.close(); importFromReader(); } }, icon('import', 18), h('div', { class: 'grow ttl' }, 'Import new music…'))));
+  draw();
   setTimeout(() => input.focus(), 50);
 }
 function playlistMenu(anchor) {
