@@ -187,7 +187,7 @@ export async function restoreBackup(file) {
     const sh = sheet('Restore Backup', h('div', { class: 'dlg' },
       h('p', {}, `Restore from “${file.name}” (${fmtBytes(file.size)})?`),
       h('div', { class: 'group' },
-        h('div', { class: 'gi click', onclick: () => { res('sync'); sh.close(); } }, icon('sync'), h('div', { class: 'grow' }, h('b', {}, 'Sync (recommended for your other device)'), h('div', { class: 'small muted' }, 'Combine both libraries item by item — the newest edit of every score, marking, bookmark and setlist wins, and deletions carry over. A restore point is saved first.'))),
+        h('div', { class: 'gi click', onclick: () => { res('sync'); sh.close(); } }, icon('sync'), h('div', { class: 'grow' }, h('b', {}, 'Sync (for a backup from your other device)'), h('div', { class: 'small muted' }, 'Combine both libraries item by item — the newest edit of every score, marking, bookmark and setlist wins, and deletions carry over. A restore point is saved first.'))),
         h('div', { class: 'gi click', onclick: () => { res('merge'); sh.close(); } }, icon('plus'), h('div', { class: 'grow' }, h('b', {}, 'Merge'), h('div', { class: 'small muted' }, 'Add everything from the backup; keep what you have. Items in both are updated to the backup version.'))),
         h('div', { class: 'gi click', onclick: () => { res('replace'); sh.close(); } }, icon('rotate'), h('div', { class: 'grow' }, h('b', { style: { color: 'var(--danger)' } }, 'Replace'), h('div', { class: 'small muted' }, 'Erase this library first, then restore the backup exactly.'))))), { size: 'small', onClose: () => res(null) });
   });
@@ -274,7 +274,7 @@ export async function renderBackup(content, top) {
       h('div', { class: 'stat' }, h('div', { class: 'v', style: { fontSize: '20px' } }, persisted ? 'Protected' : 'Standard'), h('div', { class: 'l' }, 'Storage mode'))),
     h('div', { class: 'group-title', style: { marginTop: '18px' } }, 'Back up the whole library'),
     h('div', { class: 'group' },
-      row('cloud', 'Back Up Now…', 'Every score, annotation, setlist, bookmark, recording and setting in one .standlight file. Choose “Save to Files” and pick iCloud Drive, Google Drive, Dropbox, OneDrive, or a USB drive plugged into your iPad.', () => backupNow('share')),
+      row('cloud', 'Back Up Now…', 'Every score, annotation, setlist, bookmark, recording and setting in one .standlight file. Choose “Save to Files” and pick iCloud Drive, Google Drive, Dropbox, OneDrive, or a USB drive plugged into this device.', () => backupNow('share')),
       row('drive', 'Back Up to Google Drive (direct)', s.driveClientId ? 'Uploads to a “Standlight Backups” folder in your Drive' : 'Set up Google Drive in Settings first', () => s.driveClientId ? backupNow('drive') : import('./app.js').then(a => a.go({ name: 'settings' }))),
       row('usb', 'Download Backup File', 'Same file, saved straight to Downloads (handy on a Mac/PC)', () => backupNow('download')),
       row('lock', 'Back Up with a Password…', 'The same backup, encrypted on this device (AES-256). Restoring asks for the password; without it the file cannot be opened.', () => backupNow('share', { encrypt: true }))),
@@ -297,5 +297,5 @@ export async function renderBackup(content, top) {
     h('div', { class: 'group-title' }, 'Reminders'),
     h('div', { class: 'group' }, h('label', { class: 'gi' }, h('div', { class: 'grow' }, 'Remind me to back up every'),
       h('select', { style: { width: 'auto' }, onchange: e => setSetting('backupReminderDays', +e.target.value) }, [[0, 'Never'], [7, '7 days'], [14, '14 days'], [30, '30 days']].map(([v, l]) => h('option', { value: v, selected: s.backupReminderDays === v }, l))))),
-    h('p', { class: 'small muted' }, 'Your library lives on this iPad inside Standlight. ' + (persisted ? 'Storage is marked persistent, so iPadOS will not clear it automatically. ' : 'Install Standlight to your Home Screen so iPadOS keeps its storage permanently. ') + 'Regular backups protect you if the iPad is lost or reset.'));
+    h('p', { class: 'small muted' }, 'Your library lives on this device inside Standlight. ' + (persisted ? 'Storage is marked persistent, so the browser won’t clear it automatically. ' : 'Safari can clear a website’s storage after 7 days without a visit; installed to the Home Screen, Standlight is exempt. ') + 'A backup is a copy that survives if this device is lost or reset.'));
 }
