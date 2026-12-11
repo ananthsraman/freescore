@@ -1984,6 +1984,16 @@ test('Page strip: each thumbnail is a button VoiceOver names by page number, boo
     await Vw.closeViewer();
   } finally { state.bookmarks.delete('bm-strip'); }
 });
+test('A closed sidebar is out of the Tab order and hidden from VoiceOver; opening it brings it back', async () => {
+  const A = await import('../js/app.js'); const sb = document.querySelector('#sidebar'); const wasClosed = document.querySelector('#shell').classList.contains('no-sidebar');
+  try {
+    A.toggleSidebar(true); assert(!sb.inert, 'open sidebar is usable');
+    sb.querySelector('button, .sb-item')?.focus?.();
+    A.toggleSidebar(false); assert(sb.inert, 'closed sidebar is inert');
+    assert(!sb.contains(document.activeElement), 'focus does not stay inside the closed sidebar');
+    A.toggleSidebar(); assert(!sb.inert, 'toggling opens it again');
+  } finally { A.toggleSidebar(!wasClosed); }
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.
