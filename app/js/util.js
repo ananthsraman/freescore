@@ -149,9 +149,13 @@ export function toast(msg, ms = 2400, action) {
 // ---------- Sheets / modals ----------
 const stack = [];
 export function sheet(title, content, opts = {}) {
+  const opener = document.activeElement;
   const close = () => {
     wrap.classList.add('closing');
     setTimeout(() => wrap.remove(), 180);
+    // Hand focus back to whatever opened the sheet, unless something else has already taken it (e.g. a next sheet)
+    const a = document.activeElement;
+    if (opener && opener !== document.body && opener.isConnected && (!a || a === document.body || panel.contains(a))) opener.focus({ preventScroll: true });
     const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);
     opts.onClose && opts.onClose();
   };

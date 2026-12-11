@@ -1513,6 +1513,28 @@ test('Journal: reopening a saved entry shows its text, and editing keeps it', as
   } finally { await D.deleteJournal(j.id); A.go({ name: 'home' }, { replace: true }); }
 });
 
+test('Journal accessibility: named rows and canvas, focus into the panel, sheets hand focus back', async () => {
+  const J = await import('../js/journal.js'), A = await import('../js/app.js'), U = await import('../js/util.js');
+  const j = J.newEntry([S1.id]); j.text = 'Accessible entry'; await D.saveJournal(j);
+  try {
+    A.go({ name: 'journal' }); await sleep(300);
+    const row = [...document.querySelectorAll('#content .jr-row')].find(r => r.dataset.id === j.id);
+    assert(/Accessible entry/.test(row.getAttribute('aria-label')) && row.getAttribute('aria-label').includes(state.scores.get(S1.id).title), 'row has a name');
+    A.go({ name: 'journal', id: j.id }); await sleep(300);
+    const cv = document.querySelector('.jr-ink'); eq(cv.getAttribute('role'), 'img'); eq(cv.getAttribute('aria-label'), 'Handwriting area');
+    const link = [...document.querySelectorAll('.jr-pieces button')].find(b => /Link a piece/.test(b.innerText));
+    link.focus(); link.click(); await sleep(250);
+    assert(document.activeElement.closest('.sheet'), 'focus in the picker'); U.closeTopSheet(); await sleep(250);
+    eq(document.activeElement, link, 'focus back on Link a piece');
+    const Vw = await import('../js/viewer.js'), T = await import('../js/tools.js');
+    await Vw.openScore(S1.id); await sleep(300);
+    try {
+      await J.openJournalPanel(state.scores.get(S1.id)); await sleep(150);
+      assert(document.activeElement.closest('.fpanel'), 'focus moves into the journal panel');
+    } finally { T.closePanel('journal'); await Vw.closeViewer(); }
+  } finally { await D.deleteJournal(j.id); A.go({ name: 'home' }, { replace: true }); }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
