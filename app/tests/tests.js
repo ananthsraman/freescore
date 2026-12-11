@@ -745,7 +745,7 @@ test('Tour: tapping Next mid-step stops the old step (no leftover toolbars)', as
   const nextBtn = () => [...document.querySelectorAll('.tour-card button')].find(b => /Next|Working/.test(b.innerText));
   await T.startTour(2); await sleep(300); nextBtn().click(); await sleep(150); nextBtn().click(); await sleep(3500);
   eq(V.V.annotating, false, 'pen toolbar from the markings step closed'); eq(document.querySelectorAll('.atools').length, 0);
-  eq(document.querySelector('.tour-card b')?.innerText, 'Practice Spots'); eq(nextBtn()?.innerText, 'Next', 'card not overwritten by a stale step');
+  eq(document.querySelector('.tour-card b')?.innerText, 'Practice Spots'); eq(nextBtn()?.innerText.trim(), 'Next', 'card not overwritten by a stale step');
   T.endTour(); await sleep(300);
 });
 test('Tour leads with PDF reading; MusicXML is one later step', async () => {
@@ -1106,7 +1106,7 @@ test('Every score menu action and Score Info button runs without errors, for PDF
     await opener(); await sleep(250); const labels = labelsOf(sel); await tidy();
     assert(labels.length >= 2, name + ': found the actions');
     for (const lbl of labels) {
-      const e0 = errors.length; await opener(); await sleep(120);
+      const e0 = errors.length; console.log('[action]', name, '›', lbl); await opener(); await sleep(120);
       [...document.querySelectorAll(sel)].find(b => b.offsetParent && (b.getAttribute('aria-label') || b.textContent).trim() === lbl)?.click();
       await sleep(250); await tidy();
       eq(errors.slice(e0), [], `${name} › ${lbl}`);

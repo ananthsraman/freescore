@@ -49,7 +49,8 @@ def main():
             console_errors = []
             page.on("pageerror", lambda e: console_errors.append(str(e)))
             page.goto(f"http://localhost:{port}/tests.html", wait_until="commit")  # the suite reports when it is done
-            page.on("console", lambda m: m.type == "error" and console_errors.append(m.text))
+            recent = []  # the last few console lines of any kind, to show what was happening if the page crashes
+            page.on("console", lambda m: (m.type == "error" and console_errors.append(m.text), recent.append(m.text), len(recent) > 15 and recent.pop(0)))
             # Poll instead of one long wait, so a crash or a hang can still say which tests had finished.
             seen, deadline, crashed = [], time.time() + TIMEOUT_S, None
             page.on("crash", lambda *_: None)
@@ -70,6 +71,7 @@ def main():
                     print("Test page log: " + page.evaluate("(document.querySelector('#log')?.innerText || '-').slice(-600)"))
                     print("Visible dialog/card: " + page.evaluate("(document.querySelector('.tour-card, .sheet-wrap')?.innerText || '-').slice(0, 300)"))
                 print("Page errors:\n  " + "\n  ".join(console_errors[-10:]))
+                print("Last console lines:\n  " + "\n  ".join(recent))
                 sys.exit(2)
             results = page.evaluate("window.__results")
             browser.close()
