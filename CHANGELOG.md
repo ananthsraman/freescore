@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- A second historical scan in *Sample Music*: Arban's *First Studies* Nos. 1–14 from Carl Fischer's 1893 printing (plate 3654, scan from archive.org via IMSLP), in *Demo › Brass*, with a bookmark for each group of studies. The tour still uses the modern engraving of the same studies, so the two can be compared.
+
 ### Fixed
 - VoiceOver could not use the reader's page strip: the thumbnails were not buttons, and a bookmarked page read only as its bookmark name. Each thumbnail is now a button named by page number, bookmark and flag (for example "Page 3, Allemande, flagged"), and the open page is marked as current.
 

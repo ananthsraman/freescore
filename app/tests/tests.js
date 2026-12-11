@@ -750,10 +750,12 @@ test('Undoing a sync with a restore point sticks', async () => {
 });
 
 // ---------------- Whole app ----------------
-test('Demo library builds from the public-domain kit (6 pieces incl. a historical scan, linked score + part, setlist)', async () => {
+test('Demo library builds from the public-domain kit (7 pieces incl. two historical scans, linked score + part, setlist)', async () => {
   const Dm = await import('../js/demo.js'); await Dm.makeDemo(); await sleep(300);
   const by = t => [...state.scores.values()].find(s => s.title === t && !s.deletedAt);
-  for (const t of ['Brandenburg Concerto No. 2 — Full Score', 'Brandenburg Concerto No. 2 — Trumpet', 'Cello Suite No. 1, BWV 1007', 'Prelude in C major, BWV 846', 'O nata lux de lumine', 'Sonatina in C, Op. 36 No. 1']) assert(by(t), t);
+  for (const t of ['Brandenburg Concerto No. 2 — Full Score', 'Brandenburg Concerto No. 2 — Trumpet', 'Cello Suite No. 1, BWV 1007', 'Prelude in C major, BWV 846', 'O nata lux de lumine', 'Sonatina in C, Op. 36 No. 1', 'First Studies (Fischer, 1893)']) assert(by(t), t);
+  const ar = by('First Studies (Fischer, 1893)'); eq(ar.pageCount, 3); assert(ar.reference.includes('IMSLP #372829') && ar.reference.includes('1893'), 'scan source and date recorded');
+  eq([...state.bookmarks.values()].filter(b => b.scoreId === ar.id).sort((a, b) => a.start - b.start).map(b => b.title), ['Nos. 1–6', 'Nos. 7–9', 'Nos. 10–14']);
   const full = by('Brandenburg Concerto No. 2 — Full Score'), part = by('Brandenburg Concerto No. 2 — Trumpet');
   assert(full.related.includes(part.id) && part.related.includes(full.id), 'score and part linked both ways');
   eq(full.pageCount, 34); eq(part.pageCount, 5);
