@@ -107,7 +107,11 @@ export function tryFaceGestures() {
   draw();
   const box = h('div', { class: 'face-try' }, big, counts);
   const how = mode === 'wink' ? 'A right wink shows Forward and a left wink shows Back.' : 'A head turn to the right shows Forward and to the left shows Back.';
-  sheet('Try Face Gestures', h('div', {}, h('p', { class: 'small muted' }, how + ' Pages don’t turn here. Ordinary blinks show nothing.'), box), { onClose: () => stopFaceTurns() });
+  // Leaving the app (Home, app switcher, lock) closes the sheet and turns the camera off, as closing a score does
+  const onHide = () => { if (document.hidden) sh.close(); };
+  const sh = sheet('Try Face Gestures', h('div', {}, h('p', { class: 'small muted' }, how + ' Pages don’t turn here. Ordinary blinks show nothing.'), box),
+    { onClose: () => { document.removeEventListener('visibilitychange', onHide); stopFaceTurns(); } });
+  document.addEventListener('visibilitychange', onHide);
   startFaceTurns(g => {
     n[g]++; draw(); big.textContent = g === 'next' ? 'Forward →' : '← Back';
     big.animate([{ transform: 'scale(1.2)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });

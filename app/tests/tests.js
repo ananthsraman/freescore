@@ -2022,6 +2022,12 @@ test('Settings › Try face gestures shows each gesture without turning pages, a
     eq(box.querySelector('.face-try-count').textContent, 'Forward 1 · Back 1');
     U.closeTopSheet(); await sleep(250);
     assert(!FT.faceTurnsRunning(), 'closing the sheet stops watching'); eq(stopped, 1, 'and stops the camera');
+    // leaving the app while the sheet is open: the sheet closes and the camera stops
+    FT.tryFaceGestures(); await sleep(300); assert(FT.faceTurnsRunning(), 'running again');
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    try { document.dispatchEvent(new Event('visibilitychange')); await sleep(250); } finally { delete document.hidden; }
+    assert(!FT.faceTurnsRunning(), 'hiding the app stops watching'); eq(stopped, 2, 'and stops the camera');
+    assert(!document.querySelector('.sheet-wrap:not(.closing) .face-try'), 'and closes the sheet');
   } finally { FT.__setFaceHooks(null); await D.setSetting('faceTurns', 'off'); closeSheets(); }
 });
 
