@@ -120,8 +120,9 @@ function buildToolbar() {
   V.el.append(tb);
   setTimeout(() => { // (not rAF: must also run when the page is in the background)
     if (!V.annotating || A.tb !== tb) return;
-    const need = tb.offsetHeight + 18;
-    const top = dock === 'top' ? need : 0, bottom = dock === 'bottom' ? need : 0;
+    // Room for the toolbar where it actually is (its offset includes the status bar / home indicator inset)
+    const r = tb.getBoundingClientRect();
+    const top = dock === 'top' ? Math.ceil(r.bottom + 8) : 0, bottom = dock === 'bottom' ? Math.ceil(innerHeight - r.top + 8) : 0;
     if (top !== (V.reserveTop || 0) || bottom !== (V.reserveBottom || 0)) { V.reserveTop = top; V.reserveBottom = bottom; show(); }
   }, 0);
 }
