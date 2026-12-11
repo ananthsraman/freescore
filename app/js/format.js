@@ -11,7 +11,7 @@ export const BACKUP_VERSION = 1;
 
 // Top-level keys of standlight.json
 export const BACKUP_KEYS = ['format', 'version', 'created', 'title', 'tombstones', 'scores', 'bookmarks', 'setlists',
-  'folders', 'hubs', 'goals', 'sessions', 'annotations', 'settings'];
+  'folders', 'hubs', 'goals', 'journal', 'sessions', 'annotations', 'settings'];
 
 // Kinds of item a setlist can hold
 export const SETLIST_ITEM_TYPES = ['score', 'bookmark', 'placeholder', 'folder'];

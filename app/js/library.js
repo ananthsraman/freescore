@@ -26,14 +26,14 @@ export async function renderRoute(route) {
   if (pages[r.name]) return pages[r.name](content, top, r);
   const ext = {
     hubs: ['./hubs.js', 'renderHubs'], hub: ['./hubs.js', 'renderHub'], tools: ['./tools.js', 'renderToolsPage'],
-    dashboard: ['./dashboard.js', 'renderDashboard'], imslp: ['./find.js', 'renderFind'], web: ['./discover.js', 'renderWeb'],
+    dashboard: ['./dashboard.js', 'renderDashboard'], journal: ['./journal.js', 'renderJournal'], imslp: ['./find.js', 'renderFind'], web: ['./discover.js', 'renderWeb'],
     drive: ['./drive.js', 'renderDrive'], backup: ['./backup.js', 'renderBackup'], settings: ['./settings.js', 'renderSettings'],
   }[r.name];
   if (ext) { const mod = await import(ext[0]); return mod[ext[1]](content, top, r); }
   renderHome(content, top, r);
 }
 export const rerender = debounce(() => {
-  if (document.activeElement && document.activeElement.matches('#content input, #topbar input')) return; // don't clobber typing
+  if (document.activeElement && document.activeElement.matches('#content input, #content textarea, #topbar input')) return; // don't clobber typing
   if ($('.sheet-wrap .live-edit')) return;
   const keepScroll = $('#content')?.scrollTop || 0;
   const ids = new Set(sel.ids), on = sel.on;
@@ -500,7 +500,7 @@ function renderSearch(content, top, r) {
   const input = h('input', { type: 'search', placeholder: 'Titles, composers, tags, folders, setlists, bookmarks, text inside PDFs…', value: r.q || '', style: { fontSize: '18px', padding: '14px 16px' } });
   const deepBox = h('input', { type: 'checkbox', checked: true });
   const out = h('div');
-  const run = () => {
+  const run = async () => {
     const q = input.value.trim();
     r.q = q; try { sessionStorage.setItem('fs.route', JSON.stringify(r)); } catch { } rememberPlace({ route: r });
     if (q === 'is:favorite') { out.replaceChildren(collection(M.liveScores().filter(s => s.favorite), { showPath: true })); return; }
@@ -515,6 +515,10 @@ function renderSearch(content, top, r) {
     if (res.setlists.length) parts.push(h('div', { class: 'section-h' }, 'Setlists'), h('div', { class: 'list' }, res.setlists.map(setlistRow)));
     if (res.scores.length) parts.push(h('div', { class: 'section-h' }, `Scores (${res.scores.length})`, h('span', { class: 'grow' }), btn('Save as Smart Setlist', () => saveSearchAsSmart(q), { class: 'sm', icon: 'smart' })), h('div', { class: 'list' }, res.scores.slice(0, 200).map(s => scoreRow(s, { showPath: true, list: res.scores.map(x => x.id) }))));
     if (res.bookmarks.length) parts.push(h('div', { class: 'section-h' }, 'Bookmarks'), bookmarkList(res.bookmarks));
+    const jr = await import('./journal.js'), jhits = jr.searchJournal(q);
+    if (input.value.trim() !== q) return; // a newer search has started
+    if (jhits.length) parts.push(h('div', { class: 'section-h' }, 'Journal'), h('div', { class: 'list' }, jhits.slice(0, 30).map(j => h('div', { class: 'lrow click', role: 'button', tabindex: 0, onclick: () => go({ name: 'journal', id: j.id }) },
+      icon('book', 20), h('div', { class: 'grow', style: { minWidth: 0 } }, h('div', { class: 'ellipsis' }, jr.preview(j)), h('div', { class: 'small muted' }, new Date(j.createdAt).toLocaleDateString()))))));
     if (res.text.length) parts.push(h('div', { class: 'section-h' }, 'Text found inside PDFs'), h('div', { class: 'list' }, res.text.slice(0, 60).map(s => scoreRow(s, { showPath: true }))));
     if (!parts.length) parts.push(empty('search', 'No results', `Nothing matches “${q}”.`, btn('Find music for it', () => go({ name: 'imslp', q }), { icon: 'globe' })));
     out.replaceChildren(...parts);

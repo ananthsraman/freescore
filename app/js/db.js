@@ -4,7 +4,7 @@
 // The library's on-device storage keeps the name it was created under before the app was renamed: renaming it
 // would leave every existing library behind. It is never shown. The test page uses its own database.
 const DB_NAME = globalThis.SL_DB_NAME || ['free', 'score'].join('');
-const DB_VERSION = 1;
+const DB_VERSION = 2; // 2: adds the journal store (upgrading only adds stores; nothing existing changes)
 const STORES = {
   files: 'id',        // {id, blob, name, type, size}
   scores: 'id',       // score metadata (see newScore)
@@ -15,6 +15,7 @@ const STORES = {
   hubs: 'id',         // shared hub subscriptions
   sessions: 'id',     // practice log {id, scoreId, setlistId, start, seconds}
   goals: 'id',
+  journal: 'id',      // journal entries {id, createdAt, updatedAt, text, ink[], inkH, scores[]}
   settings: 'key',    // {key, value}
   snapshots: 'id',    // automatic metadata snapshots (no blobs)
 };
@@ -35,7 +36,8 @@ function open() {
         }
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onblocked = () => { const m = document.querySelector('#boot .small'); if (m) m.textContent = 'Finishing an update: Standlight is still open in another tab or window. It continues once that one is closed.'; };
+    req.onsuccess = () => { const d = req.result; d.onversionchange = () => d.close(); resolve(d); }; // let a newer copy of the app upgrade
     req.onerror = () => reject(req.error);
   });
   return dbp;
@@ -83,7 +85,7 @@ export const db = {
 };
 
 // ---------- Tombstones: dated records of deletions, so sync can propagate them ----------
-const TOMB_STORES = new Set(['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'sessions', 'annotations']);
+const TOMB_STORES = new Set(['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'journal', 'sessions', 'annotations']);
 let tombCache = null;
 export async function getTombstones() { if (!tombCache) tombCache = (await db.get('settings', '_tombstones'))?.value || {}; return tombCache; }
 export async function setTombstones(t) { tombCache = t; await db.put('settings', { key: '_tombstones', value: t }); }
@@ -103,6 +105,7 @@ export const state = {
   folders: new Map(),
   hubs: new Map(),
   goals: new Map(),
+  journal: new Map(),
   settings: {},
   listeners: new Set(),
 };
@@ -151,8 +154,9 @@ export const DEFAULT_SETTINGS = {
 };
 
 export async function loadState() {
-  const [scores, bookmarks, setlists, folders, hubs, goals, settings] = await Promise.all(
-    ['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'settings'].map(s => db.all(s)));
+  const [scores, bookmarks, setlists, folders, hubs, goals, journal, settings] = await Promise.all(
+    ['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'journal', 'settings'].map(s => db.all(s)));
+  state.journal.clear(); journal.forEach(j => state.journal.set(j.id, j));
   scores.forEach(s => state.scores.set(s.id, s));
   bookmarks.forEach(b => state.bookmarks.set(b.id, b));
   setlists.forEach(s => state.setlists.set(s.id, s));
@@ -207,6 +211,13 @@ export async function saveHub(h) {
   await db.put('hubs', h);
   notify('hubs');
 }
+// Journal entries are saved quietly (no notify): the editor saves while you type or draw, and a re-render would interrupt it
+export async function saveJournal(j) {
+  j.updatedAt = Date.now();
+  state.journal.set(j.id, j);
+  await db.put('journal', j);
+}
+export async function deleteJournal(id) { state.journal.delete(id); await db.del('journal', id); }
 export async function saveGoal(g) {
   g.updatedAt = Date.now();
   state.goals.set(g.id, g);

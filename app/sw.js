@@ -1,8 +1,8 @@
 // Standlight service worker: app shell cached for full offline use; updates in background.
-const VERSION = 'sl-v49';
+const VERSION = 'sl-v50';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs', 'vendor/pdf-lib.min.js', 'vendor/fflate.min.js', 'vendor/osmd.min.js', 'demo-kit/minuet-in-g-concert.musicxml', 'demo-kit/clementi-sonatina-op36-1.pdf', 'demo-kit/arban-first-studies.pdf',
-  ...['app', 'db', 'util', 'pdf', 'model', 'library', 'viewer', 'annotate', 'annotate-draw', 'tools', 'importer', 'forscore', 'export', 'pages', 'links', 'backup', 'hubs', 'drive', 'discover', 'dashboard', 'settings', 'midi', 'takes', 'demo', 'spots', 'dupes', 'sync', 'musicxml', 'tour', 'notes', 'find', 'format', 'boot-guard', 'cloudhubs'].map(m => `js/${m}.js`)];
+  ...['app', 'db', 'util', 'pdf', 'model', 'library', 'viewer', 'annotate', 'annotate-draw', 'tools', 'importer', 'forscore', 'export', 'pages', 'links', 'backup', 'hubs', 'drive', 'discover', 'dashboard', 'settings', 'midi', 'takes', 'journal', 'demo', 'spots', 'dupes', 'sync', 'musicxml', 'tour', 'notes', 'find', 'format', 'boot-guard', 'cloudhubs'].map(m => `js/${m}.js`)];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

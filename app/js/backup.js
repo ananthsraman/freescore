@@ -7,7 +7,7 @@ import { h, icon, btn, sheet, toast, confirmDlg, saveFile, fmtBytes, fmtAgo, pic
 import { progressUI, exportCsvMetadata, importCsvMetadata } from './importer.js';
 import { liveScores } from './model.js';
 
-const META_STORES = ['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'sessions'];
+const META_STORES = ['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'journal', 'sessions'];
 
 // ---------- Optional password encryption (WebCrypto; nothing leaves the device) ----------
 // File layout: "FSENC1\n" (7 bytes) + salt (16) + base IV (12) + chunk size (uint32, big-endian), then the
@@ -99,6 +99,7 @@ export async function buildBackupZip({ scoreIds = null, setlistIds = null, inclu
     folders: scoreIds ? [] : Array.from(state.folders.values()),
     hubs: scoreIds ? [] : Array.from(state.hubs.values()),
     goals: scoreIds ? [] : Array.from(state.goals.values()),
+    journal: scoreIds ? [] : Array.from(state.journal.values()),
     sessions: scoreIds ? [] : await db.all('sessions'),
     annotations: (await db.all('annotations')).filter(a => scoreSet.has(a.scoreId)),
     settings: includeSettings ? Object.entries(state.settings).filter(([k]) => !['driveClientId', 'driveApiKey', 'dropboxAppKey', 'onedriveClientId', 'lastBackup'].includes(k)).map(([key, value]) => ({ key, value })) : [],
@@ -237,16 +238,16 @@ export async function autoSnapshot(force = false, label = '') {
   if (!force && last && Date.now() - last.at < 20 * 3600e3) return;
   if (!state.scores.size) return;
   const data = {};
-  for (const s of ['scores', 'bookmarks', 'setlists', 'folders']) data[s] = await db.all(s);
+  for (const s of ['scores', 'bookmarks', 'setlists', 'folders', 'journal']) data[s] = await db.all(s);
   data.annotations = await db.all('annotations');
   await db.put('snapshots', { id: uid('n_'), at: Date.now(), count: data.scores.length, label, data });
   const old = snaps.sort((a, b) => b.at - a.at).slice(9);
   if (old.length) await db.delMany('snapshots', old.map(o => o.id));
 }
 async function restoreSnapshot(snap) {
-  if (!(await confirmDlg(`Restore metadata, setlists, bookmarks and annotations to how they were ${fmtAgo(snap.at)}? Your PDFs are untouched.`, { ok: 'Restore' }))) return;
+  if (!(await confirmDlg(`Restore metadata, setlists, bookmarks, annotations and the journal to how they were ${fmtAgo(snap.at)}? Your PDFs are untouched.`, { ok: 'Restore' }))) return;
   // Roll back everything that existed at snapshot time; keep anything created since (e.g. newly imported scores).
-  for (const s of ['scores', 'bookmarks', 'setlists', 'folders', 'annotations']) {
+  for (const s of ['scores', 'bookmarks', 'setlists', 'folders', 'journal', 'annotations']) {
     const now = Date.now(); const old = (snap.data[s] || []).map(x => ({ ...x, updatedAt: now })); // newer stamp so a later sync keeps the restored version
     const keyOf = x => x.id ?? x.key ?? x.path;
     const had = new Set(old.map(keyOf));

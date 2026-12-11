@@ -111,7 +111,7 @@ const STEPS = [
     text: 'For long tones, a drone starts in the piece’s key, with an optional fifth and third. The tuner can show B♭ trumpet note names, so they match the page.',
     run: async () => { await closeAll(); (await tools()).openTool('drone', { score: S('etude') }); } },
   { title: 'Practice log',
-    text: 'The practice log adds up the time you spend on each piece and shows your progress toward any goals you set, plus the pieces you haven’t played in a while.',
+    text: 'The practice log adds up the time you spend on each piece and shows your progress toward any goals you set, plus the pieces you haven’t played in a while. The Journal next to it holds your own notes, typed or handwritten.',
     run: async () => { await closeAll(); await closeViewer(); (await import('./app.js')).go({ name: 'dashboard' }); } },
   { title: 'Find Music',
     text: 'Search free public-domain libraries (IMSLP, Mutopia, OpenScore and CPDL) and import straight into your folders. Sample Music on the Home screen adds a few real public-domain editions to try.',

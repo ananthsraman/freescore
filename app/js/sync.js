@@ -11,8 +11,8 @@
 import { state, db, loadState, notify, setSetting, getTombstones, setTombstones, scoreFileIds } from './db.js';
 import { toast, fmtAgo } from './util.js';
 
-const SYNC_STORES = ['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'sessions'];
-const KEY = { scores: 'id', bookmarks: 'id', setlists: 'id', folders: 'path', hubs: 'id', goals: 'id', sessions: 'id', annotations: 'key' };
+const SYNC_STORES = ['scores', 'bookmarks', 'setlists', 'folders', 'hubs', 'goals', 'journal', 'sessions'];
+const KEY = { scores: 'id', bookmarks: 'id', setlists: 'id', folders: 'path', hubs: 'id', goals: 'id', journal: 'id', sessions: 'id', annotations: 'key' };
 const stamp = r => r?.updatedAt || r?.start || r?.createdAt || r?.addedAt || 0;
 
 export const tombstones = getTombstones;
