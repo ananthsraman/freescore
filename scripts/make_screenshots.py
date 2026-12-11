@@ -37,15 +37,18 @@ def main():
             hide = "document.querySelectorAll('.tour-card, .toast').forEach(e => e.style.visibility = 'hidden')"
             page.evaluate(hide); page.screenshot(path=OUT / "home.png")
 
-            def tour_shot(step, name, wait_ms):
+            def tour_shot(title, name, wait_ms):
+                # steps are found by title, so adding a tour step doesn't shift which screen is captured
+                step = page.evaluate("t => import('./js/tour.js').then(T => T.__steps().findIndex(s => s.title === t))", title)
+                if step < 0: sys.exit(f"make_screenshots: no tour step titled {title!r}")
                 page.evaluate(f"import('./js/tour.js').then(T => T.startTour({step}))")
                 page.wait_for_timeout(wait_ms); page.evaluate(hide)
                 page.screenshot(path=OUT / f"{name}.png")
-            # Tour step numbers (js/tour.js STEPS): 2 markings, 4 Practice Spots, 6 backup, 7 MusicXML transposition
-            tour_shot(2, "annotate", 3500)        # brass stamps + pen tools
-            tour_shot(4, "practice-spots", 3000)  # Practice Spots tempo ladder
-            tour_shot(6, "backup", 2500)          # backup, restore and sync
-            tour_shot(7, "transpose", 1200)       # transpose dialog on the concert-pitch part
+            tour_shot("Markings", "annotate", 3500)                    # brass stamps + pen tools
+            tour_shot("Practice Spots", "practice-spots", 3000)        # Practice Spots tempo ladder
+            tour_shot("Lesson notes", "journal", 2500)                 # journal panel beside the music
+            tour_shot("Nothing gets lost", "backup", 2500)             # backup, restore and sync
+            tour_shot("MusicXML transposition", "transpose", 1200)     # transpose dialog on the concert-pitch part
             page.wait_for_timeout(3000); page.evaluate(hide); page.screenshot(path=OUT / "reader-bflat.png")
             page.evaluate("import('./js/tour.js').then(T => T.endTour())")
             b.close()
