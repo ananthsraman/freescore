@@ -59,3 +59,26 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Run the in-browser test suite
         run: python scripts/run_browser_tests.py
+
+  browser-tests-webkit:
+    # WebKit is Safari's engine, the closest thing to an iPad that CI can run. Informational for now: it reports
+    # Safari-only problems without blocking a merge, until the suite is known to pass there.
+    name: Browser tests (WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+      - name: Install Playwright
+        run: |
+          pip install -r scripts/requirements.txt
+          python -m playwright install --with-deps webkit
+      - name: Run the in-browser test suite in WebKit
+        env:
+          BROWSER: webkit
+        run: python scripts/run_browser_tests.py

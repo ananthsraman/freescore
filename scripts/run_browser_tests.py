@@ -8,6 +8,7 @@ same code paths as the app: PDF.js rendering, IndexedDB, the service-worker-free
     python scripts/run_browser_tests.py            # exit code 0 = all passed
 
 Set CHROME_PATH to use an existing Chrome/Chromium instead of Playwright's bundled one.
+Set BROWSER=webkit to run in WebKit, Safari's engine (python -m playwright install webkit first).
 """
 import os, socket, subprocess, sys, time, pathlib, json
 from playwright.sync_api import sync_playwright
@@ -33,10 +34,14 @@ def main():
             except OSError:
                 time.sleep(0.1)
         with sync_playwright() as p:
-            exe = os.environ.get("CHROME_PATH")
-            # Audio (metronome, drone) normally waits for a tap; let it start in an unattended run.
-            args = ["--autoplay-policy=no-user-gesture-required"]
-            browser = p.chromium.launch(executable_path=exe, args=args) if exe else p.chromium.launch(args=args)
+            if os.environ.get("BROWSER", "chromium") == "webkit":
+                # WebKit is Safari's engine: the closest Playwright gets to an iPad.
+                browser = p.webkit.launch()
+            else:
+                exe = os.environ.get("CHROME_PATH")
+                # Audio (metronome, drone) normally waits for a tap; let it start in an unattended run.
+                args = ["--autoplay-policy=no-user-gesture-required"]
+                browser = p.chromium.launch(executable_path=exe, args=args) if exe else p.chromium.launch(args=args)
             page = browser.new_page(viewport={"width": 1180, "height": 820})
             console_errors = []
             page.on("pageerror", lambda e: console_errors.append(str(e)))
