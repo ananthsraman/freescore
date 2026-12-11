@@ -55,7 +55,7 @@ function allowedHost(url, hosts) {
 // ---------- Sign-in (redirect + PKCE) ----------
 export const hasToken = p => !!(tokens[p] && Date.now() < tokens[p].exp - 60000);
 export function _setTokenForTests(p, value, ttl = 3600) { tokens[p] = value ? { value, exp: Date.now() + ttl * 1000 } : null; }
-export class NeedSignIn extends Error { constructor(p) { super(`Tap Sync to sign in to ${PROVIDERS[p].name}`); this.name = 'NeedSignIn'; this.provider = p; } }
+export class NeedSignIn extends Error { constructor(p) { super(`Not signed in to ${PROVIDERS[p].name}. Sync opens the sign-in.`); this.name = 'NeedSignIn'; this.provider = p; } }
 
 export async function startSignIn(p, resume) {
   const P = PROVIDERS[p], id = state.settings[P.setting];

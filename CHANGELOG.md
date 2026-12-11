@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Changed
+- Wording: a few remaining messages gave instructions or suggestions (a Practice Spot's "try 120!", the storage protection note, a tour hint, two empty states, a hub sign-in message). They now state what is so. A new CI check flags advice phrases in app text.
+
 ## [1.7.1] - 2026-12-11
 
 ### Changed

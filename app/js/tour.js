@@ -100,7 +100,7 @@ const STEPS = [
     run: async () => { await closeViewer(); const A = await import('./app.js'); A.revealFolder(MINUET); A.go({ name: 'folder', path: FOLDER }); } },
   { title: 'Page turns you can trust',
     text: 'Turn pages with a tap, a swipe, a Bluetooth pedal or a MIDI pedal. Stage Lock keeps stray taps from opening menus while you play, the double-turn guard ignores a bouncy pedal, and a bookmark never traps you at its last page.',
-    run: async () => { await closeAll(); await closeViewer(); await setSetting('stageLock', true); const sl = state.setlists.get(state.settings.lessonDemo.setlist); const L = await import('./library.js'); L.playSetlist(sl); await sleep(700); toast('Stage Lock is on: try tapping the middle of the page', 3000); },
+    run: async () => { await closeAll(); await closeViewer(); await setSetting('stageLock', true); const sl = state.setlists.get(state.settings.lessonDemo.setlist); const L = await import('./library.js'); L.playSetlist(sl); await sleep(700); toast('Stage Lock is on: a tap in the middle of the page doesn’t open menus', 3000); },
     leave: async () => { await setSetting('stageLock', false); } },
   { title: 'Markings',
     text: 'Pencil, highlighter, text and about 160 stamps, including brass fingerings, mutes, T-K tonguing, doits and falls. The page moves so the toolbar never covers the music, and every stroke is saved the moment you lift the pen.',

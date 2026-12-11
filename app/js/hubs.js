@@ -52,7 +52,7 @@ export async function renderHub(content, top, r) {
     h('div', { class: 'small muted' }, `${({ drive: 'Google Drive folder', dropbox: 'Dropbox folder', onedrive: 'OneDrive folder' })[hb.kind] || 'Web hub'} · last synced ${fmtAgo(hb.lastSync)}` + (hb.lastChanges ? ` · ${hb.lastChanges}` : '') + (hb.error ? ` · ⚠︎ ${hb.error}` : '')),
     setlists.length ? [h('div', { class: 'section-h' }, 'Setlists from this hub'), h('div', { class: 'list' }, setlists.map(sl => h('div', { class: 'lrow', onclick: () => L.playSetlist(sl) }, icon('setlist', 20), h('div', { class: 'grow ttl' }, sl.title), icon('play', 16))))] : null,
     h('div', { class: 'section-h' }, 'Scores'),
-    L.collection(scores, { showPath: true }) || h('p', { class: 'muted' }, 'Nothing synced yet. Tap “Sync now”.'));
+    L.collection(scores, { showPath: true }) || h('p', { class: 'muted' }, 'Nothing synced yet.'));
 }
 
 export async function subscribeFlow() {
