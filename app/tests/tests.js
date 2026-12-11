@@ -1968,6 +1968,7 @@ test('Touch screens: the stylesheet makes reader and pen-tool controls at least 
   assert(px('.vbar .btn.icon-only', 'width') >= 44, 'reader toolbar icon buttons: width');
   assert(px('.atools .tool', 'width') >= 44 && px('.atools .tool', 'height') >= 44, 'pen tools');
   assert(px('.preset', 'height') >= 44, 'pen presets');
+  assert(px('.atools .btn.sm', 'min-height') >= 44, 'the pen toolbar Done button');
   assert(px('.popitem', 'min-height') >= 44 && px('.sb-item', 'min-height') >= 44, 'menu items and sidebar rows');
 });
 test('Page strip: each thumbnail is a button VoiceOver names by page number, bookmark and flag, and the current one is marked', async () => {
