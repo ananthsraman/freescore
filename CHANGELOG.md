@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-11
+
 ### Fixed
 - The eraser-shaped button was Whiteout, which paints white over the printed music. The eraser icon now belongs to the Eraser, which removes markings only; Whiteout has its own icon and says what it does.
 
