@@ -1766,6 +1766,16 @@ test('Importing from inside the reader: in the Tools and Library menus, and the 
   assert([...document.querySelectorAll('.toast')].some(t => /other 1 are in the Library/.test(t.textContent)), 'a note says where the rest went');
   await Vw.closeViewer(); closeSheets();
 });
+test('Reader Library menu: no empty divider or "Recent" title when nothing else was opened', async () => {
+  const keep = D.state.settings.recent; await D.setSetting('recent', []);
+  const a = await addScore(2, 'Only one.pdf');
+  await Vw.openScore(a.id, { page: 0 }); await sleep(300);
+  await D.setSetting('recent', [{ id: a.id }]);
+  Vw.V.topBar.querySelector('button[aria-label="Library"]').click(); await sleep(100);
+  const m = document.querySelector('.popmenu');
+  eq(m.querySelectorAll('.sep').length, 0, 'no divider'); eq(m.querySelector('.popmenu-title').textContent, 'Library', 'titled Library');
+  closeSheets(); await Vw.closeViewer(); await D.setSetting('recent', keep || []);
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.

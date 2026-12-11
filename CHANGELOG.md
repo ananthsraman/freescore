@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- The reader's Library menu ended in an empty divider under a "Recent" title when no other score had been opened. Both now appear only when there are recent scores.
+
 ## [1.10.0] - 2026-12-11
 
 ### Added

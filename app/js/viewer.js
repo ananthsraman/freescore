@@ -868,8 +868,8 @@ function libraryMenu(anchor) {
     { label: 'Back to Library', icon: 'library', fn: () => closeViewer() },
     { label: 'Search Library…', icon: 'search', fn: () => quickSwitcher() },
     { label: 'Import Music…', icon: 'import', fn: () => importFromReader() },
-    '-', ...recent.map(s => ({ label: s.title, icon: 'music', fn: () => openScore(s.id) })),
-  ], { title: 'Recent' });
+    ...(recent.length ? ['-', ...recent.map(s => ({ label: s.title, icon: 'music', fn: () => openScore(s.id) }))] : []),
+  ], { title: recent.length ? 'Recent' : 'Library' });
 }
 export function quickSwitcher() {
   const input = h('input', { type: 'search', placeholder: 'Jump to any score, bookmark or setlist…' });
