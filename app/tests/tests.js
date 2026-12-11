@@ -1577,6 +1577,23 @@ test('Journal handwriting: eraser, stylus eraser button, palm rejection, and Und
   } finally { holder.replaceWith(); }
 });
 
+test('Where a browser can\'t store files in IndexedDB (Safari private browsing), they are kept as bytes and still open', async () => {
+  D.db.__forceFilesAsBytes(true);
+  try {
+    const bytes = new Uint8Array(await (await fetch('demo-kit/clementi-sonatina-op36-1.pdf')).arrayBuffer());
+    const { addPdf } = await import('../js/importer.js');
+    const sc = (await addPdf(bytes, { name: 'Private Tab.pdf', dedupe: false })).score;
+    const raw = await new Promise((res, rej) => { const q = indexedDB.open(window.SL_DB_NAME); q.onsuccess = () => { const t = q.result.transaction('files').objectStore('files').get(sc.fileId); t.onsuccess = () => { res(t.result); q.result.close(); }; t.onerror = () => rej(t.error); }; });
+    assert(raw.bytes && !raw.blob, 'stored as bytes');
+    const blob = await D.getFileBlob(sc.fileId); assert(blob instanceof Blob, 'read back as a Blob'); eq(blob.type, 'application/pdf'); eq(blob.size, bytes.length, 'same size');
+    eq(new Uint8Array(await blob.arrayBuffer()).slice(0, 5).join(), bytes.slice(0, 5).join(), 'same bytes');
+    const Vw = await import('../js/viewer.js'); await Vw.openScore(sc.id);
+    for (let i = 0; i < 100 && !document.querySelector('.pageslot canvas'); i++) await sleep(30);
+    assert(document.querySelector('.pageslot canvas'), 'the PDF renders');
+    await Vw.closeViewer(); await (await import('../js/library.js')).purgeScore(sc);
+  } finally { D.db.__forceFilesAsBytes(false); }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
