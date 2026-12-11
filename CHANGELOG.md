@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- **Journal sharing and export:** share one entry (its text, plus handwriting as a picture), or export the whole journal, or one piece's entries, as a single web page that opens anywhere and prints to PDF.
+
 ## [1.5.0] - 2026-12-10
 
 ### Added
