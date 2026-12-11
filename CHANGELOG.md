@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-10
+
 ### Added
 - **The demo video has music:** a real recording of Bach's Prelude in C major (BWV 846), played by Kimiko Ishizaka and released CC0. It's credited in THIRD_PARTY_NOTICES, and CI checks the credit.
 
