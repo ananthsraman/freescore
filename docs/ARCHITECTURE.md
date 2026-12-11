@@ -105,7 +105,7 @@ duplicates; every reader layout; pedal debounce; Stage Lock; per-movement tempos
 anchoring; export; backup and restore; sync merges; the demo tour; Dropbox and OneDrive hubs against simulated APIs; the
 security checks above; and render time for a 2,000-score library.
 
-CI (`.github/workflows/ci.yml`) runs the suite headlessly with Playwright on every push and pull request, and posts a
+CI (`.github/workflows/ci.yml`) runs the suite headlessly with Playwright on every push and pull request, in Chromium and, on a macOS runner, in WebKit (Safari's engine; the two tests that record audio are skipped there, since the runner has no audio device), and posts a
 results table to the job summary. Each test has a 60-second timeout, so a stuck test fails clearly instead of hanging
 the run.
 

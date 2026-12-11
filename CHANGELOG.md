@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Changed
+- The test suite now also runs in WebKit, Safari's engine, on every pull request (all tests pass there; the two that record audio are skipped on the CI machine).
+
 ### Fixed
 - In Safari's Private Browsing, importing a PDF (or saving a take or audio track) failed, because private sessions can't keep files in the browser's database. Files are now stored as raw bytes there, and open as usual.
 

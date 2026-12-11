@@ -7,7 +7,9 @@ const errors = []; window.addEventListener('error', e => errors.push(e.message))
 function assert(c, msg) { if (!c) throw new Error(msg || 'assertion failed'); }
 function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg || 'expected equal'}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`); }
 const tests = [];
-const test = (name, fn) => tests.push({ name, fn });
+// opts.records: the test records audio from a Web Audio tone. Headless WebKit on CI (no audio device) crashes
+// there, so the WebKit run sets SL_SKIP_RECORDING and those tests report as skipped instead.
+const test = (name, fn, opts = {}) => tests.push({ name, fn, skip: opts.records && window.SL_SKIP_RECORDING ? 'skipped: records audio, which headless WebKit on CI cannot' : '' });
 
 // fresh database
 await new Promise(r => { const q = indexedDB.deleteDatabase('standlight-test'); q.onsuccess = q.onerror = q.onblocked = () => r(); });
@@ -745,7 +747,7 @@ test('Tour: tapping Next mid-step stops the old step (no leftover toolbars)', as
   const nextBtn = () => [...document.querySelectorAll('.tour-card button')].find(b => /Next|Working/.test(b.innerText));
   await T.startTour(2); await sleep(300); nextBtn().click(); await sleep(150); nextBtn().click(); await sleep(3500);
   eq(V.V.annotating, false, 'pen toolbar from the markings step closed'); eq(document.querySelectorAll('.atools').length, 0);
-  eq(document.querySelector('.tour-card b')?.innerText, 'Practice Spots'); eq(nextBtn()?.innerText, 'Next', 'card not overwritten by a stale step');
+  eq(document.querySelector('.tour-card b')?.innerText, 'Practice Spots'); eq(nextBtn()?.innerText.trim(), 'Next', 'card not overwritten by a stale step');
   T.endTour(); await sleep(300);
 });
 test('Tour leads with PDF reading; MusicXML is one later step', async () => {
@@ -1099,14 +1101,15 @@ test('Every score menu action and Score Info button runs without errors, for PDF
   // Opens each non-destructive entry of the library context menu, the reader's … menu and Score Info's buttons.
   // (Score Info once crashed for every MusicXML score; this keeps that kind of bug from coming back.)
   const L = await import('../js/library.js'), A = await import('../js/app.js');
-  const SKIP = /^(Delete|Move to Recently Deleted|Remove|Record|Export|Share|Download|Duplicate|Look up on IMSLP|Reference Video|Back to Library|Close|Cancel|Save|Open|Done|Red|Orange|Yellow|Green|Blue|Purple|Gray|★|◆|\+|Add)/;
+  // Actions that open a system dialog (print, share, save) are skipped: headless WebKit crashes on the print dialog.
+  const SKIP = /^(Delete|Move to Recently Deleted|Remove|Record|Export|Share|Download|Print|Duplicate|Look up on IMSLP|Reference Video|Back to Library|Close|Cancel|Save|Open|Done|Red|Orange|Yellow|Green|Blue|Purple|Gray|★|◆|\+|Add)/;
   const tidy = async () => { U.closeMenus(); for (let i = 0; i < 4; i++) U.closeTopSheet(); document.querySelectorAll('.sheet-wrap, .fpanel').forEach(e => e.remove()); (await import('../js/annotate.js')).stopAnnotating?.(); await sleep(40); };
   const labelsOf = sel => [...new Set([...document.querySelectorAll(sel)].filter(b => b.offsetParent).map(b => (b.getAttribute('aria-label') || b.textContent).trim()))].filter(l => l.length > 1 && !SKIP.test(l));
   const runAll = async (name, opener, sel) => {
     await opener(); await sleep(250); const labels = labelsOf(sel); await tidy();
     assert(labels.length >= 2, name + ': found the actions');
     for (const lbl of labels) {
-      const e0 = errors.length; await opener(); await sleep(120);
+      const e0 = errors.length; console.log('[action]', name, '›', lbl); await opener(); await sleep(120);
       [...document.querySelectorAll(sel)].find(b => b.offsetParent && (b.getAttribute('aria-label') || b.textContent).trim() === lbl)?.click();
       await sleep(250); await tidy();
       eq(errors.slice(e0), [], `${name} › ${lbl}`);
@@ -1235,7 +1238,7 @@ test('Takes: record the whole piece or a section, pages follow, star the best, c
     navigator.mediaDevices.getUserMedia = realGUM; osc.stop(); ctx.close();
     (await import('../js/tools.js')).closePanel('takes'); await Vw.closeViewer(); await D.setSetting('twoUp', D.DEFAULT_SETTINGS.twoUp);
   }
-});
+}, { records: true });
 
 test('Reopening the app returns to the same score, page and setlist position, or the library page', async () => {
   const A = await import('../js/app.js'), Vw = await import('../js/viewer.js'), L = await import('../js/library.js');
@@ -1355,7 +1358,7 @@ test('Takes works by keyboard: focus starts in the panel and stays on Record/Sto
     navigator.mediaDevices.getUserMedia = realGUM; osc.stop(); ctx.close(); T.closePanel('takes');
     const s2 = state.scores.get(S1.id); for (const t of (s2.audio || []).slice(before)) await Tk.deleteTake(s2, t);
   }
-});
+}, { records: true });
 
 test('While a score is open, Tab and screen readers stay out of the library behind it', async () => {
   const Vw = await import('../js/viewer.js'), T = await import('../js/tools.js');
@@ -1600,6 +1603,7 @@ let pass = 0;
 for (const t of tests) {
   const line = document.createElement('div'); log.append(line);
   const t0 = performance.now();
+  if (t.skip) { line.innerHTML = `<span class="ok">–</span> ${t.name} <span class="d">${t.skip}</span>`; results.push({ name: t.name, ok: true, ms: 0, skipped: t.skip }); pass++; continue; }
   try { await Promise.race([t.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 60 s')), 60000))]); pass++; line.innerHTML = `<span class="ok">✓</span> ${t.name} <span style="color:#777">${(performance.now() - t0) | 0}ms</span>`; results.push({ name: t.name, ok: true, ms: performance.now() - t0 }); }
   catch (e) { console.error(t.name, e); line.innerHTML = `<span class="bad">✗ ${t.name}</span><div class="d">${(e && e.message) || e}</div>`; results.push({ name: t.name, ok: false, ms: performance.now() - t0, err: String(e && e.message || e) }); closeSheets(); try { Vw.closeViewer(); } catch { } }
 }
