@@ -50,13 +50,25 @@ def main():
             page.on("pageerror", lambda e: console_errors.append(str(e)))
             page.goto(f"http://localhost:{port}/tests.html", wait_until="commit")  # the suite reports when it is done
             page.on("console", lambda m: m.type == "error" and console_errors.append(m.text))
-            try:
-                page.wait_for_function("window.__done === true", timeout=TIMEOUT_S * 1000, polling=500)
-            except Exception:
-                done = page.evaluate("(window.__results || []).map(r => r.name)")
-                print("Test page log: " + page.evaluate("(document.querySelector('#log')?.innerText || '-').slice(-600)"))
-                print(f"Timed out after {TIMEOUT_S}s. Finished {len(done)} tests; the last one was: {done[-1] if done else '-'}")
-                print("Visible dialog/card: " + page.evaluate("(document.querySelector('.tour-card, .sheet-wrap')?.innerText || '-').slice(0, 300)"))
+            # Poll instead of one long wait, so a crash or a hang can still say which tests had finished.
+            seen, deadline, crashed = [], time.time() + TIMEOUT_S, None
+            page.on("crash", lambda *_: None)
+            while True:
+                try:
+                    state = page.evaluate("({ done: window.__done === true, results: (window.__results || []).map(r => ({ name: r.name, ok: r.ok, err: r.error || r.err || r.message })) })")
+                except Exception as e:
+                    crashed = str(e).splitlines()[0]; break
+                seen = state["results"]
+                if state["done"] or time.time() > deadline: break
+                time.sleep(1)
+            if crashed or not state.get("done"):
+                bad = [r for r in seen if not r["ok"]]
+                why = f"The page crashed ({crashed})" if crashed else f"Timed out after {TIMEOUT_S}s"
+                print(f"{why}. Finished {len(seen)} tests; the last one was: {seen[-1]['name'] if seen else '-'}")
+                for r in bad: print(f"  FAIL  {r['name']}\n        {r.get('err') or ''}")
+                if not crashed:
+                    print("Test page log: " + page.evaluate("(document.querySelector('#log')?.innerText || '-').slice(-600)"))
+                    print("Visible dialog/card: " + page.evaluate("(document.querySelector('.tour-card, .sheet-wrap')?.innerText || '-').slice(0, 300)"))
                 print("Page errors:\n  " + "\n  ".join(console_errors[-10:]))
                 sys.exit(2)
             results = page.evaluate("window.__results")
