@@ -1882,6 +1882,7 @@ test('While annotating in the Home Screen app, the pen toolbar does not cover th
       await Vw.openScore(s.id, { page: 0 }); await sleep(300);
       await Vw.toggleAnnotate(); await sleep(400);
       const tb = document.querySelector('#viewer .atools').getBoundingClientRect();
+      if (tb.height > 70) assert(tb.width > innerWidth * 0.6, `a wrapped toolbar uses the screen width, not half of it (${Math.round(tb.width)} of ${innerWidth})`);
       const pg = document.querySelector('#viewer .pageslot').getBoundingClientRect();
       if (dock === 'top') assert(pg.top >= tb.bottom - 0.5, `top dock: page starts below the toolbar (${Math.round(pg.top)} vs ${Math.round(tb.bottom)})`);
       else assert(pg.bottom <= tb.top + 0.5, `bottom dock: page ends above the toolbar (${Math.round(pg.bottom)} vs ${Math.round(tb.top)})`);
@@ -1954,6 +1955,16 @@ test('Reduce Motion: continuous scroll jumps instead of gliding, and the stylesh
     .filter(r => r.media && /prefers-reduced-motion/.test(r.media.mediaText)).map(r => r.cssText).join(' ');
   assert(/\.sheet\s*\{[^}]*animation[^}]*fade/.test(rules), 'sheets fade in instead of scaling');
   assert(/\.vbar/.test(rules) && /#sidebar/.test(rules), 'toolbars and the sidebar do not slide');
+});
+test('Touch screens: the stylesheet makes reader and pen-tool controls at least 44 pt', async () => {
+  const rules = [...document.styleSheets].flatMap(ss => { try { return [...ss.cssRules]; } catch { return []; } })
+    .filter(r => r.media && /pointer:\s*coarse/.test(r.media.mediaText)).flatMap(r => [...r.cssRules]);
+  const px = (sel, prop) => { const r = rules.find(r => r.selectorText && r.selectorText.split(',').map(x => x.trim()).includes(sel)); return r ? parseFloat(r.style.getPropertyValue(prop)) : 0; };
+  assert(px('.vbar .btn', 'min-height') >= 44, 'reader toolbar buttons: height');
+  assert(px('.vbar .btn.icon-only', 'width') >= 44, 'reader toolbar icon buttons: width');
+  assert(px('.atools .tool', 'width') >= 44 && px('.atools .tool', 'height') >= 44, 'pen tools');
+  assert(px('.preset', 'height') >= 44, 'pen presets');
+  assert(px('.popitem', 'min-height') >= 44 && px('.sb-item', 'min-height') >= 44, 'menu items and sidebar rows');
 });
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
