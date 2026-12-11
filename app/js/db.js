@@ -6,7 +6,7 @@
 const DB_NAME = globalThis.SL_DB_NAME || ['free', 'score'].join('');
 const DB_VERSION = 2; // 2: adds the journal store (upgrading only adds stores; nothing existing changes)
 const STORES = {
-  files: 'id',        // {id, blob, name, type, size}
+  files: 'id',        // {id, blob, name, type, size}; {id, bytes, …} where Blobs can't be stored (Safari private browsing)
   scores: 'id',       // score metadata (see newScore)
   bookmarks: 'id',    // {id, scoreId, title, start, end, ...meta}
   setlists: 'id',     // {id, title, folder, items[], smart}
@@ -52,10 +52,24 @@ async function tx(store, mode = 'readonly') {
   return db.transaction(store, mode).objectStore(store);
 }
 
+// Safari's Private Browsing can't keep files (Blobs) in IndexedDB: put() throws "BlobURLs are not yet supported".
+// Files then go in as raw bytes, which every browser can store, and come back out as Blobs.
+let filesAsBytes = false;
+const blobRefused = e => e?.name === 'DataCloneError' || /blob/i.test(e?.message || '');
+async function asBytes(v) { const { blob, ...rest } = v; return { ...rest, bytes: await blob.arrayBuffer(), type: v.type || blob.type || '' }; }
+const fromBytes = r => (r && !r.blob && r.bytes) ? { ...r, blob: new Blob([r.bytes], { type: r.type || '' }) } : r;
 export const db = {
-  async get(store, key) { return wrap((await tx(store)).get(key)); },
+  async get(store, key) { const r = await wrap((await tx(store)).get(key)); return store === 'files' ? fromBytes(r) : r; },
   async all(store) { return wrap((await tx(store)).getAll()); },
-  async put(store, value) { return wrap((await tx(store, 'readwrite')).put(value)); },
+  async put(store, value) {
+    if (store === 'files' && value?.blob instanceof Blob) {
+      if (filesAsBytes) value = await asBytes(value);
+      else try { return await wrap((await tx(store, 'readwrite')).put(value)); }
+      catch (e) { if (!blobRefused(e)) throw e; filesAsBytes = true; value = await asBytes(value); }
+    }
+    return wrap((await tx(store, 'readwrite')).put(value));
+  },
+  __forceFilesAsBytes(on) { filesAsBytes = on; }, // tests
   async del(store, key) { await recordTomb(store, [key]); return wrap((await tx(store, 'readwrite')).delete(key)); },
   async keys(store) { return wrap((await tx(store)).getAllKeys()); },
   async clear(store) { return wrap((await tx(store, 'readwrite')).clear()); },
