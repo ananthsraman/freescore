@@ -1871,6 +1871,24 @@ test('Continuous scroll also starts below the status bar in the Home Screen app'
     await Vw.closeViewer();
   } finally { root.removeProperty('--safe-t'); root.removeProperty('--safe-b'); await D.setSetting('scrollMode', keep); }
 });
+test('While annotating in the Home Screen app, the pen toolbar does not cover the music (top or bottom dock)', async () => {
+  const root = document.documentElement.style; const keepDock = state.settings.annoDock;
+  await D.setSetting('twoUp', 'never');
+  const s = await addScore(2, 'AnnoInsets.pdf');
+  try {
+    root.setProperty('--safe-t', '24px'); root.setProperty('--safe-b', '20px');
+    for (const dock of ['top', 'bottom']) {
+      await D.setSetting('annoDock', dock);
+      await Vw.openScore(s.id, { page: 0 }); await sleep(300);
+      await Vw.toggleAnnotate(); await sleep(400);
+      const tb = document.querySelector('#viewer .atools').getBoundingClientRect();
+      const pg = document.querySelector('#viewer .pageslot').getBoundingClientRect();
+      if (dock === 'top') assert(pg.top >= tb.bottom - 0.5, `top dock: page starts below the toolbar (${Math.round(pg.top)} vs ${Math.round(tb.bottom)})`);
+      else assert(pg.bottom <= tb.top + 0.5, `bottom dock: page ends above the toolbar (${Math.round(pg.bottom)} vs ${Math.round(tb.top)})`);
+      await Vw.toggleAnnotate(); await sleep(200); await Vw.closeViewer();
+    }
+  } finally { root.removeProperty('--safe-t'); root.removeProperty('--safe-b'); await D.setSetting('annoDock', keepDock || ''); await D.setSetting('twoUp', 'auto'); }
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.
