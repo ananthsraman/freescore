@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-11
+
 ### Changed
 - The test suite now also runs in WebKit, Safari's engine, on every pull request (all tests pass there; the two that record audio are skipped on the CI machine).
 
