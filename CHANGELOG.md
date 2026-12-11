@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- **Score Info › Journal** opens the journal entries linked to that piece, and shows how many there are.
+
 ### Fixed
 - Accessibility: closing any sheet hands focus back to what opened it. The reader's journal panel takes focus when it opens (the text box with a keyboard or mouse, the panel itself on touch). Journal rows and the handwriting area have screen-reader names.
 

@@ -967,6 +967,7 @@ export function editScore(s, draft = null) {
           btn('Open', () => { sh.close(); openScore(s.id); }, { class: 'sm', icon: 'book' }),
           btn('Pages', () => { sh.close(); import('./pages.js').then(m => m.pageManager(s)); }, { class: 'sm', icon: 'pages' }),
           btn('Audio', () => { sh.close(); import('./tools.js').then(m => m.openTool('audio', { score: s })); }, { class: 'sm', icon: 'music' }),
+          (n => btn(n ? `Journal (${n})` : 'Journal', () => { sh.close(); go({ name: 'journal', scoreId: s.id }); }, { class: 'sm', icon: 'book' }))([...state.journal.values()].filter(j => (j.scores || []).includes(s.id)).length),
           btn('Look up on IMSLP', () => imslpLookup(d), { class: 'sm', icon: 'globe' })))),
     h('div', { class: 'form' },
       f('Title', inp('title'), true),
