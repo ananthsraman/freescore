@@ -64,7 +64,8 @@ jobs:
     # WebKit is Safari's engine, the closest thing to an iPad that CI can run. Informational for now: it reports
     # Safari-only problems without blocking a merge, until the suite is known to pass there.
     name: Browser tests (WebKit)
-    runs-on: ubuntu-latest
+    # Playwright's WebKit needs system packages that ubuntu-latest (26.04) doesn't have yet
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     continue-on-error: true
     steps:
