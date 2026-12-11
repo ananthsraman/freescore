@@ -147,6 +147,16 @@ export function toast(msg, ms = 2400, action) {
   setTimeout(() => t.remove(), ms + 400);
 }
 
+// A new version is installed: say so once no score is open, so the message neither covers the music nor gets
+// dropped in performance mode. It stays up longer than other messages; Reload is the only way it changes anything.
+let updateWaiting = null;
+export function announceUpdate(every = 3000) {
+  if (updateWaiting) return;
+  const show = () => { updateWaiting = null; toast('Standlight updated. Reload to use the new version.', 15000, { label: 'Reload', fn: () => location.reload() }); };
+  if (!document.getElementById('viewer')) return show();
+  updateWaiting = setInterval(() => { if (!document.getElementById('viewer')) { clearInterval(updateWaiting); show(); } }, every);
+}
+
 // ---------- Sheets / modals ----------
 const stack = [];
 let sheetSeq = 0;

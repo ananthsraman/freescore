@@ -1,6 +1,6 @@
 // Standlight — app bootstrap, shell, sidebar and router.
 import { state, loadState, onChange, setSetting, requestPersistence, db, recallPlace, rememberPlace } from './db.js';
-import { h, icon, btn, menu, toast, updateChecker, $, closeTopSheet, closeMenus, debounce, isIOS, isStandalone, hashColor, LABEL_COLORS, cleanPath, baseName, isUnder, promptDlg } from './util.js';
+import { h, icon, btn, menu, toast, updateChecker, announceUpdate, $, closeTopSheet, closeMenus, debounce, isIOS, isStandalone, hashColor, LABEL_COLORS, cleanPath, baseName, isUnder, promptDlg } from './util.js';
 import { childFolders, liveScores, scoresIn, categoryValues, trashedScores, createFolder, liveBookmarks } from './model.js';
 import * as Lib from './library.js';
 import { itemsFromDataTransfer, importItems } from './importer.js';
@@ -30,7 +30,7 @@ async function boot() {
     navigator.serviceWorker.register('sw.js').then(reg => {
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
-        nw && nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) toast('Standlight updated', 6000, { label: 'Reload', fn: () => location.reload() }); });
+        nw && nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) announceUpdate(); });
       });
       // Coming back to the app (or back online) also looks for a new version, at most every 30 minutes
       const check = updateChecker(reg);

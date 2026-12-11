@@ -1899,6 +1899,19 @@ test('Update check: coming back to the app looks for a new version, at most ever
   const failing = U.updateChecker({ update: async () => { throw new Error('offline'); } }, 0, () => t + 1);
   t += 10; failing(); await sleep(10); // a failed check is ignored
 });
+test('The "Standlight updated" message waits until no score is open', async () => {
+  const msg = () => [...document.querySelectorAll('.toast')].find(t => /Standlight updated/.test(t.textContent));
+  const s = await addScore(2, 'Update.pdf');
+  await Vw.openScore(s.id, { page: 0 }); await sleep(300);
+  U.announceUpdate(50); await sleep(200);
+  assert(!msg(), 'not shown over the music');
+  U.announceUpdate(50); // a second notice while waiting is not doubled
+  await Vw.closeViewer(); await sleep(250);
+  const m = msg(); assert(m, 'shown once the score is closed');
+  eq([...document.querySelectorAll('.toast')].filter(t => /Standlight updated/.test(t.textContent)).length, 1, 'once');
+  assert(m.querySelector('.toast-act')?.textContent === 'Reload', 'with a Reload button');
+  m.remove();
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.
