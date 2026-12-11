@@ -1461,6 +1461,15 @@ test('Journal entries go into backups, sync newest-edit-wins, and deletions carr
   await D.deleteJournal(id);
 });
 
+test('Journal: a blank handwriting area has room to write on a narrow screen', async () => {
+  const J = await import('../js/journal.js');
+  const holder = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'width:340px;position:fixed;left:0;top:0' }));
+  try {
+    const j = J.newEntry(); holder.append(J.editor(j)); await sleep(150);
+    const cv = holder.querySelector('.jr-ink'); assert(cv.getBoundingClientRect().height >= 238, 'at least 240 px tall: ' + cv.getBoundingClientRect().height);
+  } finally { holder.replaceWith(); }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;
