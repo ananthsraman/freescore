@@ -1889,6 +1889,16 @@ test('While annotating in the Home Screen app, the pen toolbar does not cover th
     }
   } finally { root.removeProperty('--safe-t'); root.removeProperty('--safe-b'); await D.setSetting('annoDock', keepDock || ''); await D.setSetting('twoUp', 'auto'); }
 });
+test('Update check: coming back to the app looks for a new version, at most every 30 minutes', async () => {
+  let t = 0, calls = 0; const reg = { update: async () => { calls++; } };
+  const check = U.updateChecker(reg, 30 * 60 * 1000, () => t);
+  eq(check(), false, 'not right after launch (the browser just checked)'); await sleep(0); eq(calls, 0);
+  t = 31 * 60 * 1000; eq(check(), true, 'after 30 minutes it checks'); await sleep(0); eq(calls, 1);
+  t += 5 * 60 * 1000; eq(check(), false, 'not again 5 minutes later'); await sleep(0); eq(calls, 1);
+  t += 30 * 60 * 1000; check(); await sleep(0); eq(calls, 2, 'and again after another 30 minutes');
+  const failing = U.updateChecker({ update: async () => { throw new Error('offline'); } }, 0, () => t + 1);
+  t += 10; failing(); await sleep(10); // a failed check is ignored
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.
