@@ -190,7 +190,7 @@ export async function restoreBackup(file) {
       h('div', { class: 'group' },
         h('div', { class: 'gi click', onclick: () => { res('sync'); sh.close(); } }, icon('sync'), h('div', { class: 'grow' }, h('b', {}, 'Sync (for a backup from your other device)'), h('div', { class: 'small muted' }, 'Combine both libraries item by item — the newest edit of every score, marking, bookmark and setlist wins, and deletions carry over. A restore point is saved first.'))),
         h('div', { class: 'gi click', onclick: () => { res('merge'); sh.close(); } }, icon('plus'), h('div', { class: 'grow' }, h('b', {}, 'Merge'), h('div', { class: 'small muted' }, 'Add everything from the backup; keep what you have. Items in both are updated to the backup version.'))),
-        h('div', { class: 'gi click', onclick: () => { res('replace'); sh.close(); } }, icon('rotate'), h('div', { class: 'grow' }, h('b', { style: { color: 'var(--danger)' } }, 'Replace'), h('div', { class: 'small muted' }, 'Erase this library first, then restore the backup exactly.'))))), { size: 'small', onClose: () => res(null) });
+        h('div', { class: 'gi click', onclick: () => { res('replace'); sh.close(); } }, icon('rotate'), h('div', { class: 'grow' }, h('b', { style: { color: 'var(--danger)' } }, 'Replace'), h('div', { class: 'small muted' }, 'Erases this library, then restores the backup exactly.'))))), { size: 'small', onClose: () => res(null) });
   });
   if (!mode) return;
   if (mode === 'replace' && !(await confirmDlg('This permanently erases your current library on this device before restoring. Continue?', { ok: 'Erase & Restore', danger: true }))) return;
@@ -276,13 +276,13 @@ export async function renderBackup(content, top) {
     h('div', { class: 'group-title', style: { marginTop: '18px' } }, 'Back up the whole library'),
     h('div', { class: 'group' },
       row('cloud', 'Back Up Now…', 'Every score, annotation, setlist, bookmark, recording and setting in one .standlight file. Choose “Save to Files” and pick iCloud Drive, Google Drive, Dropbox, OneDrive, or a USB drive plugged into this device.', () => backupNow('share')),
-      row('drive', 'Back Up to Google Drive (direct)', s.driveClientId ? 'Uploads to a “Standlight Backups” folder in your Drive' : 'Set up Google Drive in Settings first', () => s.driveClientId ? backupNow('drive') : import('./app.js').then(a => a.go({ name: 'settings' }))),
+      row('drive', 'Back Up to Google Drive (direct)', s.driveClientId ? 'Uploads to a “Standlight Backups” folder in your Drive' : 'Needs Google Drive set up in Settings', () => s.driveClientId ? backupNow('drive') : import('./app.js').then(a => a.go({ name: 'settings' }))),
       row('usb', 'Download Backup File', 'Same file, saved straight to Downloads (handy on a Mac/PC)', () => backupNow('download')),
       row('lock', 'Back Up with a Password…', 'The same backup, encrypted on this device (AES-256). Restoring asks for the password; without it the file cannot be opened.', () => backupNow('share', { encrypt: true }))),
     h('div', { class: 'group-title' }, 'Sync between your devices (iPad ⇄ iPhone ⇄ computer)'),
     h('div', { class: 'group' },
-      row('sync', 'Sync Now with Google Drive', s.driveClientId ? `Two-way: the newest version of every item wins, deletions carry over, only changed files move. ${s.lastSync ? 'Last synced ' + fmtAgo(s.lastSync) + '.' : ''}` : 'Set up Google Drive in Settings first (free, 5 minutes)', () => s.driveClientId ? import('./drive.js').then(d => d.syncWithDrive()).then(() => renderBackup(content, top)).catch(() => { }) : import('./app.js').then(a => a.go({ name: 'settings' }))),
-      h('div', { class: 'gi small muted' }, 'No Google account? Back up on one device, then on the other choose Restore From Backup › Sync. Either way, a restore point is saved before every sync, so it can always be undone.')),
+      row('sync', 'Sync Now with Google Drive', s.driveClientId ? `Two-way: the newest version of every item wins, deletions carry over, only changed files move. ${s.lastSync ? 'Last synced ' + fmtAgo(s.lastSync) + '.' : ''}` : 'Needs Google Drive set up in Settings (free, about 5 minutes)', () => s.driveClientId ? import('./drive.js').then(d => d.syncWithDrive()).then(() => renderBackup(content, top)).catch(() => { }) : import('./app.js').then(a => a.go({ name: 'settings' }))),
+      h('div', { class: 'gi small muted' }, 'Without a Google account, a backup file made on one device can be synced into another with Restore From Backup › Sync. Either way, a restore point is saved before every sync, so it can always be undone.')),
     h('div', { class: 'group-title' }, 'Restore'),
     h('div', { class: 'group' },
       row('import', 'Restore From Backup…', 'Pick a .standlight backup from Files, iCloud, Drive or USB — sync, merge or replace', async () => { const [f] = await pickFiles({ accept: '.freescore,.zip', multiple: false }); if (f) restoreBackup(f); })),

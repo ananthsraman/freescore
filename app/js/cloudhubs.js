@@ -59,7 +59,7 @@ export class NeedSignIn extends Error { constructor(p) { super(`Not signed in to
 
 export async function startSignIn(p, resume) {
   const P = PROVIDERS[p], id = state.settings[P.setting];
-  if (!id) throw new Error(`Set up ${P.name} in Settings › Dropbox & OneDrive first (one time, free, about 5 minutes).`);
+  if (!id) throw new Error(`${P.name} isn’t set up yet (Settings › Dropbox & OneDrive; one time, free, about 5 minutes).`);
   const verifier = randomString(48), st = randomString(16);
   sessionStorage.setItem(PENDING, JSON.stringify({ p, verifier, state: st, resume, at: Date.now() }));
   const u = new URL(P.authorize);

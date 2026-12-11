@@ -383,7 +383,7 @@ function pinPicker() {
     '-',
     ...Array.from(state.hubs.values()).map(hb => ({ label: hb.name, icon: 'hub', fn: () => pin({ type: 'hub', ref: hb.id, title: hb.name }) })),
   ];
-  menu(null, items.length > 2 ? items : [{ label: 'Create folders or setlists first', disabled: true }], { title: 'Pin a hub' });
+  menu(null, items.length > 2 ? items : [{ label: 'No folders or setlists yet', disabled: true }], { title: 'Pin a hub' });
 }
 
 function renderAll(content, top) {

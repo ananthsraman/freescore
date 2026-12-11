@@ -447,7 +447,7 @@ function drawPiano() {
 // =====================================================================
 const AU = { el: null, score: null, track: null, loop: null, recording: false, turns: [] };
 async function openAudio(opts = {}) {
-  const sc = opts.score; if (!sc) return toast('Open a score first');
+  const sc = opts.score; if (!sc) return toast('No score is open');
   AU.score = sc;
   panel('audio', 'Audio Tracks', h('div', { id: 'audio-ui' }), { width: 400, onClose: () => { AU.el?.pause(); } });
   await drawAudio();

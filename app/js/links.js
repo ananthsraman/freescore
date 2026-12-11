@@ -57,7 +57,7 @@ export function linksEditor() {
   const sh = sheet('Links', h('div', { class: 'col gap' }, status,
     h('div', { class: 'row gap', style: { alignItems: 'flex-start' } }, left.el, right.el),
     h('div', { class: 'row gap' }, btn('Add Link', async () => {
-      if (!from || !to) return toast('Pick both points first');
+      if (!from || !to) return toast('A link needs both points');
       sc.links.push({ id: uid('k'), from, to }); from = to = null; await saveScore(sc); upd(); drawList(); left.refresh(); right.refresh();
     }, { class: 'primary' }), btn('Clear picks', () => { from = to = null; upd(); left.refresh(); right.refresh(); }),
     (sc.marks || []).length ? btn('Land on a letter…', e => menu(e.currentTarget, sc.marks.map(m => ({ label: 'Letter ' + m.label, fn: () => { to = { uid: m.uid, x: m.x, y: m.y }; upd(); left.refresh(); right.refresh(); } })))) : null),
