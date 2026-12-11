@@ -4,6 +4,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- A page with no stored file showed a raw database error (“Failed to execute 'get' on 'IDBObjectStore'…”). It now shows the usual “File missing from storage”.
+
 ## [1.13.0] - 2026-12-11
 
 ### Added

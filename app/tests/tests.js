@@ -1928,6 +1928,12 @@ test('Check for update reports what happened; the version shows in Settings › 
   eq(document.querySelector('.app-version')?.textContent, U.APP_VERSION, 'Settings › About shows the version');
   clear();
 });
+test('A page whose file id is missing is reported as missing, not as a database error', async () => {
+  eq(await D.getFileBlob(undefined), null); eq(await D.getFileBlob(null), null); eq(await D.getFileBlob(''), null);
+  const P = await import('../js/pdf.js');
+  let msg = ''; try { await P.loadDoc(undefined); } catch (e) { msg = e.message; }
+  eq(msg, 'File missing from storage', 'the app’s own message');
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.
