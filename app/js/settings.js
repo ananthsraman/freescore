@@ -1,6 +1,6 @@
 // Settings page: grouped, searchable, every option explained in plain words.
 import { state, setSetting, DEFAULT_SETTINGS, storageEstimate, requestPersistence, db } from './db.js';
-import { h, icon, btn, toast, fmtBytes, isIOS, isStandalone, confirmDlg, sheet } from './util.js';
+import { h, icon, btn, toast, fmtBytes, fmtAgo, isIOS, isStandalone, confirmDlg, sheet } from './util.js';
 
 const toggle = (key, label, sub) => {
   const inp = h('input', { type: 'checkbox', class: 'switch', checked: !!state.settings[key], onchange: e => setSetting(key, e.target.checked) });
@@ -20,7 +20,7 @@ export async function renderSettings(content, top) {
   const find = h('input', { type: 'search', placeholder: 'Find a setting…', style: { maxWidth: '360px', marginBottom: '8px' } });
   const body = h('div', {},
     group('Appearance', [
-      choice('theme', 'App theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match iPad']]),
+      choice('theme', 'App theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match system']]),
       choice('pageTheme', 'Page color', [['normal', 'White paper'], ['sepia', 'Sepia (easy on eyes)'], ['dim', 'Dimmed'], ['night', 'Night (inverted)'], ['contrast', 'High contrast']], 'Night mode inverts the music so dark stages stay dark'),
       choice('libraryView', 'Library layout', [['grid', 'Covers'], ['list', 'List']]),
       toggle('showBookmarksInLibrary', 'Show bookmarks alongside scores', 'Bookmarked pieces inside a book appear in folders and search like real scores'),
@@ -28,7 +28,7 @@ export async function renderSettings(content, top) {
     group('Page Turning', [
       choice('tapZones', 'Tap zones', [['sides', 'Left half back, right half forward'], ['thirds', 'Left third back, the rest forward'], ['off', 'Off (swipe & pedals only)']]),
       choice('turnAnimation', 'Turn animation', [['slide', 'Slide'], ['fade', 'Fade'], ['none', 'None (fastest)']]),
-      choice('landscape', 'iPad turned sideways', [['spread', 'Two pages side by side'], ['width', 'One page, fit width (turns in halves)']], 'Upright always shows one whole page; the layout switches by itself when you rotate'),
+      choice('landscape', 'Turned sideways (landscape)', [['spread', 'Two pages side by side'], ['width', 'One page, fit width (turns in halves)']], 'Upright always shows one whole page; the layout switches by itself when you rotate'),
       choice('twoUp', 'Two pages side by side', [['auto', 'In landscape'], ['always', 'Always'], ['never', 'Never']]),
       toggle('halfPage', 'Half-page turns', 'Turn the top half first so you can always read ahead — great for long systems'),
       toggle('scrollMode', 'Continuous vertical scrolling', 'Pages flow like a web page instead of turning'),
@@ -46,7 +46,7 @@ export async function renderSettings(content, top) {
       h('div', { class: 'gi click', onclick: async () => { if (await confirmDlg('Delete all custom stamps?', { danger: true, ok: 'Delete' })) { await setSetting('customStamps', []); toast('Custom stamps removed'); } } }, icon('stamp', 22), h('div', { class: 'grow' }, `Custom stamps (${s.customStamps.length})`, h('div', { class: 'small muted' }, 'Make one by selecting any drawing and tapping “Make Stamp”')), h('span', { class: 'small muted' }, 'Clear')),
     ]),
     group('Practice & Tools', [
-      toggle('trackPractice', 'Track practice time', 'Counts time while a score is on screen; powers the Dashboard and goals. Stays on this iPad.'),
+      toggle('trackPractice', 'Track practice time', 'Counts time while a score is on screen; powers the Dashboard and goals. Stays on this device.'),
       h('label', { class: 'gi' }, h('div', { class: 'grow' }, 'Reference pitch (A4)'), h('input', { type: 'number', min: 400, max: 480, step: 0.5, value: s.a4, style: { width: '90px' }, onchange: e => setSetting('a4', +e.target.value || 440) }), h('span', { class: 'small muted' }, 'Hz')),
       choice('transpose', 'Transposing instrument', [[0, 'Concert pitch (C)'], [-2, 'B♭ (clarinet, trumpet, tenor sax)'], [-9, 'E♭ (alto sax)'], [-7, 'F (horn)'], [3, 'E♭ (bari sax, +8va)'], [-14, 'B♭ (tenor sax, 8vb)']], 'The tuner and drone show notes as written for your instrument', true),
     ]),
@@ -70,12 +70,12 @@ export async function renderSettings(content, top) {
       text('onedriveClientId', 'OneDrive (Microsoft) client ID', 'Application (client) ID from your app registration', 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'),
     ]),
     group('Storage', [
-      h('div', { class: 'gi' }, icon('usb', 22), h('div', { class: 'grow' }, `Using ${est ? fmtBytes(est.usage) : '?'}${est?.quota ? ' of ' + fmtBytes(est.quota) + ' available' : ''}`, h('div', { class: 'small muted' }, persisted ? 'Persistent: iPadOS will not evict your library.' : 'Not yet persistent. Add Standlight to your Home Screen, then tap Protect.')),
+      h('div', { class: 'gi' }, icon('usb', 22), h('div', { class: 'grow' }, `Using ${est ? fmtBytes(est.usage) : '?'}${est?.quota ? ' of ' + fmtBytes(est.quota) + ' available' : ''}`, h('div', { class: 'small muted' }, persisted ? 'Persistent: the browser won’t clear your library to free up space.' : 'Not yet persistent. Add Standlight to your Home Screen, then tap Protect.')),
         persisted ? null : btn('Protect', async () => { const ok = await requestPersistence(); toast(ok ? 'Storage protected' : 'Install to Home Screen first, then try again'); L.rerender(); }, { class: 'sm' })),
       h('div', { class: 'gi click', onclick: () => import('./app.js').then(a => a.go({ name: 'backup' })) }, icon('cloud', 22), h('div', { class: 'grow' }, 'Backup & Restore'), icon('fwd', 16)),
       h('div', { class: 'gi click', onclick: () => import('./dupes.js').then(m => m.duplicatesSheet()) }, icon('copy', 22), h('div', { class: 'grow' }, 'Find duplicate scores', h('div', { class: 'small muted' }, 'Merge identical copies into one score that still appears in every folder'))),
       h('div', { class: 'gi click', onclick: clearCaches }, icon('sync', 22), h('div', { class: 'grow' }, 'Rebuild thumbnails', h('div', { class: 'small muted' }, 'If covers look wrong after editing pages'))),
-      h('div', { class: 'gi click danger', onclick: eraseAll }, icon('trash', 22), h('div', { class: 'grow' }, 'Erase everything', h('div', { class: 'small muted' }, 'Deletes the whole library from this iPad. Back up first!'))),
+      h('div', { class: 'gi click danger', onclick: eraseAll }, icon('trash', 22), h('div', { class: 'grow' }, 'Erase everything', h('div', { class: 'small muted' }, 'Deletes the whole library from this device.'))),
     ]),
     group('About & Install', [
       h('div', { class: 'gi', style: { display: 'block' } },
@@ -151,7 +151,7 @@ function pedalSetup() {
 function driveHelp() {
   const origin = location.origin;
   sheet('Connect Google Drive', h('div', { class: 'dlg small' },
-    h('p', {}, 'Google requires every app that talks to Drive to have its own free “Client ID”. Because Standlight has no server and no company behind it, you create your own — it means your files only ever go between your iPad and your Google account.'),
+    h('p', {}, 'Google requires every app that talks to Drive to have its own free “Client ID”. Because Standlight has no server and no company behind it, you create your own — it means your files only ever go between this device and your Google account.'),
     h('ol', {},
       h('li', {}, 'On a computer, open ', h('b', {}, 'console.cloud.google.com'), ' and create a project (any name, e.g. “Standlight”).'),
       h('li', {}, 'APIs & Services › Library › enable ', h('b', {}, 'Google Drive API'), '.'),
@@ -200,8 +200,9 @@ async function clearCaches() {
   toast('Thumbnails rebuilt');
 }
 async function eraseAll() {
-  if (!await confirmDlg('Erase the whole library, setlists, annotations and settings from this iPad? This cannot be undone.', { danger: true, ok: 'Erase Everything', title: 'Erase everything?' })) return;
-  if (!await confirmDlg('Really? Make sure you have a backup.', { danger: true, ok: 'Yes, erase' })) return;
+  if (!await confirmDlg('Erase the whole library, setlists, annotations and settings from this device? This cannot be undone.', { danger: true, ok: 'Erase Everything', title: 'Erase everything?' })) return;
+  const last = state.settings.lastBackup;
+  if (!await confirmDlg(`Last backup made on this device: ${last ? fmtAgo(last) : 'none'}. Erasing can’t be undone.`, { danger: true, ok: 'Yes, erase', title: 'Erase everything?' })) return;
   for (const st of ['files', 'scores', 'bookmarks', 'setlists', 'folders', 'annotations', 'hubs', 'sessions', 'goals', 'settings', 'snapshots']) await db.clear(st);
   location.reload();
 }

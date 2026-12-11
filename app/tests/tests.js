@@ -1387,6 +1387,16 @@ test('Find Music says plainly when you are offline, instead of showing fetch err
   } finally { delete navigator.onLine; if (real) Object.defineProperty(Navigator.prototype, 'onLine', real); window.fetch = realFetch; A.go({ name: 'home' }, { replace: true }); }
 });
 
+test('Settings and Backup describe "this device", not an iPad, and give no orders', async () => {
+  const A = await import('../js/app.js'); const texts = [];
+  for (const name of ['settings', 'backup']) { A.go({ name }); await sleep(400); texts.push(document.body.textContent); }
+  A.go({ name: 'home' }, { replace: true });
+  const all = texts.join('\n');
+  assert(!/this iPad|your iPad|iPadOS will|Match iPad|iPad turned/.test(all), 'device-neutral: ' + (all.match(/.{30}(this iPad|your iPad|iPadOS will|Match iPad|iPad turned).{20}/) || [''])[0]);
+  assert(!/Back up first|Make sure you have/i.test(all), 'no orders');
+  assert(/Match system/.test(all), 'theme says Match system');
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;

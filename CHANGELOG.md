@@ -5,6 +5,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Fixed
+- Settings and Backup say "this device" instead of "this iPad", since Standlight also runs on phones and computers. "Match iPad" is now "Match system", and "iPad turned sideways" is now "Turned sideways (landscape)". The startup message lists the supported browsers. The storage note states Safari's actual 7-day rule.
+- Erase Everything no longer says "Back up first!" or "Make sure you have a backup". The second confirmation shows when the last backup was made on this device. The restore option "Sync (recommended for your other device)" is now "Sync (for a backup from your other device)".
 - Find Music says plainly when you're offline ("You're offline. Searching the online libraries needs a connection…") instead of showing "Failed to fetch" errors, and it doesn't try the network. An empty search now says "Nothing found for “…”" instead of advising what to type.
 
 ## [1.4.1] - 2026-12-10
