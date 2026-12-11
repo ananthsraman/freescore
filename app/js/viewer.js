@@ -59,6 +59,7 @@ export async function closeViewer(switching = false) {
   V.score.lastPage = V.page; await saveScore(V.score);
   stopAutoscroll();
   V.open = false;
+  faceTurns(false);
   window.removeEventListener('keydown', onKey, true);
   window.removeEventListener('resize', onResize);
   document.removeEventListener('visibilitychange', onVis);
@@ -74,7 +75,15 @@ function logSession() {
   if (sec >= 15) db.put('sessions', { id: uid('x_'), scoreId: V.score.id, setlistId: V.playlist?.setlistId || null, bookmarkId: V.bookmark?.id || null, start: V.sessionStart, seconds: Math.min(sec, 4 * 3600), day: new Date(V.sessionStart).toISOString().slice(0, 10) });
   V.activeMs = 0; V.lastActive = now; V.sessionStart = now;
 }
-function onVis() { if (document.hidden) { V.activeMs += Date.now() - V.lastActive; } else { V.lastActive = Date.now(); } }
+function onVis() { if (document.hidden) { V.activeMs += Date.now() - V.lastActive; } else { V.lastActive = Date.now(); } faceTurns(!document.hidden); }
+// Face-gesture page turns (opt-in): the camera runs only while a score is open and the app is in front
+let faceLoaded = false;
+export function faceTurns(on) {
+  const want = on && V.open && state.settings.faceTurns && state.settings.faceTurns !== 'off';
+  if (!want && !faceLoaded) return;
+  faceLoaded = true;
+  import('./faceturn.js').then(m => want ? m.startFaceTurns(dir => pedalTurn(dir), V.el) : m.stopFaceTurns());
+}
 
 let wl = null;
 async function wakeLock(on) {
@@ -103,6 +112,7 @@ function buildDOM() {
   window.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', onVis);
   history.pushState({ viewer: true }, '');
+  faceTurns(true);
 }
 const onResize = debounce(() => { if (V.open) show(); }, 120);
 window.addEventListener('popstate', () => { if (V.open && !$('.sheet-wrap')) closeViewer(); });

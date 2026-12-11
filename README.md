@@ -67,7 +67,7 @@ Got a MusicXML part? It transposes in one tap, too.
 
 ## Engineering highlights
 
-- **No build step, no framework.** About 8,800 lines of vanilla JavaScript and CSS across 35 native ES modules, with
+- **No build step, no framework.** About 9,900 lines of vanilla JavaScript and CSS across 37 native ES modules, with
   lazy `import()` for anything not needed at startup. Vendored libraries: PDF.js, pdf-lib, fflate and
   OpenSheetMusicDisplay.
 - **Offline-first PWA.** Network-first service worker with a versioned app-shell cache, IndexedDB for all data, and a
@@ -83,7 +83,7 @@ Got a MusicXML part? It transposes in one tap, too.
 - **Security by default.** A strict Content Security Policy (no inline or `eval`'d script), a link opener that only
   allows web addresses and uses `noopener`, sanitized third-party hub data, and OAuth with PKCE for
   Dropbox and OneDrive: tokens live in memory only, and only allowlisted API hosts are contacted.
-- **Tested in a real browser.** 106 tests run in a real browser against a throwaway database, covering import, sync
+- **Tested in a real browser.** 109 tests run in a real browser against a throwaway database, covering import, sync
   rules, every reader layout, pen accuracy, backup and restore, cloud hubs (against simulated APIs) and security
   checks. CI runs them headlessly with Playwright on every pull request, in Chromium and in WebKit (Safari's engine).
 - **Decisions backed by measurements.** In-app music recognition was prototyped and then rejected:
@@ -113,7 +113,7 @@ Or open http://localhost:8765/tests.html to watch the tests run in the browser.
 app/                  the whole web app; deployed as-is to GitHub Pages
   index.html          app shell + Content Security Policy
   sw.js               service worker (offline cache)
-  js/                 35 ES modules (see docs/ARCHITECTURE.md)
+  js/                 37 ES modules (see docs/ARCHITECTURE.md)
   css/app.css         all styling, light and dark
   vendor/             PDF.js, pdf-lib, fflate, OpenSheetMusicDisplay
   tests.html, tests/  in-browser test suite

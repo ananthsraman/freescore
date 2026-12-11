@@ -8,6 +8,9 @@ Standlight includes these unmodified, minified third-party libraries in `app/ven
 | [pdf-lib](https://github.com/Hopding/pdf-lib) (`pdf-lib.min.js`) | see project | MIT | Building and exporting PDFs |
 | [fflate](https://github.com/101arrowz/fflate) (`fflate.min.js`) | see project | MIT | Zip backups, `.mxl` files, folder imports |
 | [OpenSheetMusicDisplay](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay) (`osmd.min.js`) | see file | BSD-3-Clause | Engraving MusicXML (license text: `app/vendor/osmd.LICENSE.txt`) |
+| [TensorFlow.js](https://github.com/tensorflow/tfjs) (`vendor/tfjs/tf-core.min.js`, `tf-backend-webgl.min.js`, `tf-converter.min.js`) | 4.22.0 | Apache-2.0 | Running the face model on the device (face gestures, opt-in; loaded only when turned on) |
+| [TensorFlow.js models](https://github.com/tensorflow/tfjs-models): face-detection, face-landmarks-detection (`vendor/tfjs/face-detection.min.js`, `face-landmarks-detection.min.js`) | 1.0.3, 1.0.6 | Apache-2.0 | Finding the face and its landmarks |
+| [MediaPipe](https://github.com/google-ai-edge/mediapipe) Face Detection (short range) and Face Mesh models, TensorFlow.js format (`models/face/`) | TF Hub version 1 | Apache-2.0 (license text in `models/face/LICENSE`) | The face model's weights |
 
 Each library's copyright notice is kept in its file header. Their licenses apply to those files. The rest of the
 repository is under the MIT License in [LICENSE](LICENSE).
