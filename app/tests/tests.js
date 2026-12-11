@@ -1099,7 +1099,8 @@ test('Every score menu action and Score Info button runs without errors, for PDF
   // Opens each non-destructive entry of the library context menu, the reader's … menu and Score Info's buttons.
   // (Score Info once crashed for every MusicXML score; this keeps that kind of bug from coming back.)
   const L = await import('../js/library.js'), A = await import('../js/app.js');
-  const SKIP = /^(Delete|Move to Recently Deleted|Remove|Record|Export|Share|Download|Duplicate|Look up on IMSLP|Reference Video|Back to Library|Close|Cancel|Save|Open|Done|Red|Orange|Yellow|Green|Blue|Purple|Gray|★|◆|\+|Add)/;
+  // Actions that open a system dialog (print, share, save) are skipped: headless WebKit crashes on the print dialog.
+  const SKIP = /^(Delete|Move to Recently Deleted|Remove|Record|Export|Share|Download|Print|Duplicate|Look up on IMSLP|Reference Video|Back to Library|Close|Cancel|Save|Open|Done|Red|Orange|Yellow|Green|Blue|Purple|Gray|★|◆|\+|Add)/;
   const tidy = async () => { U.closeMenus(); for (let i = 0; i < 4; i++) U.closeTopSheet(); document.querySelectorAll('.sheet-wrap, .fpanel').forEach(e => e.remove()); (await import('../js/annotate.js')).stopAnnotating?.(); await sleep(40); };
   const labelsOf = sel => [...new Set([...document.querySelectorAll(sel)].filter(b => b.offsetParent).map(b => (b.getAttribute('aria-label') || b.textContent).trim()))].filter(l => l.length > 1 && !SKIP.test(l));
   const runAll = async (name, opener, sel) => {
