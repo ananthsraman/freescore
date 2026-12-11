@@ -1547,6 +1547,36 @@ test('Score Info links to the piece\'s journal entries, with a count', async () 
   } finally { await D.deleteJournal(j.id); closeSheets(); (await import('../js/app.js')).go({ name: 'home' }, { replace: true }); }
 });
 
+test('Journal handwriting: eraser, stylus eraser button, palm rejection, and Undo brings erased strokes back', async () => {
+  const J = await import('../js/journal.js');
+  const holder = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'width:600px;position:fixed;left:0;top:0;z-index:9999;background:#fff' }));
+  const j = J.newEntry();
+  try {
+    holder.append(J.editor(j)); await sleep(150);
+    const cv = holder.querySelector('.jr-ink'), r = cv.getBoundingClientRect();
+    const pe = (type, x, y, o = {}) => cv.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: o.id || 1, pointerType: o.type || 'pen', pressure: 0.5, buttons: o.buttons ?? (type === 'pointerup' ? 0 : 1), button: o.button ?? 0, clientX: r.left + x, clientY: r.top + y }));
+    const line = (y, o) => { pe('pointerdown', 40, y, o); for (let k = 1; k <= 8; k++) pe('pointermove', 40 + k * 40, y, o); pe('pointerup', 360, y, o); };
+    line(40); line(100); line(160); eq(j.ink.length, 3, 'three pen strokes');
+    line(220, { type: 'touch', id: 9 }); eq(j.ink.length, 3, 'after a pen, a finger or palm does not draw');
+    eq(cv.style.touchAction, 'pan-y', 'fingers scroll instead');
+    // eraser mode: a stroke across the middle line removes just that one
+    const eraser = [...holder.querySelectorAll('.jr-ink-tools button')].find(b => /Eraser/.test(b.innerText)); eraser.click();
+    eq(eraser.getAttribute('aria-pressed'), 'true');
+    pe('pointerdown', 200, 80); pe('pointermove', 200, 100); pe('pointermove', 200, 120); pe('pointerup', 200, 120);
+    eq(j.ink.length, 2, 'eraser removed one stroke'); assert(j.ink.every(st => st.pts[1] !== 100 / (r.width / 1000) && Math.abs(st.pts[1] - Math.round(100 * 1000 / r.width)) > 2), 'the middle one');
+    eraser.click(); eq(eraser.getAttribute('aria-pressed'), 'false');
+    // a stylus eraser button (buttons bit 32) erases without the toggle
+    pe('pointerdown', 200, 40, { buttons: 32, button: 5 }); pe('pointerup', 200, 40, { buttons: 0, button: 5 });
+    eq(j.ink.length, 1, 'stylus eraser removed the top stroke');
+    const undo = [...holder.querySelectorAll('.jr-ink-tools button')].find(b => /Undo/.test(b.innerText));
+    undo.click(); eq(j.ink.length, 2, 'undo brings it back'); undo.click(); eq(j.ink.length, 3, 'and the earlier erased one');
+    eq(j.ink.map(st => st.pts[1]), [40, 100, 160].map(y => Math.round(y * 1000 / r.width)), 'in their original order');
+    // palm first, then the pen: the palm stroke is dropped
+    const before = j.ink.length; pe('pointerdown', 50, 200, { type: 'touch', id: 4 });
+    eq(j.ink.length, before, 'palm ignored once a pen has been used');
+  } finally { holder.replaceWith(); }
+});
+
 // ---------------- run ----------------
 log.textContent = '';
 let pass = 0;

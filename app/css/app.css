@@ -472,7 +472,7 @@ kbd { font: 12px ui-monospace, monospace; background: var(--bg3); border-radius:
 .jr-pieces .chip { gap: 4px; }
 .jr-pieces .chip .x { border: 0; background: none; font-size: 16px; line-height: 1; padding: 0 2px; cursor: pointer; color: inherit; }
 .jr-ink-box { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg2); }
-.jr-ink-tools { padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.jr-ink-tools { padding: 4px 6px; border-bottom: 1px solid var(--line); flex-wrap: wrap; row-gap: 2px; }
 .jr-ink-wrap { position: relative; }
 .jr-ink { display: block; width: 100%; touch-action: none; cursor: crosshair;
   background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--line) 31px, var(--line) 32px); }
