@@ -2,7 +2,7 @@
 
 // The released version, shown in Settings › About. The release PR updates it; scripts/check_version.py keeps it
 // equal to the newest version in CHANGELOG.md.
-export const APP_VERSION = '1.12.1';
+export const APP_VERSION = '1.13.0';
 
 // Make append/prepend/replaceChildren behave like h(): skip null/false, flatten arrays.
 for (const P of [Element.prototype, DocumentFragment.prototype]) for (const m of ['append', 'prepend', 'replaceChildren']) {

@@ -4,6 +4,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-11
+
 ### Added
 - Settings › About shows the version number (for example *Standlight 1.12.1*).
 
