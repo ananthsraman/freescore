@@ -2007,6 +2007,20 @@ test('Settings rows in a narrow window: labels stay readable and choice buttons 
     for (const b of host.querySelectorAll('.seg button')) assert(b.getBoundingClientRect().right <= box.right + 1, `"${b.textContent}" stays inside the row`);
   } finally { host.remove(); }
 });
+test('Page turns are announced to VoiceOver: page number and the bookmark that starts there', async () => {
+  const s = await addScore(4, 'Announce.pdf');
+  state.bookmarks.set('bm-ann', { id: 'bm-ann', scoreId: s.id, title: 'Courante', start: 3, end: 4 });
+  try {
+    await Vw.openScore(s.id, { page: 0 }); await sleep(400);
+    const live = document.querySelector('#viewer .sr-live'); assert(live && live.getAttribute('aria-live') === 'polite', 'a polite live region');
+    eq(live.textContent, '', 'opening a score adds nothing extra');
+    const two = () => Vw.V.mode === 'two'; // landscape test window: two pages at a time
+    await Vw.goPage(1); const p2 = two() ? 'Page 2–3 of 4' : 'Page 2 of 4'; assert(await until(() => live.textContent === p2), `page 2 announced (got "${live.textContent}")`);
+    await Vw.goPage(2); const p3 = (two() ? 'Page 3–4 of 4' : 'Page 3 of 4') + ', Courante'; assert(await until(() => live.textContent === p3), `bookmark named (got "${live.textContent}")`);
+    const r = live.getBoundingClientRect(); assert(r.width <= 1 && r.height <= 1, 'not visible on screen');
+    await Vw.closeViewer();
+  } finally { state.bookmarks.delete('bm-ann'); }
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.

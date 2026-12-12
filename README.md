@@ -83,7 +83,7 @@ Got a MusicXML part? It transposes in one tap, too.
 - **Security by default.** A strict Content Security Policy (no inline or `eval`'d script), a link opener that only
   allows web addresses and uses `noopener`, sanitized third-party hub data, and OAuth with PKCE for
   Dropbox and OneDrive: tokens live in memory only, and only allowlisted API hosts are contacted.
-- **Tested in a real browser.** 129 tests run in a real browser against a throwaway database, covering import, sync
+- **Tested in a real browser.** 130 tests run in a real browser against a throwaway database, covering import, sync
   rules, every reader layout, pen accuracy, backup and restore, cloud hubs (against simulated APIs) and security
   checks. CI runs them headlessly with Playwright on every pull request, in Chromium and in WebKit (Safari's engine).
 - **Decisions backed by measurements.** In-app music recognition was prototyped and then rejected:
