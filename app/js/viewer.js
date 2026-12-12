@@ -835,13 +835,14 @@ export function pageOverview() {
     const starts = bms.filter(b => b.start - 1 === i);
     for (const b of starts) grid.append(h('div', { class: 'ov-sec' }, icon('bookmark', 14), b.title, h('span', { class: 'muted small' }, b.end > b.start ? ` pp. ${b.start + off}–${b.end + off}` : '')));
     const cur = i === V.page || (V.mode === 'two' && i === V.page + 1);
-    const cell = h('div', { class: 'ov-cell' + (cur ? ' cur' : ''), 'data-i': i, onclick: () => { sh.close(); goPage(i, i > V.page ? 1 : -1); } },
+    const name = [`Page ${i + 1 + off}`, flags.has(sc.pages[i].uid) ? 'flagged' : ''].filter(Boolean).join(', '); // VoiceOver: buttons in Tab order (Enter/Space open the page)
+    const cell = h('div', { class: 'ov-cell' + (cur ? ' cur' : ''), 'data-i': i, role: 'button', tabindex: '0', 'aria-label': name, 'aria-current': cur ? 'page' : null, onclick: () => { sh.close(); goPage(i, i > V.page ? 1 : -1); } },
       h('div', { class: 'im' }, h('canvas'), flags.has(sc.pages[i].uid) ? h('div', { class: 'flg' }, '⚑') : null),
       h('div', { class: 'small' }, String(i + 1 + off)));
     grid.append(cell); io.observe(cell);
   }
   sh = sheet(`${sc.title} — ${V.range[1] - V.range[0] + 1} pages`, grid, { size: 'large', onClose: () => io.disconnect() });
-  setTimeout(() => grid.querySelector('.cur')?.scrollIntoView({ block: 'center' }), 50);
+  setTimeout(() => { const c = grid.querySelector('.cur'); c?.scrollIntoView({ block: 'center' }); c?.focus({ preventScroll: true }); }, 50);
 }
 
 // ---------- Related scores (part ↔ full score ↔ piano reduction) ----------

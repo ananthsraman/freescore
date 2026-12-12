@@ -2021,6 +2021,19 @@ test('Page turns are announced to VoiceOver: page number and the bookmark that s
     await Vw.closeViewer();
   } finally { state.bookmarks.delete('bm-ann'); }
 });
+test('Page overview: each page is a named button, the open page is current and focused, and Enter opens a page', async () => {
+  const s = await addScore(4, 'Overview.pdf');
+  await Vw.openScore(s.id, { page: 0 }); await sleep(400);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', bubbles: true }));
+  assert(await until(() => document.querySelectorAll('.ov-grid .ov-cell').length === 4), 'overview open');
+  const cells = [...document.querySelectorAll('.ov-grid .ov-cell')];
+  assert(cells.every(c => c.getAttribute('role') === 'button' && c.tabIndex === 0), 'cells are buttons in the Tab order');
+  eq(cells[3].getAttribute('aria-label'), 'Page 4'); eq(cells[0].getAttribute('aria-current'), 'page');
+  assert(await until(() => document.activeElement === cells[0]), 'the open page has focus');
+  cells[3].focus(); cells[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  assert(await until(() => Vw.V.page >= 2 && !document.querySelector('.sheet-wrap:not(.closing) .ov-grid')), `Enter opens page 4 (page ${Vw.V.page})`);
+  await Vw.closeViewer();
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.
