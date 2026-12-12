@@ -783,9 +783,21 @@ function updateBottom(light = false) {
   V.range_.value = V.page;
   const shown = V.mode === 'two' && V.page + 1 <= V.range[1] ? `${V.page + 1 + off}–${V.page + 2 + off}` : `${V.page + 1 + off}`;
   V.label_.textContent = `${shown} / ${sc.pages.length + off}`;
+  announcePage(sc, shown, off);
   $$('.sp', V.strip).forEach(c => { const on = +c.dataset.i === V.page || (V.mode === 'two' && +c.dataset.i === V.page + 1); c.classList.toggle('cur', on); if (on) c.setAttribute('aria-current', 'page'); else c.removeAttribute('aria-current'); });
   const cur = $(`.sp[data-i="${V.page}"]`, V.strip);
   if (cur && V.chrome) { const s = V.strip; const target = cur.offsetLeft - s.clientWidth / 2 + 23; if (Math.abs(s.scrollLeft - target) > 40) s.scrollLeft = target; }
+}
+// VoiceOver hears each page turn (pedal, swipe, keys) without looking: "Page 3 of 6, Allemande".
+// The viewer is rebuilt for every score, so the first call (opening) only creates the live region.
+function announcePage(sc, shown, off) {
+  const viewer = document.getElementById('viewer'); if (!viewer) return;
+  let live = viewer.querySelector('.sr-live');
+  if (!live) { live = h('div', { class: 'sr-live', role: 'status', 'aria-live': 'polite' }); live.dataset.said = shown; viewer.append(live); return; }
+  if (live.dataset.said === shown) return;
+  live.dataset.said = shown;
+  const bm = [...state.bookmarks.values()].find(b => b.scoreId === sc.id && b.start - 1 === V.page);
+  live.textContent = `Page ${shown} of ${sc.pages.length + off}` + (bm ? `, ${bm.title}` : '');
 }
 function queueThumb(cell) { thumbQueue.push(cell); pumpThumbs(); }
 async function pumpThumbs() {

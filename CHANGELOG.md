@@ -8,6 +8,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - A second historical scan in *Sample Music*: Arban's *First Studies* Nos. 1–14 from Carl Fischer's 1893 printing (plate 3654, scan from archive.org via IMSLP), in *Demo › Brass*, with a bookmark for each group of studies. The tour still uses the modern engraving of the same studies, so the two can be compared.
 
 ### Fixed
+- VoiceOver said nothing when a page turned (by pedal, swipe or key), so a page turn couldn't be confirmed without looking. Each turn is now announced, for example "Page 3 of 6, Courante" when a bookmark starts there.
 - On touch screens the pen toolbar's *Done* button was 40 pt tall, the one control there under 44. It now matches the tools beside it.
 - In a narrow window (Split View, Slide Over), settings rows with several choices squeezed their labels to a few letters, and the *Dim* page colour went off the edge. The choices now move under the label when a row is too narrow, and a long set wraps.
 - A closed sidebar (the default on an upright iPad) was only moved off-screen: Tab and VoiceOver still went through its 20-odd items before reaching the library. It is now skipped while closed, and closing it moves focus to the Sidebar button.
