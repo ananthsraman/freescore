@@ -2034,6 +2034,13 @@ test('Page overview: each page is a named button, the open page is current and f
   assert(await until(() => Vw.V.page >= 2 && !document.querySelector('.sheet-wrap:not(.closing) .ov-grid')), `Enter opens page 4 (page ${Vw.V.page})`);
   await Vw.closeViewer();
 });
+test('An open score names the page title and the reader landmark; closing restores the title', async () => {
+  const s = await addScore(2, 'Title.pdf'); s.title = 'Sonata in G'; await D.saveScore(s);
+  await Vw.openScore(s.id, { page: 0 }); await sleep(300);
+  eq(document.title, 'Sonata in G – Standlight');
+  const v = document.querySelector('#viewer'); eq(v.getAttribute('role'), 'main'); eq(v.getAttribute('aria-label'), 'Sonata in G');
+  await Vw.closeViewer(); eq(document.title, 'Standlight', 'title restored');
+});
 // ---------------- Face-gesture page turns ----------------
 // Real landmarks from a public-domain portrait (Albert Einstein, 1947; Wikimedia Commons), eyes open.
 // Closing an eye moves its upper-lid points onto the lower lid.
