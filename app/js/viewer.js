@@ -43,6 +43,9 @@ export async function openScore(id, ctx = {}) {
   score.openedAt = Date.now(); score.playCount = (score.playCount || 0) + 1;
   saveScore(score); pushRecent('score', id);
   buildDOM();
+  // The open score names the tab, history entry and VoiceOver's main area
+  V.el.setAttribute('role', 'main'); V.el.setAttribute('aria-label', score.title || 'Score');
+  document.title = `${score.title || 'Score'} – Standlight`;
   wakeLock(true);
   await show(true);
   updateChrome();
@@ -64,7 +67,7 @@ export async function closeViewer(switching = false) {
   window.removeEventListener('resize', onResize);
   document.removeEventListener('visibilitychange', onVis);
   $('#viewer')?.remove();
-  if (!switching) { document.getElementById('app')?.removeAttribute('inert'); wakeLock(false); clearRenderCache(); window.fsCurrentScore = null; rememberPlace({ reader: null }); window.dispatchEvent(new CustomEvent('fs:scoreclose')); }
+  if (!switching) { document.title = 'Standlight'; document.getElementById('app')?.removeAttribute('inert'); wakeLock(false); clearRenderCache(); window.fsCurrentScore = null; rememberPlace({ reader: null }); window.dispatchEvent(new CustomEvent('fs:scoreclose')); }
 }
 
 function logSession() {
